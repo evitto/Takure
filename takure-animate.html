@@ -493,15 +493,32 @@ const md=vMode(e);S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};i
 const md=vMode(e);if(g&&g.idx.includes(hi)){if(md=='add'||md=='sub'){S.vs={fid:f.id,idx:g.idx.filter(i=>i!=hi)};if(!S.vs.idx.length)S.vs=null;render();return}}else S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};
 const g2=vsGet();if(g2&&!cyBlock())vMove(e,g2);render();return}
 vMarq(e,node,g)},true);
-function curUpd(){let c=$('#bcur');const l=S.doc&&L(),on=!!(l&&(S.cs||S.pd)&&S.cp&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play);stage.classList.toggle('bc',on&&S.cs==1);
-if(!on){if(c)c.hidden=true;return}if(!c){c=document.createElement('div');c.id='bcur';stage.appendChild(c)}const d=S.cs?Math.max(5,S.size*S.z):7,r=stage.getBoundingClientRect();c.hidden=false;c.classList.toggle('dot',!S.cs);c.style.width=c.style.height=d+'px';c.style.left=(S.cp.x-r.left)+'px';c.style.top=(S.cp.y-r.top)+'px'}
+/* cursor type (Settings > Cursor): 'sys' the system draws the ring as the mouse cursor, 'pred' an element drawn ahead of the pointer by S.cl ms, 'std' an element at the last pointer position.
+   Browsers ignore cursor images over 128 px, so a bigger ring in 'sys' is drawn like 'pred' */
+const CURCSS=document.head.appendChild(document.createElement('style'));
+function curImg(d,arrow){const n=Math.min(128,Math.max(Math.ceil(d)+3,arrow?44:11))+1&~1,h=n/2,ring=(w,c)=>`<circle cx="${h}" cy="${h}" r="${(d-1)/2}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}">${d?ring(3,'rgba(0,0,0,.65)')+ring(1,'#fff'):''}${arrow?`<path d="M${h} ${h}v16l4-4 3 7 3-1.5-3-6.5h5.5z" fill="#fff" stroke="#000"/>`:''}</svg>`;
+return`url("data:image/svg+xml,${encodeURIComponent(svg)}") ${h} ${h},crosshair`}
+function curUpd(){let c=$('#bcur');const l=S.doc&&L(),ok=!!(l&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play),ring=S.cs?Math.max(5,S.size*S.z):0,nat=ok&&S.ct=='sys'&&ring&&ring<=125,
+css=nat?`#stage.nc{cursor:${curImg(Math.round(ring),S.cs==2)}}`:'';if(CURCSS.textContent!=css)CURCSS.textContent=css;stage.classList.toggle('nc',!!nat);
+/* the element ring: for the other two types, and for 'sys' sizes too big for a cursor image. With size on cursor disabled, 'sys' only adds the pen-contact dot */
+const on=ok&&!nat&&!!S.cp&&(S.ct=='sys'?!!(ring||S.pd):!!(S.cs||S.pd));stage.classList.toggle('bc',on&&S.cs==1);
+if(!on){if(c)c.hidden=true;return}if(!c){c=document.createElement('div');c.id='bcur';stage.appendChild(c)}const d=ring||7,r=stage.getBoundingClientRect();c.hidden=false;c.classList.toggle('dot',!S.cs);if(c._d!=d){c._d=d;c.style.width=c.style.height=d+'px'}
+const x=S.cp.x-r.left,y=S.cp.y-r.top;if(S.ct=='std'){c.style.transform='';c.style.left=x+'px';c.style.top=y+'px'}else{c.style.left=c.style.top='0px';c.style.transform=`translate3d(${x+CUR.dx-d/2}px,${y+CUR.dy-d/2}px,0)`}}
+/* prediction: the pointer's speed over the last 30 ms, carried S.cl ms ahead; it drops back once the pointer rests */
+const CUR={h:[],dx:0,dy:0,t:0};
+function curStill(){clearTimeout(CUR.t);CUR.h=[];CUR.dx=CUR.dy=0}
+function curPredict(e){clearTimeout(CUR.t);const h=CUR.h,t=e.timeStamp;h.push({x:e.clientX,y:e.clientY,t});while(h.length>2&&t-h[0].t>30)h.shift();const dt=t-h[0].t,k=dt>4&&dt<60?S.cl/dt:0;CUR.dx=(e.clientX-h[0].x)*k;CUR.dy=(e.clientY-h[0].y)*k;CUR.t=setTimeout(()=>{curStill();curUpd()},60)}
+function curType(v){S.ct=v=='pred'||v=='std'?v:'sys';try{localStorage.setItem('takure.curtype',S.ct)}catch(e){}curStill();curUpd()}
+function curLead(v){S.cl=clamp(v,0,50);try{localStorage.setItem('takure.curlead',S.cl)}catch(e){}$('#s_clv').textContent=S.cl+' ms';curStill();curUpd()}
+S.ct='sys';S.cl=24;try{const t=localStorage.getItem('takure.curtype'),v=localStorage.getItem('takure.curlead');if(t=='pred'||t=='std')S.ct=t;if(v!=null&&!isNaN(v))S.cl=clamp(+v,0,50)}catch(e){}
 /* size on cursor: 0 disabled, 1 hide the cursor and show the size, 2 keep the cursor and show the size */
 const CSN=['Size on cursor: disabled','Size on cursor: cursor hidden, size shown','Size on cursor: cursor kept, size shown'];
 function curSet(v,n){S.cs=v==1||v==2?+v:0;try{localStorage.setItem('takure.cursize',S.cs)}catch(e){}const k=$('#s_cs');if(k)k.value=S.cs;curUpd();if(n)note(CSN[S.cs])}
 try{S.cs=Math.min(2,Math.max(0,+localStorage.getItem('takure.cursize')||0))}catch(e){}
-stage.addEventListener('pointermove',e=>{S.cp={x:e.clientX,y:e.clientY};if(S.cs||S.pd)curUpd()});
+stage.addEventListener('pointermove',e=>{S.cp={x:e.clientX,y:e.clientY};curPredict(e);curUpd()});
 /* S.pd: a pen is touching the canvas */
-stage.addEventListener('pointerdown',e=>{if(e.pointerType=='pen'){S.pd=1;S.cp={x:e.clientX,y:e.clientY};curUpd()}},true);for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(S.pd&&e.pointerType=='pen'){S.pd=0;curUpd()}},true);stage.addEventListener('pointerleave',()=>{S.cp=null;curUpd()});
+stage.addEventListener('pointerdown',e=>{if(e.pointerType=='pen'){S.pd=1;S.cp={x:e.clientX,y:e.clientY};curUpd()}},true);for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(S.pd&&e.pointerType=='pen'){S.pd=0;curUpd()}},true);stage.addEventListener('pointerleave',()=>{S.cp=null;curStill();curUpd()});
 /* the selection-mode button shows the mode in force: Shift adds and Alt subtracts while held, then it returns to the chosen mode */
 function selShow(){const b=$('[data-a=sm]');if(b)b.innerHTML=ic({new:'smn',add:'sma',sub:'sms'}[S.kA?'sub':S.kS?'add':S.sx])}
 for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.key=='Shift'||e.key=='Alt'){S.kS=e.shiftKey;S.kA=e.altKey;selShow();if(t=='keyup'&&e.key=='Alt'&&S.tool=='select')e.preventDefault()}});addEventListener('blur',()=>{S.kS=S.kA=0;selShow()});
