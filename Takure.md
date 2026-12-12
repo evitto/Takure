@@ -1,0 +1,137 @@
+# Takure — project handoff (shared notes)
+
+Takure is the new name of the former Nunu apps (Nunu Animate → Takure Animate, Nunu Movie Maker → Takure Movie Maker). File extensions: project `.takure`, shortcuts `.takureks`, brush `.tkbrush`, brush bundle `.tkbundle`; storage keys `takure.*`, IndexedDB `takure-fs`. Files from the Nunu era (`.nunu`, `nunu.*` keys) are not read.
+
+Notes are split so a chat loads only what it needs. **Always import this file**, plus the files of the app being worked on:
+
+| Working on | Import |
+|---|---|
+| Takure Animate (scene app) | `Takure.md`, `Takure-Animate.md`, `takure-animate.html` (+ `takure-core.js` / `takure-core.css` only if the change is in shared code) |
+| Takure Movie Maker (movie app) | `Takure.md`, `Takure-MovieMaker.md`, `takure-movie-maker.html` (+ core files only if the change is in shared code) |
+| Shared code, shortcuts, settings, storage | `Takure.md`, `takure-core.js`, `takure-core.css`, and the app file(s) that call it |
+
+Keep notes up to date: when a feature, shortcut default or convention changes, update the matching notes file in the same turn and give back every file that changed. Ask for exact-string patches, not whole files: the code is dense and compact.
+
+## Apps and files (all in one folder, no subfolder)
+
+| File | What it is |
+|---|---|
+| `index.html` | Launcher only: Takure logo and two tiles. No project code. Follows the saved theme (`takure.theme`). |
+| `takure-animate.html` | **Takure Animate**: the scene app. Its inline script holds the scene-only code: timeline UI, toolbars, brush engine, selection / transform / fill, paste and drop, zoom tool, the New scene dialog `#dn`. |
+| `takure-movie-maker.html` | **Takure Movie Maker**: the movie app. Its inline script holds the movie editor (`mv*` functions, `MV` state, `#mv` markup, New movie dialog `#dmv`). |
+| `takure-core.js` | Code both apps need: util + icons, Storage, project model, state, clip model, cycles, renderer, history, frame / layer managers, audio + video layers, palette, settings, playback, transform geometry + video transform panel, keyboard shortcut system, project manager (home), export, home helpers. It also injects the shared HTML (home, `#ws`, dialogs). |
+| `takure-core.css` | All styles (one stylesheet for both apps). |
+
+- Load order in each app page: `const APP='scene'|'movie'` (inline) → `takure-core.js` → the app's inline script. The core runs first, so **core code may only call app code at event / call time, never while it loads** (a top-level call to a function that lives in an app file fails).
+- The movie editor draws scenes with the scene renderer, so scene-editing code that the renderer touches stays in the core. Movie Maker therefore carries the scene editor code it does not use; that is by design, so shared code exists once.
+- `MV` and `MVS` are created in the core as stubs (`{on:0,play:0,d:null}`) so shared code can test `MV.on`; the movie script fills them in with `Object.assign(MV,{...})`. Core code must stay null-safe for elements that exist in one app only (`#mv`, `#mvs`, `#mvtl`, `#dn`).
+- **Differences between the apps, all keyed on `APP`** (search for it): window / home title; the home logo links to `index.html`; the home `+` button creates the app's own type; `list()` shows only that type; `open(id)` refuses the other type with a notice; Settings > Shortcuts lists only the actions of that app (Movie Maker: ids present in `MVK`; Animate: everything except `lsc`); Movie Maker hides the Tools and Onion skin settings tabs.
+- **Shared storage**: both apps use the same `takure-fs` IndexedDB registry and the same `localStorage` keys (`takure.*`), so a scene saved in Animate appears in the Movie Maker scene library, and settings, shortcuts, theme and card order are common. Browsers without the File System Access API keep projects in memory per page: there a scene must be opened with Open file inside Movie Maker to appear in its library.
+- Scenes and movies share the `.takure` format (`kind:'movie'` for movies).
+- **Checking a change**: every change to the core must be tested in both apps. A static check for names that are not defined (ESLint `no-undef` over `core + app script`) catches calls into the wrong file; names reported only for scene-editing paths in Movie Maker (and `mv*` names in Animate) are expected and unreachable.
+
+## Navigation rule (the scene app is the reference)
+
+Basic navigation in Takure Animate is the reference for Takure Movie Maker. When a navigation feature is added or changed in one, check and mirror it in the other. Current set, same in both:
+- Preview / canvas: middle-mouse drag pans, Space + drag pans, wheel zooms around the pointer (Ctrl+wheel finer), zoom tool (click in, Alt+click out, drag sideways), Ctrl+= / Ctrl+-, fit, actual pixels, mirror view.
+- Timeline: wheel over the frames / clips zooms around the pointer, Shift+wheel or sideways wheel scrolls, wheel over the layer column scrolls up / down, middle-mouse drag pans both ways, Space + drag pans (`TSP`, core), touch drags scroll, edge auto-scroll while dragging, layer column edge is draggable.
+- Playback tools (same order in `#tb` and `#mvb`): First frame, Go to selection start, Play, Go to selection end, **Last frame**, Loop. Last frame is the last frame of the play range (`last` shortcut id, no default key; scene `go(S.doc.end)`, movie `mvSeek(range end - 1 frame)`).
+
+## Working conventions (the user's stated preferences)
+
+- **The scene editor is the reference for the movie editor**: where a scene feature applies to movies, build the movie version the same way (same look, behavior, wording) and reuse the **same shortcut ids** (`SC_DEF` / `SCK`), never a separate movie-only key. Movie actions are mapped in `MVK` (keyed by shortcut id); Ctrl+D, Ctrl+V, Space, Shift+arrows, Home / End stay fixed.
+- **File names**: `index.html` (launcher), `takure-animate.html`, `takure-movie-maker.html`, `takure-core.js`, `takure-core.css`, all in one folder with no subfolder (at most 3 HTML files); notes are `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md`. App names: **Takure Animate** (scene app), **Takure Movie Maker** (movie app).
+- **One Takure mark**: the minimalist kettle icon lives once, as `<symbol id="tk-mark">` in the sprite at the top of `<body>` (and as the data-URI favicon in each HTML file). The home page logo, the scene toolbar home button and the movie toolbar home button all `<use>` it (`I.home`); never paste a second copy (a duplicated id inside a hidden panel once made the movie one render differently). It draws in `currentColor`, no mask.
+- **Pen and touch on the timelines**: `#tl` and `#mvtl` have `touch-action:none`, so a pen drag scrubs, rectangle-selects and moves clips instead of the browser panning the timeline (the canvas `#stage` already had it). **Hold Space and drag** (pen, mouse or finger) on either timeline pans it (`TSP`, capture-phase `pointerdown`, grab cursor via `body.tsp`); in the movie editor Space still plays / pauses, now on key release and only if no pan happened. Fingers scroll the timelines through a small handler placed before the `right-click quick tools` code; it ignores clips, handles, the ruler and number cells.
+- **Zoom tool** (`Z`, shortcut id `zoom`, scene `S.tool=='zoom'` and movie `MV.zt`, button after Transform in `#top` / after Actual pixels in `#mvt`): click zooms in around the pointer, Alt + click zooms out, dragging sideways zooms continuously (`zoomDown`, `zoomApply`, movie block `mvZT`). Zooms the canvas / movie preview, not the timelines. Cursor classes `.zt` / `.zo`.
+- **Actual pixels** button (`actual`) is in the scene toolbar `#top` right after Fit to screen, same icon as the movie's.
+- **Space + drag pans the view** in the scene (`S.space`) and in the movie preview (`TSP.on` in the `#mvs` `pointerdown`), as well as the timelines.
+- **Show canvas center** (Settings > Appearance, `CEN`, `takure.center`, off by default): a small crosshair (white line over a dark halo so it shows on any color) at the center of the canvas. Scene: drawn on the `#ovc` overlay in `overlay()`, follows pan / zoom / rotation. Movie: `#mvx` svg over the preview, positioned in `mvApply()`.
+- Terminology: a drawing project is a **scene**, a timeline of scenes + audio is a **movie**. Use **overscan** (not "bleed") for drawing outside the canvas. The setting label is **"Off-canvas area color"**.
+- **Tooltips** (scene and movie editors, every button): feature name plus its shortcut when it has one, nothing else. No instructions, no hints in parentheses (not "Add audio layer (drag onto the list...)"). Shortcuts come from `scTips` / `mvTips` so they follow Settings > Shortcuts.
+- **Anything that exists in both editors must look the same** (selection outline, locked hatch, opacity box, menus). The movie's selected clips use the scene's outline: 2 px white box-shadow (black in light theme), also on colored layers.
+- **Clean screen** (`F`): turning it on always shows a notice with the key(s) to go back (`cleanHint`: the Clean screen shortcut(s) + Esc). Esc leaves it in the scene editor too.
+- **Project cards** show the type icon plus a letter label on its right: **S** = scene, **M** = movie (also in list view). The badge is a light chip (`#f1efe8`, black icon and letter) so it stays readable on dark thumbnails, in both themes.
+- When the user states a rule like these, add it here in the same turn so they never have to repeat it.
+- A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
+- Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
+- Dark and light themes both supported (Settings > Appearance).
+- Projects are saved as files on the computer, not in browser storage.
+- Layer toggle icons (alpha lock, onion skin) show a **filled** icon when on, not just a highlighted background.
+- **Video layers** are a layer type shared by scene and movie (see the Video layers section); a new clip-layer feature must work for audio **and** video layers (`isAL`).
+- **Notifications** (`note(m,ms)` and `toast(m,ms)`, same path) all appear at the bottom of the canvas, centered, stacked above the onion skin panel so they never overlap it. They wrap when long. The stack (`#sd`) steps aside via `noteAt()` if the brush panel reaches the bottom of the canvas. Only on the project manager page (no canvas) a fixed bottom toast is used.
+
+
+## Keyboard shortcut system
+
+All rebindable keys are defined in one table, `SC_DEF` (id, label, group, default combos). Combos are text: modifiers in the order `Ctrl+Alt+Shift+` then the key (`Ctrl` also matches Cmd; `+`/`=` and `-`/`_` are the same key, so `Ctrl+=` zooms in).
+
+Defaults:
+
+| Group | Action | Default |
+|---|---|---|
+| Tools | Brush / Eraser / Fill / Color picker | B / E / G / I |
+| Tools | **Select** | **S, M** |
+| Tools | Transform / Rotate canvas | T / R |
+| Tools | **Zoom tool** | **Z** |
+| Tools | **Brush / eraser shape: Freehand** (`shfree`) | **1** |
+| Tools | **Brush / eraser shape: Line** (`shline`) | **2** |
+| Tools | **Brush / eraser shape: Rectangle** (`shrect`) | **3** |
+| Tools | **Brush / eraser shape: Circle** (`shell`) | **4** |
+| Tools | Smaller / larger brush | `[` / `]` |
+| File | Save | Ctrl+S |
+| Edit | Undo / Redo | Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z |
+| Edit | Cut / Copy selection | Ctrl+X / Ctrl+C |
+| Edit | Transform selection / Select all | Ctrl+T / Ctrl+A |
+| Edit | Delete selection / Apply and deselect | Delete, Backspace, X / Esc |
+| Timeline | Play/pause, previous/next frame | Enter, ← / → |
+| Timeline | Hold longer / shorter | = / - |
+| Tools | Size on cursor | Caps Lock |
+| View | Mirror view | F2 |
+| View | **Mirror view across the screen center** | **Shift+F2** |
+| Timeline | **Slice audio at playhead** | **Shift+S** |
+| Timeline | **Onion skin panel** | **O** |
+| File | **Settings** | **K** |
+| View | Clean screen / Fit to screen | F / Shift+F |
+| View | Zoom in / out | Ctrl+= / Ctrl+- |
+
+Many more actions are listed in Settings > Shortcuts with **no key by default** (selection shapes and modes, invert, transform flips/modes, layer add (raster / vector / audio / video) /above/below/alpha lock/lock layer/visibility/onion, import audio / video, frame and time actions, timeline zoom, loop, import audio, reset rotation, Projects, cycle frames, edit cycle, break cycle). Add them in `SC_DEF` + `SCF`.
+
+Fixed (not rebindable): Shift-hold add and Alt-hold subtract in the select tool, Space-drag pan, Ctrl+V and Ctrl+Shift+V (the browser's own paste event; the code only reads the Shift flag), mouse wheel and middle-drag behavior. Ctrl+C/V on timeline frames is handled by a separate early handler.
+
+How it works:
+- `scKey(e)` turns a key event into a combo string. One capture-phase `keydown` listener finds the action in `SCK` (current bindings) and runs `SCF[id](e)`.
+- `SCX` marks actions that also work in text fields and dialogs (save, zoom). Everything else is ignored while an input is focused or Settings is open.
+- Escape is never swallowed, so menus still close on it.
+- Settings UI: `scRender`, `scTry` (clash check), `scAssign`, `scTips` (updates toolbar tooltips). A clash shows a banner with "Use it for X" / "Keep Y" / "Keep for both"; reserved keys are refused (`SC_FIX`). `scRun` runs each action bound to the pressed key.
+- Saved in `localStorage` key `takure.keys`; only actions that differ from the defaults are stored, so changing a default here reaches everyone who hasn't customized that action.
+- To add a shortcut: add a row to `SC_DEF`, a function to `SCF`, and (if it has a toolbar button) a line in `scTips`.
+
+
+## Video layers (scene and movie)
+
+A video layer is a picture + sound reference that follows the timeline. It cannot be drawn on (brush, eraser, fill and the others say so), so it works as a rotoscoping / reference layer, and in a movie as a normal clip layer.
+
+- **Scene**: layer `type:'video'` (icon `vid`, row built by `audRow`, lane classes `lane aud vid`, clips `.aclip.vc`). `isAL(l)` is true for audio **and** video layers and is used wherever clips (not frames) are handled: the video layer keeps its clips in `layer.aclips` (`{id,src,t,o,d}`, seconds, same as audio), so select, drag (only between layers of the **same type**), trim, slice (Shift+S slices audio and video clips), copy / paste (clips remember their layer type, `ty`), delete, duplicate layer, lock, rectangle select and drop all share the audio code. Row: reorder grip, type icon, name, **opacity** box (not volume), visibility, mute, lock, options. No onion skin, no alpha lock.
+- **Sources** live in `doc.aud[id] = {url (data URL), dur, name, v:1, w, h, th (jpeg poster)}`, beside the sounds (so `docJSON`, undo and `restore` keep them with no extra code). The sound is decoded from the same file with `decodeAudioData` into `AUDIO.buf` (plays through `audioGo` / `mvAudio`, waveform on the clip); a video without sound (or one the browser cannot decode) goes into `AUDIO.no` and is silent. Layer `vol` stays 1; mute is the only sound control.
+- **Picture**: one hidden `<video>` per layer + source (`VID`, `vidEl(key,id,a)`, blob URLs in `VBU`, made from the data URL with `fetch` on first use). `paint()` calls `vdraw` for video layers (fitted inside the canvas area, overscan excluded, layer opacity); `vidSync` parks the element on the frame when paused or lets it play (drift corrected) while `S.play` / `MV.play`; `vidRedraw` repaints when a seek finishes (not while playing or exporting). `audioStop()` also pauses every video.
+- **Import**: `vidPick` / `vidImport` (button, double-click an empty video lane, drop files on the timeline; `vidFiles`). Max **150 MB** per file (`VMAX`), because the file is stored inside the project. The first import extends the scene's end marker if the video is longer, with a notice. Formats are whatever the browser plays (WebM, MP4 / H.264 and MOV usually).
+- **Export (scene)**: PNG / GIF / WebM wait for the right video frame before drawing each frame (`xVid`); WebM includes the video's sound (`audStream`).
+- **Movie**: track `type:'video'` (row = scene layer row: opacity, visibility, mute; icon `vid`; clip class `mc au vd`). Drawn by `mvFrame` through `mvVdraw` (fitted inside the movie frame, top track on top); `mvVsrc` handles looping (a clip stretched past the video repeats it). Import: `mvVidPick` / `mvVidImport` (button, drop on the timeline; goes to the selected video track, else the first, else a new one on top). Scenes placed in a movie also play their own video layers (`mvSf`, `mvVidPrep`).
+- **Video transform panel** (`VX.mk`, `.vxp`; one instance in `#stage`, one in `#mvs`, identical look): appears at the top left of the view (moved down, not overlapped, below the floating tool options bar `#sub` and the brush panel `#bp` whenever those are visible, via `p.pos()`) while one or more video clips are selected (scene `S.asel`, movie `MV.sel`; locked layers ignored). Same height / padding / border / shadow as the tool options bar `#sub`. Fields: X / Y (pixels), Scale %, Rotate °, then icon buttons Flip H / Flip V (the Transform tool's `I.fh` / `I.fv`) and Reset (`I.vxr`, clears every transformation). With several clips selected a field shows `—` when values differ; typing sets it on all. Stored per clip as `px`,`py`,`rot` (deg),`sc` (1 = 100%),`fh`,`fv` (all optional, default none); drawn by `vxPaint` (about the picture centre) in `vdraw` / `mvVdraw`; movie scales px/py by W/d.w. One undo step per edit; copied with the clip. There is no Move tool button / shortcut any more. **On-canvas transform** (`vxDrag`, `VXE_S` scene / `VXE_M` movie, overlay drawn with the same `drawXf` / `xfHit` / `xfHandles` as the Transform tool; movie overlay canvas `#mvo`, `mvOv()`): selected videos that are under the playhead (scene: active layer must be the video layer) get the transform rectangle. Drag body = move, corners / edges = scale (single clip: free, Shift = proportional; stored as `sc` + `sy`, `sy` = extra vertical factor, default 1), ring outside a corner or top handle = rotate. Several clips: one bounding rectangle, proportional scale only, moves / rotates all. One undo step per drag. `xfHit` / `xfHandles` / `drawXf` take optional quad and zoom arguments.
+- Shortcut ids (no key by default): `lvid` Add video layer, `impv` Import video, in `SC_DEF` / `SCF` / `act` / `MVK`; toolbar buttons `lvid` / `impv` (scene), `tvid` / `impv` (movie).
+- Not done yet: volume per video layer / clip, playback speed, other fit modes (always contain), cropping, onion skin of a video, a video-only trim of the picture without the sound.
+
+
+## Testing tip
+
+Headless Chromium (Playwright) works. For `file://` testing of either app file, delete `showSaveFilePicker`, `showOpenFilePicker` and `showDirectoryPicker` in an init script so the app takes its non-file-system path; then click `#nw` (new project) and the dialog's `button[value=ok]`. Blur the focused element before sending keys.
+
+
+## Storage keys
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.cursize`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+
+## Recent changes
+
+- Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
+- Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
