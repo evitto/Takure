@@ -1,2 +1,59 @@
 # Takure
-A free and open-source 2D animation software.
+
+A free and open-source 2D animation software that runs in the browser.
+
+Takure is two apps that share one core:
+
+- **Takure Animate** draws scenes frame by frame.
+- **Takure Movie Maker** puts scenes, audio and video on a timeline.
+
+There is no build step and no dependencies. It is plain HTML, CSS and JavaScript.
+
+## Run it
+
+Open `index.html` in a browser, or serve the folder with any static file server. It also works on GitHub Pages (deploy from the `main` branch).
+
+A Chromium-based browser (Chrome, Edge) is recommended. There, projects are saved as files in a folder on your computer. Other browsers can still open and save files, but through the normal Open file and download flow. WebM video export needs `MediaRecorder` support.
+
+## Features
+
+**Takure Animate**
+- Frame-by-frame drawing on raster and vector layers, with onion skin (including out-of-peg editing)
+- Brush and eraser with custom brushes (import and export), straight and constrained lines, shapes
+- Selection (lasso, rectangle, ellipse, add / subtract), transform, fill with gap, expand and tolerance
+- Overscan: draw outside the canvas
+- Frame cycles, layer lock and alpha lock, audio and video layers
+- Canvas rotate, mirror, zoom and pan; light and dark themes
+- Customizable keyboard shortcuts (import and export)
+
+**Takure Movie Maker**
+- Timeline of scene, audio and video tracks, with a scene library
+- Drag, trim, slice, loop and multi-select clips; start / end playback handles
+- Same navigation, layer rows and shortcuts as the scene app
+
+**Export**: project file (`.takure`), current frame (PNG), animated GIF (scenes), video (WebM, with audio).
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | Launcher with the two apps |
+| `takure-animate.html` | Takure Animate (scene app) |
+| `takure-movie-maker.html` | Takure Movie Maker (movie app) |
+| `takure-core.js` / `takure-core.css` | Code and styles shared by both apps |
+| `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md` | Developer notes: architecture, conventions, specs, plan |
+| `tools/` | Dev-only benchmark and smoke tests (Python and Playwright) |
+
+Project files are JSON with the `.takure` extension. Shortcut sets use `.takureks`, and brushes use `.tkbrush` / `.tkbundle`.
+
+## Development
+
+Start with `Takure.md`. It describes how the apps are organized, the working conventions, and the current status and next steps.
+
+After changing shared code, run the checks in `tools/`:
+
+```bash
+pip install playwright && playwright install chromium
+python3 tools/func.py    # draw, undo and redo, and both apps load
+python3 tools/bench.py   # timings on a large scene
+```
