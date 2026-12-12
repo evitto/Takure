@@ -314,10 +314,18 @@ if(hit)f.strokes=res;return hit}
 function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vecFrame(c,f)}
 /* render cache: each vector drawing is painted once into its own canvas (cropped to the ink) and reused until a stroke changes. The stroke being drawn is painted live on top */
 const VFC=new Map(),VFMAX=48e6;
+const vItem=s=>({k:s.k,sig:[s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br],box:s.k&&s.k.length?vBox(s):null});
+/* strokes changed in a cached frame (the eraser cuts a few at a time): repaint only the areas of the strokes that went or came; false when that is not enough */
+function vPatch(e,list){const at=new Map(e.items.map((it,i)=>[it.k,i])),kept=new Set(),dirty=[],items=[];let last=-1;
+for(const s of list){const i=at.get(s.k),it=e.items[i],n=vItem(s);items.push(n);if(it&&it.sig.every((v,j)=>v===n.sig[j])){if(i<last)return false;last=i;kept.add(i)}else if(n.box){const b=n.box;if(b[0]<e.x||b[1]<e.y||b[2]>e.x+e.c.width||b[3]>e.y+e.c.height)return false;dirty.push(b)}}
+e.items.forEach((it,i)=>{if(!kept.has(i)&&it.box)dirty.push(it.box)});e.items=items;if(!dirty.length)return true;
+const rs=dirty.map(b=>[Math.floor(b[0])-2,Math.floor(b[1])-2,Math.ceil(b[2])+2,Math.ceil(b[3])+2]),hit=b=>b&&rs.some(r=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1]),q=e.c.getContext('2d');
+q.save();q.beginPath();for(const r of rs)q.rect(r[0],r[1],r[2]-r[0],r[3]-r[1]);q.clip();q.clearRect(e.x,e.y,e.c.width,e.c.height);vec(q,list.filter((s,i)=>hit(items[i].box)));q.restore();return true}
 function vecFrame(c,f){const live=S.drawing&&S.st&&f.strokes[f.strokes.length-1]===S.st?S.st:null,list=live?f.strokes.slice(0,-1):f.strokes;
 if(list.length){const W=CW(),H=CH(),key=[W,H];for(const s of list)key.push(s.k,s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br);let e=VFC.get(f);VFC.delete(f);
-if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){const old=e&&e.c&&e.key.length<key.length&&e.key.every((v,i)=>v===key[i])?e:null,add=old?list.slice((old.key.length-2)/7):list;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of add)if(s.k&&s.k.length){const b=vBox(s);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
-x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;if(old){x0=Math.min(x0,old.x);y0=Math.min(y0,old.y);x1=Math.max(x1,old.x+old.c.width);y1=Math.max(y1,old.y+old.c.height)}x0=Math.max(0,x0);y0=Math.max(0,y0);const w=Math.min(W,x1)-x0,h=Math.min(H,y1)-y0;e={key,x:x0,y:y0,c:null};if(w>0&&h>0){e.c=document.createElement('canvas');e.c.width=w;e.c.height=h;const q=e.c.getContext('2d');if(old)q.drawImage(old.c,old.x-x0,old.y-y0);q.translate(-x0,-y0);vec(q,add)}}
+if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){const old=e&&e.c&&e.key.length<key.length&&e.key.every((v,i)=>v===key[i])?e:null,add=old?list.slice((old.key.length-2)/7):list;
+if(!old&&e&&e.c&&e.key[0]===W&&e.key[1]===H&&vPatch(e,list))e.key=key;else{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of add)if(s.k&&s.k.length){const b=vBox(s);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
+x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;if(old){x0=Math.min(x0,old.x);y0=Math.min(y0,old.y);x1=Math.max(x1,old.x+old.c.width);y1=Math.max(y1,old.y+old.c.height)}x0=Math.max(0,x0);y0=Math.max(0,y0);const w=Math.min(W,x1)-x0,h=Math.min(H,y1)-y0;e={key,x:x0,y:y0,c:null};if(w>0&&h>0){e.c=document.createElement('canvas');e.c.width=w;e.c.height=h;const q=e.c.getContext('2d');if(old)q.drawImage(old.c,old.x-x0,old.y-y0);q.translate(-x0,-y0);vec(q,add)}e.items=list.map(vItem)}}
 VFC.set(f,e);if(e.c)c.drawImage(e.c,e.x,e.y);let n=0;for(const v of VFC.values())n+=v.c?v.c.width*v.c.height:0;for(const[k,v]of VFC){if(n<=VFMAX||k===f)break;n-=v.c?v.c.width*v.c.height:0;VFC.delete(k)}}
 if(live){if(live.br&&live.br.sp&&S.sraw&&!S.shp)vLive(c,live);else{const g=c.globalAlpha;vec(c,[live]);c.globalAlpha=g}}else LV=null}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
