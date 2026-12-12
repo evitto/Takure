@@ -62,6 +62,11 @@ Treat this as the spec. When touching one of these areas, check the code still m
 **Playback**
 - Settings > Timeline > **Play selected frames only**, default **on** (`takure.loopsel`, `playRange()`): with 2+ frames, or a cycle, selected, play stays between the first and last selected frame. A single ordinary frame selected plays the normal start–end range. The Loop button decides whether it repeats.
 
+**Vector layers** (stroke `{c,o,s,pts}` today; planned, not built yet)
+- The vector **eraser cuts** a stroke where it passes (splits it), it does not delete the whole stroke.
+- **Bezier node editing** and **pen pressure width** are required, not optional.
+- Plan, in order: smoothing + simplifying on pen-up with a new stroke format (old strokes need not stay readable); immutable strokes (cheap undo) and a per-frame render cache; cutting eraser; stroke selection with move / transform / delete / recolor and copy / paste; Bezier node editing; pressure width; rasterize frame / layer; closed-shape fill last.
+
 **Shortcuts**
 - Customizable in Settings > Shortcuts, with a notice when a new key overlaps an existing one: **Use it for X** / **Keep Y** / **Keep for both**. A shared key is shown in **red** on every action that has it, and pressing it runs all of them, in list order.
 - A search filter finds a feature quickly.

@@ -37,6 +37,8 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 
 ## Working conventions (the user's stated preferences)
 
+- **No backward compatibility required for new features**: when keeping old files, data or behavior working would hold a new feature back from being better, drop compatibility (change the file format, break old projects) rather than add a compatibility layer. Say so in the notes and in the reply when a change breaks old files.
+- **Runs from disk**: every app opens by double-clicking the HTML file (`file://`), with no server, no build and no GitHub. So plain `<script>` files only, no ES modules.
 - **The scene editor is the reference for the movie editor**: where a scene feature applies to movies, build the movie version the same way (same look, behavior, wording) and reuse the **same shortcut ids** (`SC_DEF` / `SCK`), never a separate movie-only key. Movie actions are mapped in `MVK` (keyed by shortcut id); Ctrl+D, Ctrl+V, Space, Shift+arrows, Home / End stay fixed.
 - **File names**: `index.html` (launcher), `takure-animate.html`, `takure-movie-maker.html`, `takure-core.js`, `takure-core.css`, all in one folder with no subfolder (at most 3 HTML files); notes are `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md`. App names: **Takure Animate** (scene app), **Takure Movie Maker** (movie app).
 - **One Takure mark**: the minimalist kettle icon lives once, as `<symbol id="tk-mark">` in the sprite at the top of `<body>` (and as the data-URI favicon in each HTML file). The home page logo, the scene toolbar home button and the movie toolbar home button all `<use>` it (`I.home`); never paste a second copy (a duplicated id inside a hidden panel once made the movie one render differently). It draws in `currentColor`, no mask.
@@ -158,7 +160,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 5. Architecture: core is 740 dense lines with global mutable state (`S`, `MV`); no modules, no unit tests.
 
 **Next steps, in order**
-1. Per-frame storage: frames as `Blob` / `ImageBitmap` keyed by frame id, PNG encoded only when saving and only when changed; file format version field; keep reading the current format. Touches `Store.put`, `open`, `docJSON`, `img`, `xPreload`, export and the movie's scene loading (`MVS`).
+1. Per-frame storage: frames as `Blob` / `ImageBitmap` keyed by frame id, PNG encoded only when saving and only when changed; file format version field (old files need not stay readable, see the compatibility rule). Touches `Store.put`, `open`, `docJSON`, `img`, `xPreload`, export and the movie's scene loading (`MVS`).
 2. ~~Render coalescing~~ and ~~playback pre-decode~~ done. Left: cache of non-active layers while drawing.
 3. Timeline DOM diffing instead of `innerHTML`.
 4. Prettier reformat, then split the core into ES modules (state, model, history, renderer, storage, shortcuts, export, UI), loadable without a bundler.
