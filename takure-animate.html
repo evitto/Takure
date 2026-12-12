@@ -4,6 +4,7 @@
 <body>
 <dialog id="dn"><form method="dialog"><span style="grid-column:1/3;font-weight:600">New scene</span><label>Name</label><input id="nn" value="Untitled"><label>Size</label><span class="r" style="display:flex;gap:4px"><input id="nw_" type="number" value="960" min="16" max="4096"><input id="nh_" type="number" value="540" min="16" max="4096"></span><label>Overscan</label><input id="nbl" type="number" value="300" min="0" max="1000"><label>FPS</label><input id="nf" type="number" value="12" min="1" max="60"><label>Background</label><span><input id="nbg" type="checkbox" title="Background" checked onchange="nb.disabled=!this.checked"> <input id="nb" type="color" value="#ffffff" title="Background color"></span><menu><button type="button" value="x">Cancel</button><button type="button" value="ok">Create</button></menu></form></dialog>
 <script>const APP='scene';</script>
+<script src="brushes/brushes.js"></script>
 <script src="takure-core.js"></script>
 <script>
 "use strict";
@@ -265,23 +266,36 @@ const BR_DEF=[['basic','Basic',{ps:true,sp:10,aa:false}],['ink','Ink',{sm:20,ps:
 .map(([k,name,o])=>({id:'br-'+k,name,...o}));
 let BR=[],BID='',BE=null;
 const brStore=()=>{try{localStorage.setItem('takure.brushes',JSON.stringify(BR));localStorage.setItem('takure.brush',BID)}catch(e){}};
-/* a change to the brush list also autosaves the open project, which carries a copy of the brushes */
-let BRSIG='';
-const brSave=()=>{brStore();const k=JSON.stringify(BR);if(k!==BRSIG){BRSIG=k;if(S.doc&&!S.drawing)save()}};
+const brSave=()=>{brStore();brWrite()};
 const brGone=()=>{try{const v=JSON.parse(localStorage.getItem('takure.brdel'));return Array.isArray(v)?v:[]}catch(e){return[]}};
-(()=>{try{const v=JSON.parse(localStorage.getItem('takure.brushes'));if(Array.isArray(v))BR=v.filter(x=>x&&typeof x=='object').map(brNorm);BID=localStorage.getItem('takure.brush')||''}catch(e){}if(!BR.length)BR=BR_DEF.map(brNorm);if(!BR.some(b=>b.id==BID))BID=BR[0].id;
+(()=>{let fresh=true;try{const v=JSON.parse(localStorage.getItem('takure.brushes'));fresh=!Array.isArray(v)||!v.length;if(Array.isArray(v))BR=v.filter(x=>x&&typeof x=='object').map(brNorm);BID=localStorage.getItem('takure.brush')||''}catch(e){}if(!BR.length)BR=BR_DEF.map(brNorm);if(!BR.some(b=>b.id==BID))BID=BR[0].id;
 /* one-time: add the starter brushes to a list made by an earlier version */
 try{if(!localStorage.getItem('takure.defs')){for(const d of BR_DEF)if(!BR.some(b=>b.id==d.id||b.name==d.name))BR.push(brNorm(d));brStore();localStorage.setItem('takure.defs','1')}}catch(e){}
-BRSIG=JSON.stringify(BR);
 /* one-time: brushes saved by an earlier version get the new Basic/Ink default */
-try{if(!localStorage.getItem('takure.braa')){BR.forEach(b=>{if(b.name=='Basic'||b.name=='Ink')b.aa=false});brSave();localStorage.setItem('takure.braa','1')}}catch(e){}})();
+try{if(!localStorage.getItem('takure.braa')){BR.forEach(b=>{if(b.name=='Basic'||b.name=='Ink')b.aa=false});brStore();localStorage.setItem('takure.braa','1')}}catch(e){}
+/* the repository's brush file */
+brMerge(window.TAKURE_BRUSHES,fresh)})();
+/* ---------- Global brushes: brushes/brushes.js in the app's folder, shared by every project and kept in git ---------- */
+/* merge a brush file into the list: the newer edit of a brush wins, deleted brushes stay deleted. fresh = this browser had no list, so the file's list and order are used */
+function brMerge(d,fresh){if(!d||!Array.isArray(d.brushes))return;const gone=new Set([...brGone(),...(Array.isArray(d.deleted)?d.deleted.filter(x=>typeof x=='string'):[])]);try{localStorage.setItem('takure.brdel',JSON.stringify([...gone].slice(-500)))}catch(e){}
+const got=d.brushes.slice(0,200).filter(x=>x&&typeof x.id=='string').map(x=>{const t=x.texture;let tex=x.tex;if(t&&typeof t.src=='string'&&okData(t.src)&&t.src.startsWith('data:image/'))tex=txPut(t.name,t.src);return brNorm({...x,tex})});
+if(fresh&&got.length)BR=got;else for(const b of got){const i=BR.findIndex(v=>v.id==b.id);if(i<0)BR.push(b);else if(b.t>(BR[i].t||0))BR[i]=b}
+const keep=BR.filter(b=>!gone.has(b.id));if(keep.length)BR=keep;if(!BR.some(b=>b.id==BID))BID=BR[0].id;brStore()}
+const brFileText=()=>"/* Takure's saved brushes, shared by every project. The app rewrites this file once this folder is linked (brush panel > Brush folder); commit it to keep the brushes in GitHub. */\nwindow.TAKURE_BRUSHES="+JSON.stringify({brushes:BR.map(b=>({...brData(b),id:b.id,t:b.t})),deleted:brGone()},null,1)+';\n';
+let BRDIR=null,BRQ=Promise.resolve();
+/* write the list into the linked folder (a change made in the app asks for access again if the browser requires it) */
+function brWrite(){if(!BRDIR)return BRQ;return BRQ=BRQ.then(async()=>{const o={mode:'readwrite'};if(await BRDIR.queryPermission(o)!='granted'&&await BRDIR.requestPermission(o)!='granted')throw 0;const w=await(await BRDIR.getFileHandle('brushes.js',{create:true})).createWritable();await w.write(brFileText());await w.close()}).catch(()=>toast('Brushes are not saved to the brush folder. Click Brush folder to allow access.',4000))}
+const brDirUI=()=>{const b=$('#bdir');if(b){b.textContent=BRDIR?'Brush folder \u2713':'Brush folder';b.title=BRDIR?'Brushes are saved to '+BRDIR.name+'/brushes.js':'Choose the brushes folder of your Takure repository'}};
+/* pick the repository's brushes folder (or the repository itself); what the file already holds is merged in before it is written. Without folder access the file is downloaded instead */
+async function brLink(){if(!window.showDirectoryPicker){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([brFileText()],{type:'text/javascript'}));a.download='brushes.js';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return toast('Put the downloaded brushes.js in the brushes folder of your repository',5000)}
+let h;try{h=await showDirectoryPicker({id:'takure-brushes',mode:'readwrite'})}catch(e){return}
+try{try{await h.getFileHandle('brushes.js')}catch(e){h=await h.getDirectoryHandle('brushes',{create:true})}
+try{const s=await(await(await h.getFileHandle('brushes.js')).getFile()).text(),m=s.match(/window\.TAKURE_BRUSHES=([\s\S]*?);\s*$/);if(m)brMerge(JSON.parse(m[1],safeJSON))}catch(e){}
+BRDIR=h;hput('brushdir',h);brDirUI();await brWrite();ui();toast('Brushes are saved to '+h.name+'/brushes.js')}catch(e){toast("Couldn't use that folder")}}
 const curBr=()=>BR.find(b=>b.id==BID)||BR[0];
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 /* any image becomes a grayscale tile, at most 512 px on its longest side */
 async function txRead(file){const u=URL.createObjectURL(file);try{const i=new Image();i.src=u;await i.decode();const s=Math.min(1,512/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*s));c.height=Math.max(1,Math.round(i.naturalHeight*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.filter='grayscale(1)';x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/png')}finally{URL.revokeObjectURL(u)}}
-/* brushes travel inside project files: written on save, merged back on open (the newer edit of a brush wins, deleted ones stay deleted) */
-window.brToDoc=d=>{d.brushes=BR.map(b=>({...brData(b),id:b.id,t:b.t}))};
-window.brFromDoc=d=>{if(!Array.isArray(d.brushes))return;const gone=brGone();let n=0;for(const x of d.brushes.slice(0,200)){if(!x||typeof x.id!='string'||gone.includes(x.id))continue;const t=x.texture;let tex=x.tex;if(t&&typeof t.src=='string'&&okData(t.src)&&t.src.startsWith('data:image/'))tex=txPut(t.name,t.src);const b=brNorm({...x,tex}),i=BR.findIndex(v=>v.id==b.id);if(i<0){if(BR.length<200){BR.push(b);n++}}else if(b.t>(BR[i].t||0)){BR[i]=b;n++}}if(n){brStore();BRSIG=JSON.stringify(BR)}};
 /* brush used for painting: while the editor is open, its unsaved settings apply so they can be tried out */
 const drawBr=()=>{if(BE&&S.tool=='brush')return BE.d;const b=curBr(),h=S.hard;return h==b.hard?b:{...b,hard:h}};
 /* hardness, next to size and opacity: the brush follows its own setting until the slider is moved (S.hardB), the eraser has its own unless linked */
@@ -333,6 +347,7 @@ $('#bl').addEventListener('click',e=>{const it=e.target.closest('.bi');if(!it||S
 if(k=='edit'){BID=id;brSave();brEdit(id)}else if(k=='dup'){const o=BR.find(b=>b.id==id),n=brNorm({...o,id:'',name:o.name+' copy',t:Date.now()});S.hardB=null;BR.splice(BR.indexOf(o)+1,0,n);BID=n.id;brSave();ui()}
 else if(k=='del'){const i=BR.findIndex(b=>b.id==id);BR.splice(i,1);S.hardB=null;try{localStorage.setItem('takure.brdel',JSON.stringify([...brGone(),id].slice(-500)))}catch(e){}if(BID==id)BID=BR[Math.min(i,BR.length-1)].id;brSave();ui()}});
 $('#bnew').onclick=()=>brEdit(null);
+$('#bdir').onclick=brLink;brDirUI();hio(s=>s.get('brushdir')).then(h=>{if(h){BRDIR=h;brDirUI()}});
 /* drag a row by its handle to reorder; the order is saved */
 $('#bl').addEventListener('pointerdown',e=>{const g=e.target.closest('.bg');if(!g||e.button)return;e.preventDefault();const row=g.closest('.bi'),id=row.dataset.id,y0=e.clientY;let on=0,to=null,after=0;
 const clr=()=>$$('#bl .bi').forEach(x=>x.classList.remove('dt','db'));
