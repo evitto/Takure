@@ -133,6 +133,8 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
+- Security: project files are cleaned while parsing (`safeJSON`); use it for any new place that reads a `.takure` file.
+- Brush textures; vector strokes are painted with their full brush; per-frame vector render cache; history shares stroke node lists (`cl`), so never edit a node list in place.
 - Vector strokes: apply a brush and set thickness on picked strokes; scaling no longer changes thickness; strokes store raw pen pressure plus their brush (`br`).
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
 - Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
