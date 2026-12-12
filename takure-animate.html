@@ -231,7 +231,8 @@ function pxCopy(cut){if(L().type!='raster')return;if(cut&&L().locked)return note
 S.cbp={c,x,y,w:c.width,h:c.height};sysCopy(c,'px');if(cut){if(S.fl){S.fl=null;const f=fa(L(),S.cur);f.img=work.toDataURL();img(f.img);S.sel=null;change()}else{snap();const f=ensure();clearSel();f.img=work.toDataURL();img(f.img);S.sel=null;change()}}}
 function pastePx(ip,b0){const b=b0||S.cbp;if(!b||L().type!='raster'||!L().vis||cyBlock())return;commitFloat();snap();ensure();const x=ip?b.x:Math.round((work.width-b.w)/2),y=ip?b.y:Math.round((work.height-b.h)/2);S.fl={c:b.c,x,y,w:b.w,h:b.h};S.sel={m:'rect',x,y,w:b.w,h:b.h};S.at={lid:S.lid,cur:S.cur};if(S.tool=='xf'){S.xf={c:b.c,q:[[x,y],[x+b.w,y],[x+b.w,y+b.h],[x,y+b.h]]};S.fl=S.sel=null}render()}
 const cm=document.createElement('div');cm.id='cm';cm.hidden=true;cm.innerHTML=[['cut','Cut'],['copy','Copy'],['del','Delete'],['paste','Paste (center)'],['pin','Paste in place'],['xf','Transform'],['all','Select all'],['none','Deselect'],['undo','Undo'],['redo','Redo'],['rrot','Reset canvas rotation']].map(a=>`<button data-q="${a[0]}">${a[1]}</button>`).join('');document.body.appendChild(cm);
-const CMA={cut:()=>pxCopy(1),copy:()=>pxCopy(0),paste:()=>sysPaste(0),pin:()=>sysPaste(1),xf:()=>tool('xf'),all:()=>{act('sa');if(S.tool=='xf')xfBegin()},del:()=>{if(S.xf||xfBegin())xfDrop()},none:()=>{commitFloat();if(S.sel)snap();S.sel=null;render()},undo,redo,rrot:resetRot};
+const onVec=()=>L().type=='vector',vecClip=a=>{if(!vecKey(a,{preventDefault(){}}))note('Pick strokes with the Select tool first')};
+const CMA={cut:()=>onVec()?vecClip('cut'):pxCopy(1),copy:()=>onVec()?vecClip('copy'):pxCopy(0),paste:()=>onVec()&&S.vcb?vPaste(0):sysPaste(0),pin:()=>onVec()&&S.vcb?vPaste(1):sysPaste(1),xf:()=>tool('xf'),all:()=>{act('sa');if(S.tool=='xf')xfBegin()},del:()=>{if(S.xf||xfBegin())xfDrop()},none:()=>{commitFloat();if(S.sel)snap();S.sel=null;render()},undo,redo,rrot:resetRot};
 stage.addEventListener('contextmenu',e=>{e.preventDefault();if(!S.doc)return;$('[data-q=del]',cm).hidden=S.tool!='xf';$('[data-q=xf]',cm).hidden=S.tool=='xf';cm.hidden=false;cm.style.left=Math.min(e.clientX,innerWidth-cm.offsetWidth-4)+'px';cm.style.top=Math.min(e.clientY,innerHeight-cm.offsetHeight-4)+'px'});
 cm.addEventListener('click',e=>{const b=e.target.closest('[data-q]');cm.hidden=true;if(b)CMA[b.dataset.q]()});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cm'))cm.hidden=true});addEventListener('keydown',e=>{if(e.key=='Escape')cm.hidden=true});
@@ -251,23 +252,40 @@ const TXC=document.createElement('canvas');
 function textured(src,br,r){if(!br.tex||!br.txd||!texGet(br.tex,br.inv,br.tbr,br.tco))return src;if(TXC.width!=src.width||TXC.height!=src.height){TXC.width=src.width;TXC.height=src.height}const x=TXC.getContext('2d');x.save();if(r)clipTo(x,r);x.clearRect(0,0,TXC.width,TXC.height);x.drawImage(src,0,0);texMask(x,br,0,0,TXC.width,TXC.height);x.restore();return TXC}
 const brCn=(v,a,b,d)=>{v=parseFloat(v);return isFinite(v)?clamp(v,a,b):d};
 const brMM=(b,lo,hi,old)=>{let l,h;if(b[lo]==null&&b[old]!=null){l=100-brCn(b[old],0,100,100);h=100}else{l=brCn(b[lo],0,100,0);h=brCn(b[hi],0,100,100)}return l<=h?[l,h]:[h,l]};
-const brNorm=b=>{const[pn,px]=brMM(b,'pmin','pmax','pa'),[on,ox]=brMM(b,'omin','omax','oa');return{id:typeof b.id=='string'&&b.id?b.id:uid(),name:(String(b.name==null?'':b.name).trim().slice(0,40))||'Brush',sm:brCn(b.sm,0,100,0),ps:!!b.ps,pmin:pn,pmax:px,os:!!b.os,omin:on,omax:ox,mo:brCn(b.mo,1,100,100),sp:brCn(b.sp,1,200,10),hard:brCn(b.hard,0,100,100),aa:b.aa!==false,tex:isTex(b.tex)?b.tex:'',inv:!!b.inv,tbr:brCn(b.tbr,-100,100,0),tco:brCn(b.tco,-100,100,0),txs:brCn(b.txs,10,400,100),txd:brCn(b.txd,0,100,100)}};
-const BR_DEF=[{name:'Basic',sm:0,ps:true,pa:100,os:false,oa:100,sp:10,aa:false},{name:'Ink',sm:60,ps:true,pa:100,os:false,oa:100,sp:5,aa:false},{name:'Marker',sm:20,ps:false,pa:100,os:true,oa:100,sp:15}];
-let BR=[],BID='',BE=null;
-const brSave=()=>{try{localStorage.setItem('takure.brushes',JSON.stringify(BR));localStorage.setItem('takure.brush',BID)}catch(e){}};
-(()=>{try{const v=JSON.parse(localStorage.getItem('takure.brushes'));if(Array.isArray(v))BR=v.filter(x=>x&&typeof x=='object').map(brNorm);BID=localStorage.getItem('takure.brush')||''}catch(e){}if(!BR.length)BR=BR_DEF.map(brNorm);if(!BR.some(b=>b.id==BID))BID=BR[0].id;
-/* one-time: brushes saved by an earlier version get the new Basic/Ink default */
-try{if(!localStorage.getItem('takure.braa')){BR.forEach(b=>{if(b.name=='Basic'||b.name=='Ink')b.aa=false});brSave();localStorage.setItem('takure.braa','1')}}catch(e){}})();
-const curBr=()=>BR.find(b=>b.id==BID)||BR[0];
+const brNorm=b=>{const[pn,px]=brMM(b,'pmin','pmax','pa'),[on,ox]=brMM(b,'omin','omax','oa');return{id:typeof b.id=='string'&&b.id?b.id:uid(),name:(String(b.name==null?'':b.name).trim().slice(0,40))||'Brush',sm:brCn(b.sm,0,100,0),ps:!!b.ps,pmin:pn,pmax:px,os:!!b.os,omin:on,omax:ox,mo:brCn(b.mo,1,100,100),sp:brCn(b.sp,1,200,10),hard:brCn(b.hard,0,100,100),aa:b.aa!==false,tex:isTex(b.tex)?b.tex:'',inv:!!b.inv,tbr:brCn(b.tbr,-100,100,0),tco:brCn(b.tco,-100,100,0),txs:brCn(b.txs,10,400,100),txd:brCn(b.txd,0,100,100),t:brCn(b.t,0,1e15,0)}};
 /* imported brush textures, shared by all brushes */
 let TXL=[];
 const txSave=()=>{try{localStorage.setItem('takure.textures',JSON.stringify(TXL));return true}catch(e){toast('Texture storage is full, so this texture will be gone after a reload',4000);return false}};
 function txPut(name,src){const id=texAdd(src);if(!TXL.some(t=>t.id==id)){TXL.push({id,name:noTag(String(name||'Texture')).slice(0,40),src});txSave()}return id}
 try{const v=JSON.parse(localStorage.getItem('takure.textures'));if(Array.isArray(v))TXL=v.filter(t=>t&&typeof t.src=='string'&&okData(t.src)&&t.src.startsWith('data:image/')).map(t=>({id:texAdd(t.src),name:noTag(String(t.name)),src:t.src}))}catch(e){}
+/* starter brushes; their fixed ids let a saved project and this browser agree on which is which */
+const BR_DEF=[['basic','Basic',{ps:true,sp:10,aa:false}],['ink','Ink',{sm:20,ps:true,sp:5,aa:false}],['marker','Marker',{sm:20,os:true,sp:15}],
+['pencil','Pencil',{ps:true,pmin:40,os:true,omin:20,omax:90,sp:8,tex:'paper',txd:70}],['sketch','Sketch',{ps:true,pmin:15,os:true,omin:10,omax:60,sp:6,hard:80}],['liner','Liner',{sm:35,ps:true,pmin:5,sp:4}],
+['soft','Soft round',{ps:true,pmin:50,os:true,sp:8,hard:30}],['air','Airbrush',{os:true,omin:50,sp:4,hard:0}],['chalk','Chalk',{ps:true,pmin:60,sp:12,tex:'grain',txd:85}],['wash','Wash',{os:true,omin:15,omax:70,mo:60,sp:8,hard:60,tex:'canvas',txd:45}]]
+.map(([k,name,o])=>({id:'br-'+k,name,...o}));
+let BR=[],BID='',BE=null;
+const brStore=()=>{try{localStorage.setItem('takure.brushes',JSON.stringify(BR));localStorage.setItem('takure.brush',BID)}catch(e){}};
+/* a change to the brush list also autosaves the open project, which carries a copy of the brushes */
+let BRSIG='';
+const brSave=()=>{brStore();const k=JSON.stringify(BR);if(k!==BRSIG){BRSIG=k;if(S.doc&&!S.drawing)save()}};
+const brGone=()=>{try{const v=JSON.parse(localStorage.getItem('takure.brdel'));return Array.isArray(v)?v:[]}catch(e){return[]}};
+(()=>{try{const v=JSON.parse(localStorage.getItem('takure.brushes'));if(Array.isArray(v))BR=v.filter(x=>x&&typeof x=='object').map(brNorm);BID=localStorage.getItem('takure.brush')||''}catch(e){}if(!BR.length)BR=BR_DEF.map(brNorm);if(!BR.some(b=>b.id==BID))BID=BR[0].id;
+/* one-time: add the starter brushes to a list made by an earlier version */
+try{if(!localStorage.getItem('takure.defs')){for(const d of BR_DEF)if(!BR.some(b=>b.id==d.id||b.name==d.name))BR.push(brNorm(d));brStore();localStorage.setItem('takure.defs','1')}}catch(e){}
+BRSIG=JSON.stringify(BR);
+/* one-time: brushes saved by an earlier version get the new Basic/Ink default */
+try{if(!localStorage.getItem('takure.braa')){BR.forEach(b=>{if(b.name=='Basic'||b.name=='Ink')b.aa=false});brSave();localStorage.setItem('takure.braa','1')}}catch(e){}})();
+const curBr=()=>BR.find(b=>b.id==BID)||BR[0];
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 /* any image becomes a grayscale tile, at most 512 px on its longest side */
 async function txRead(file){const u=URL.createObjectURL(file);try{const i=new Image();i.src=u;await i.decode();const s=Math.min(1,512/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*s));c.height=Math.max(1,Math.round(i.naturalHeight*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.filter='grayscale(1)';x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/png')}finally{URL.revokeObjectURL(u)}}
+/* brushes travel inside project files: written on save, merged back on open (the newer edit of a brush wins, deleted ones stay deleted) */
+window.brToDoc=d=>{d.brushes=BR.map(b=>({...brData(b),id:b.id,t:b.t}))};
+window.brFromDoc=d=>{if(!Array.isArray(d.brushes))return;const gone=brGone();let n=0;for(const x of d.brushes.slice(0,200)){if(!x||typeof x.id!='string'||gone.includes(x.id))continue;const t=x.texture;let tex=x.tex;if(t&&typeof t.src=='string'&&okData(t.src)&&t.src.startsWith('data:image/'))tex=txPut(t.name,t.src);const b=brNorm({...x,tex}),i=BR.findIndex(v=>v.id==b.id);if(i<0){if(BR.length<200){BR.push(b);n++}}else if(b.t>(BR[i].t||0)){BR[i]=b;n++}}if(n){brStore();BRSIG=JSON.stringify(BR)}};
 /* brush used for painting: while the editor is open, its unsaved settings apply so they can be tried out */
-const drawBr=()=>BE&&S.tool=='brush'?BE.d:curBr();
+const drawBr=()=>{if(BE&&S.tool=='brush')return BE.d;const b=curBr(),h=S.hard;return h==b.hard?b:{...b,hard:h}};
+/* hardness, next to size and opacity: the brush follows its own setting until the slider is moved (S.hardB), the eraser has its own unless linked */
+Object.defineProperty(S,'hard',{get(){return S.tool=='eraser'&&!S.lkH?S.hardE:S.hardB??curBr().hard},set(v){if(S.tool=='eraser'&&!S.lkH)S.hardE=v;else S.hardB=v}});
 /* opacity actually used for a stroke: the brush's own max opacity caps the general opacity slider (brush tool only) */
 const effOp=()=>S.tool=='eraser'?S.op:Math.min(S.op,drawBr().mo/100);
 /* pressure pr (0..1): the value runs from min% (no pressure) to max% (full pressure) */
@@ -287,9 +305,9 @@ function strokeTo(p){const f=1-drawBr().sm/100*.92,a=S.sp,n={x:a.x+(p.x-a.x)*f,y
 /* panel */
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let BX=null; /* export view: {sel:Set of brush ids, bundle} */
-function renderBP(){curUpd();const t=S.tool,g=vsPick(),on=!!S.doc&&(t=='brush'||t=='eraser'||!!g);$('#g4').hidden=!on;if(t=='node')$('#sub').style.visibility=g?'visible':'hidden';$('#bop').parentElement.hidden=!!g;$('#bp').classList.toggle('pick',!!g);$('#lks').hidden=$('#lko').hidden=t!='eraser';$('#lks').classList.toggle('on',!!S.lkS);$('#lko').classList.toggle('on',!!S.lkO);$('#bsel').hidden=t!='brush'&&!g;if(!on){$('#bp').hidden=true;BX=null;return}
+function renderBP(){curUpd();const t=S.tool,g=vsPick(),on=!!S.doc&&(t=='brush'||t=='eraser'||!!g);$('#g4').hidden=!on;if(t=='node')$('#sub').style.visibility=g?'visible':'hidden';$('#bop').parentElement.hidden=$('#bhd').parentElement.hidden=!!g;$('#bp').classList.toggle('pick',!!g);$('#lks').hidden=$('#lko').hidden=$('#lkh').hidden=t!='eraser';$('#lkh').classList.toggle('on',!!S.lkH);$('#lks').classList.toggle('on',!!S.lkS);$('#lko').classList.toggle('on',!!S.lkO);$('#bsel').hidden=t!='brush'&&!g;if(!on){$('#bp').hidden=true;BX=null;return}
 const ed=!!BE&&t=='brush',open=!!(t=='brush'&&(S.bo||ed)||g&&S.bo);$('#bp').hidden=!open;if(!open||ed||g)BX=null;$('#bsel').classList.toggle('on',open);const same=f=>g.sts.every(s=>f(s)===f(g.sts[0])),br=g&&same(s=>s.br?s.br.id:'')?g.sts[0].br:null,sz=g?(same(s=>s.s)?g.sts[0].s:''):S.size;$('#bsel').textContent=(g?(br?br.name:same(s=>s.br?s.br.id:'')?'Brush':'Mixed brushes'):curBr().name)+' \u25BE';$('#bszn').placeholder=g?'mixed':'';
-const a=document.activeElement;[['bsz',szSl(sz||g&&g.sts[0].s||S.size)],['bszn',sz],['bop',Math.round(S.op*100)],['bopn',Math.round(S.op*100)]].forEach(([i,v])=>{if($('#'+i)!==a)$('#'+i).value=v});
+const a=document.activeElement;[['bsz',szSl(sz||g&&g.sts[0].s||S.size)],['bszn',sz],['bhd',S.hard],['bhdn',S.hard],['bop',Math.round(S.op*100)],['bopn',Math.round(S.op*100)]].forEach(([i,v])=>{if($('#'+i)!==a)$('#'+i).value=v});
 if(open){$('#bp').style.top=($('#sub').getBoundingClientRect().bottom+6)+'px';$('#bp_b').hidden=ed||!!BX;$('#bp_e').hidden=!ed;$('#bp_x').hidden=!BX;if(BX)brExpView();else if(ed)brPv();else brList(g?br&&br.id:BID)}noteAt()}
 function brList(cur){$('#bl').innerHTML=BR.map(b=>`<div class="bi${b.id==cur?' sel':''}" data-id="${b.id}"><span class="bg" title="Reorder">${ic('grip')}</span><span class="bn">${esc(b.name)}</span><button data-b="edit" title="Edit">${ic('edit')}</button><button data-b="dup" title="Duplicate">${ic('copy')}</button><button data-b="del" title="Delete"${BR.length<2?' disabled':''}>${ic('trash')}</button></div>`).join('')}
 const brRow=(k,lbl,min,max,cb)=>`<div class="f"><label class="cb">${cb?`<input type="checkbox" data-k="${cb}">`:''}${lbl}</label><input type="range" data-k="${k}" min="${min}" max="${max}"><input type="number" data-k="${k}" min="${min}" max="${max}"></div>`;
@@ -298,7 +316,7 @@ function brBars(){const d=BE&&BE.d;if(!d)return;$$('#bp_e .dr').forEach(r=>{cons
 function brFill(){const e=$('#bp_e'),d=BE.d;$$('[data-k]',e).forEach(el=>{const v=d[el.dataset.k];if(el.type=='checkbox')el.checked=!!v;else el.value=v});$$('[data-k=pmin],[data-k=pmax]',e).forEach(el=>el.disabled=!d.ps);$$('[data-k=omin],[data-k=omax]',e).forEach(el=>el.disabled=!d.os);brBars();brLook()}
 /* editor works on a copy: Save writes it back, Discard drops it */
 function brEdit(id){const o=id&&BR.find(b=>b.id==id);S.bo=1;BE={id:o?o.id:null,d:o?{...o}:{name:'New brush',sm:0,ps:true,pmin:0,pmax:100,os:false,omin:0,omax:100,mo:100,sp:10,hard:100,aa:true,tex:'',inv:false,tbr:0,tco:0,txs:100,txd:100}};
-$('#bp_e').innerHTML=`<div class="bh"><span>${o?'Edit brush':'New brush'}</span></div><canvas id="bpv" aria-label="Brush stroke preview"></canvas><div class="f"><span>Name</span><input type="text" data-k="name" maxlength="40" style="grid-column:2/4"></div>${brRow('hard','Hardness %',0,100)}${brRow('sm','Smoothing',0,100)}${brDual('ps','Size pressure','pmin','pmax')}${brRow('mo','Max opacity',1,100)}${brDual('os','Opacity pressure','omin','omax')}${brRow('sp','Spacing %',1,200)}<div class="f"><label class="cb">Texture</label><select data-k="tex"></select><button class="tx" data-t="imp">Import</button></div><div id="btx"><div class="f"><canvas id="bsw" width="44" height="44"></canvas><label class="cb"><input type="checkbox" data-k="inv">Invert</label><button class="tx" data-t="del">Remove</button></div>${brRow('txs','Texture scale %',10,400)}${brRow('txd','Texture depth %',0,100)}${brRow('tbr','Brightness',-100,100)}${brRow('tco','Contrast',-100,100)}</div><input type="file" id="btf" accept="image/*" hidden><div class="f"><label class="cb" style="grid-column:1/4"><input type="checkbox" data-k="aa">Antialiasing</label></div><div class="r"><button class="tx" data-e="x">Discard</button><button class="tx" data-e="save">Save</button></div>`;txOpts();brFill();ui()}
+S.hardB=null;$('#bp_e').innerHTML=`<div class="bh"><span>${o?'Edit brush':'New brush'}</span></div><canvas id="bpv" aria-label="Brush stroke preview"></canvas><div class="f"><span>Name</span><input type="text" data-k="name" maxlength="40" style="grid-column:2/4"></div>${brRow('hard','Hardness %',0,100)}${brRow('sm','Smoothing',0,100)}${brDual('ps','Size pressure','pmin','pmax')}${brRow('mo','Max opacity',1,100)}${brDual('os','Opacity pressure','omin','omax')}${brRow('sp','Spacing %',1,200)}<div class="f"><label class="cb">Texture</label><select data-k="tex"></select><button class="tx" data-t="imp">Import</button></div><div id="btx"><div class="f"><canvas id="bsw" width="44" height="44"></canvas><label class="cb"><input type="checkbox" data-k="inv">Invert</label><button class="tx" data-t="del">Remove</button></div>${brRow('txs','Texture scale %',10,400)}${brRow('txd','Texture depth %',0,100)}${brRow('tbr','Brightness',-100,100)}${brRow('tco','Contrast',-100,100)}</div><input type="file" id="btf" accept="image/*" hidden><div class="f"><label class="cb" style="grid-column:1/4"><input type="checkbox" data-k="aa">Antialiasing</label></div><div class="r"><button class="tx" data-e="x">Discard</button><button class="tx" data-e="save">Save</button></div>`;txOpts();brFill();ui()}
 function txOpts(){const s=$('#bp_e select[data-k=tex]');if(s)s.innerHTML=[['','None'],['paper','Paper'],['grain','Grain'],['canvas','Canvas'],...TXL.map(t=>[t.id,t.name])].map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('')}
 /* the stroke preview is painted by the same code as a real stroke, at 1:1 pixels: pressure goes from none to full and back */
 function brPv(){const c=$('#bpv');if(!c||!BE||!c.clientWidth)return;const W=c.width=c.clientWidth,H=c.height=c.clientHeight,s=clamp(S.size,4,40),m=s/2+6,x=c.getContext('2d'),k=[vnode(m,48,0,m,48,W*.2,12),vnode(W/2,36,1,W*.36,14,W*.64,58),vnode(W-m,24,0,W*.8,60,W-m,24)];vStamp(x,{c:getComputedStyle(c).color,o:1,s,br:BE.d,k},1,W,H)}
@@ -310,10 +328,10 @@ const id=BE.d.tex,n=BR.filter(v=>v.id!=BE.id&&v.tex==id).length;if(n)return toas
 $('#bp_e').addEventListener('change',async e=>{const el=e.target;if(el.id!='btf')return;const f=el.files[0],ed=BE;el.value='';if(!f||!ed)return;try{const id=txPut(f.name.replace(/\.[^.]+$/,''),await txRead(f));if(BE!==ed)return;ed.d.tex=id;ed.d.txd=100;txOpts();brFill()}catch(x){toast("Couldn't read that image")}});
 $('#bp_e').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k||!BE)return;if(el.type=='checkbox'){BE.d[k]=el.checked;return brFill()}if(el.type=='text'){BE.d[k]=el.value;return}if(el.type=='select-one'){BE.d[k]=el.value;return brFill()}if(el.value==='')return;let v=brCn(el.value,+el.min,+el.max,BE.d[k]);const m=k[1]=='m'&&k.length==4?k[0]+(k.slice(1)=='min'?'max':'min'):'';if(k=='pmin'||k=='omin')v=Math.min(v,BE.d[m]);else if(k=='pmax'||k=='omax')v=Math.max(v,BE.d[m]);BE.d[k]=v;$$(`[data-k="${k}"]`,$('#bp_e')).forEach(o=>{if(o!=el||el.type=='range')o.value=v});brBars();brLook()});
 $('#bp_e').addEventListener('change',e=>{const el=e.target;if(BE&&el.dataset.k&&el.type=='number')brFill()});
-$('#bp_e').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!BE)return;if(b.dataset.e=='save'){const d=brNorm(BE.d),i=BR.findIndex(x=>x.id==BE.id);if(BE.id&&i>=0)BR[i]=d;else BR.push(d);BID=d.id;brSave()}BE=null;ui()});
-$('#bl').addEventListener('click',e=>{const it=e.target.closest('.bi');if(!it||S.bdrag||e.target.closest('.bg'))return;const id=it.dataset.id,a=e.target.closest('[data-b]');if(!a){if(vsPick()){vApply('b',BR.find(b=>b.id==id));return ui()}BID=id;brSave();return ui()}if(a.disabled)return;const k=a.dataset.b;
-if(k=='edit'){BID=id;brSave();brEdit(id)}else if(k=='dup'){const o=BR.find(b=>b.id==id),n=brNorm({...o,id:'',name:o.name+' copy'});BR.splice(BR.indexOf(o)+1,0,n);BID=n.id;brSave();ui()}
-else if(k=='del'){const i=BR.findIndex(b=>b.id==id);BR.splice(i,1);if(BID==id)BID=BR[Math.min(i,BR.length-1)].id;brSave();ui()}});
+$('#bp_e').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!BE)return;if(b.dataset.e=='save'){const d=brNorm({...BE.d,t:Date.now()}),i=BR.findIndex(x=>x.id==BE.id);S.hardB=null;if(BE.id&&i>=0)BR[i]=d;else BR.push(d);BID=d.id;brSave()}BE=null;ui()});
+$('#bl').addEventListener('click',e=>{const it=e.target.closest('.bi');if(!it||S.bdrag||e.target.closest('.bg'))return;const id=it.dataset.id,a=e.target.closest('[data-b]');if(!a){if(vsPick()){vApply('b',BR.find(b=>b.id==id));return ui()}BID=id;S.hardB=null;brSave();return ui()}if(a.disabled)return;const k=a.dataset.b;
+if(k=='edit'){BID=id;brSave();brEdit(id)}else if(k=='dup'){const o=BR.find(b=>b.id==id),n=brNorm({...o,id:'',name:o.name+' copy',t:Date.now()});S.hardB=null;BR.splice(BR.indexOf(o)+1,0,n);BID=n.id;brSave();ui()}
+else if(k=='del'){const i=BR.findIndex(b=>b.id==id);BR.splice(i,1);S.hardB=null;try{localStorage.setItem('takure.brdel',JSON.stringify([...brGone(),id].slice(-500)))}catch(e){}if(BID==id)BID=BR[Math.min(i,BR.length-1)].id;brSave();ui()}});
 $('#bnew').onclick=()=>brEdit(null);
 /* drag a row by its handle to reorder; the order is saved */
 $('#bl').addEventListener('pointerdown',e=>{const g=e.target.closest('.bg');if(!g||e.button)return;e.preventDefault();const row=g.closest('.bi'),id=row.dataset.id,y0=e.clientY;let on=0,to=null,after=0;
@@ -343,7 +361,8 @@ if(add.length){brSave();ui()}toast((add.length?`Imported ${add.length} brush${ad
 $('#bimp').onclick=()=>$('#bfile').click();
 $('#bfile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)brImport(f)};
 $('#bsel').onclick=()=>{S.bo=!S.bo;ui()};document.addEventListener('pointerdown',e=>{if(S.bo&&!BE&&!e.target.closest('#bp,#bsel')){S.bo=0;ui()}});
-$('#lks').innerHTML=$('#lko').innerHTML=ic('link');
+$('#lks').innerHTML=$('#lko').innerHTML=$('#lkh').innerHTML=ic('link');$('#lkh').onclick=()=>{S.lkH^=1;renderBP()};
+$('#bhd').oninput=e=>{S.hard=+e.target.value;$('#bhdn').value=e.target.value};$('#bhdn').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.hard=clamp(v,0,100);$('#bhd').value=S.hard}};$('#bhdn').onchange=e=>{e.target.value=S.hard};
 $('#lks').onclick=()=>{S.lkS^=1;renderBP()};$('#lko').onclick=()=>{S.lkO^=1;renderBP()};
 /* size 1..5000: the slider is logarithmic (0..1000) so small and huge sizes both stay easy to set */
 function szSl(v){return Math.round(Math.log(Math.max(1,v))/Math.log(5000)*1000)}function slSz(t){return clamp(Math.round(Math.pow(5000,t/1000)),1,5000)}
@@ -459,7 +478,7 @@ function vecKey(a,e,up){const l=S.doc&&L();if(!l||l.type!='vector'||S.play)retur
 if(a=='selall'){e.preventDefault();if(!l.vis)return true;const f=fa(l,S.cur);if(!VSEL())tool('select');if(f&&f.strokes.length){S.vs={fid:f.id,idx:f.strokes.map((_,i)=>i)};S.vn=null;render()}return true}
 if(a=='desel'){if(!g&&!S.vn)return false;S.vs=S.vn=null;render();return true}
 if(a=='del'){if(l.locked){note('Layer is locked');return true}if(S.tool=='node'&&S.vn&&S.vn.size){e.preventDefault();vDelNodes();return true}if(!g)return false;e.preventDefault();vDelete();return true}
-if(a=='copy'||a=='cut'){if(!g)return false;e.preventDefault();if(a=='cut'&&l.locked){note('Layer is locked');return true}S.vcb=vcopy(g.sts);if(a=='cut')vDelete();return true}
+if(a=='copy'||a=='cut'){if(!g)return false;e.preventDefault();if(a=='cut'&&l.locked){note('Layer is locked');return true}S.vcb=vcopy(g.sts);S.vcbNew=1;if(a=='cut')vDelete();return true}
 if(a=='sz'){if(!g||l.locked)return false;e.preventDefault();vApply('s',up);return true}return false}
 /* the picked strokes the toolbar can edit, or null */
 function vsPick(){if(!S.doc||S.play||(S.tool!='select'&&S.tool!='node'))return null;const l=L();return l&&l.type=='vector'?vsGet():null}
@@ -494,7 +513,7 @@ const md=vMode(e);S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};i
 const md=vMode(e);if(g&&g.idx.includes(hi)){if(md=='add'||md=='sub'){S.vs={fid:f.id,idx:g.idx.filter(i=>i!=hi)};if(!S.vs.idx.length)S.vs=null;render();return}}else S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};
 const g2=vsGet();if(g2&&!cyBlock())vMove(e,g2);render();return}
 vMarq(e,node,g)},true);
-/* cursor type (Settings > Cursor): 'sys' the system draws the ring as the mouse cursor, 'pred' an element drawn ahead of the pointer by S.cl ms, 'std' an element at the last pointer position.
+/* cursor type (Settings > Cursor): 'sys' the system draws the ring as the mouse cursor, 'pred' an element drawn ahead of the pointer by S.clead ms, 'std' an element at the last pointer position.
    Browsers ignore cursor images over 128 px, so a bigger ring in 'sys' is drawn like 'pred' */
 const CURCSS=document.head.appendChild(document.createElement('style'));
 function curImg(d,arrow){const n=Math.min(128,Math.max(Math.ceil(d)+3,arrow?44:11))+1&~1,h=n/2,ring=(w,c)=>`<circle cx="${h}" cy="${h}" r="${(d-1)/2}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
@@ -508,13 +527,13 @@ css=nat?`#stage.nc{cursor:${curImg(Math.round(ring),S.cs==2)}}`:'';if(CURCSS.tex
 const on=ok&&!nat&&!!S.cp&&(ct=='sys'?!!(ring||S.pd):!!(S.cs||S.pd));stage.classList.toggle('bc',on&&S.cs==1);
 if(!on){if(c)c.hidden=true;return}if(!c){c=document.createElement('div');c.id='bcur';stage.appendChild(c)}const d=ring||7,r=stage.getBoundingClientRect();c.hidden=false;c.classList.toggle('dot',!S.cs);if(c._d!=d){c._d=d;c.style.width=c.style.height=d+'px'}
 const x=S.cp.x-r.left,y=S.cp.y-r.top;if(ct=='std'){c.style.transform='';c.style.left=x+'px';c.style.top=y+'px'}else{c.style.left=c.style.top='0px';c.style.transform=`translate3d(${x+(vec?0:CUR.dx)-d/2}px,${y+(vec?0:CUR.dy)-d/2}px,0)`}}
-/* prediction: the pointer's speed over the last 30 ms, carried S.cl ms ahead; it drops back once the pointer rests */
+/* prediction: the pointer's speed over the last 30 ms, carried S.clead ms ahead; it drops back once the pointer rests */
 const CUR={h:[],dx:0,dy:0,t:0};
 function curStill(){clearTimeout(CUR.t);CUR.h=[];CUR.dx=CUR.dy=0}
-function curPredict(e){clearTimeout(CUR.t);const h=CUR.h,t=e.timeStamp;h.push({x:e.clientX,y:e.clientY,t});while(h.length>2&&t-h[0].t>30)h.shift();const dt=t-h[0].t,k=dt>4&&dt<60?S.cl/dt:0;CUR.dx=(e.clientX-h[0].x)*k;CUR.dy=(e.clientY-h[0].y)*k;CUR.t=setTimeout(()=>{curStill();curUpd()},60)}
+function curPredict(e){clearTimeout(CUR.t);const h=CUR.h,t=e.timeStamp;h.push({x:e.clientX,y:e.clientY,t});while(h.length>2&&t-h[0].t>30)h.shift();const dt=t-h[0].t,k=dt>4&&dt<60?S.clead/dt:0;CUR.dx=(e.clientX-h[0].x)*k;CUR.dy=(e.clientY-h[0].y)*k;CUR.t=setTimeout(()=>{curStill();curUpd()},60)}
 function curType(v){S.ct=v=='pred'||v=='std'?v:'sys';try{localStorage.setItem('takure.curtype',S.ct)}catch(e){}curStill();curUpd()}
-function curLead(v){S.cl=clamp(v,0,50);try{localStorage.setItem('takure.curlead',S.cl)}catch(e){}$('#s_clv').textContent=S.cl+' ms';curStill();curUpd()}
-S.ct='sys';S.cl=24;try{const t=localStorage.getItem('takure.curtype'),v=localStorage.getItem('takure.curlead');if(t=='pred'||t=='std')S.ct=t;if(v!=null&&!isNaN(v))S.cl=clamp(+v,0,50)}catch(e){}
+function curLead(v){S.clead=clamp(v,0,50);try{localStorage.setItem('takure.curlead',S.clead)}catch(e){}$('#s_clv').textContent=S.clead+' ms';curStill();curUpd()}
+S.ct='sys';S.clead=24;try{const t=localStorage.getItem('takure.curtype'),v=localStorage.getItem('takure.curlead');if(t=='pred'||t=='std')S.ct=t;if(v!=null&&!isNaN(v))S.clead=clamp(+v,0,50)}catch(e){}
 /* size on cursor: 0 disabled, 1 hide the cursor and show the size, 2 keep the cursor and show the size */
 const CSN=['Size on cursor: disabled','Size on cursor: cursor hidden, size shown','Size on cursor: cursor kept, size shown'];
 function curSet(v,n){S.cs=v==1||v==2?+v:0;try{localStorage.setItem('takure.cursize',S.cs)}catch(e){}const k=$('#s_cs');if(k)k.value=S.cs;curUpd();if(n)note(CSN[S.cs])}
@@ -620,14 +639,16 @@ const wsOn=()=>S.doc&&!$('#ws').hidden&&!$('#ds').open&&!$('#dl').open;
 /* the browser may re-encode what we wrote, so "is this our own copy?" compares pixels, not bytes */
 async function sameImg(b){const c=S.cbC;if(!c||!b)return false;try{const bm=await createImageBitmap(b);if(bm.width!=c.width||bm.height!=c.height)return false;const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const g=t.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const x=g.getImageData(0,0,t.width,t.height).data,y=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
 for(let i=0;i<x.length;i+=4){if(Math.abs(x[i+3]-y[i+3])>2)return false;if(y[i+3]>16&&(Math.abs(x[i]-y[i])>4||Math.abs(x[i+1]-y[i+1])>4||Math.abs(x[i+2]-y[i+2])>4))return false}return true}catch(e){return false}}
-function sysCopy(c,kind){S.cbK=kind;S.cbC=c;S.cbOnly=true;if(!navigator.clipboard||!window.ClipboardItem)return;try{const p=new Promise(r=>c.toBlob(r));navigator.clipboard.write([new ClipboardItem({'image/png':p})]).then(()=>{S.cbOnly=false}).catch(()=>{})}catch(e){}}
+function sysCopy(c,kind){S.vcbNew=0;S.cbK=kind;S.cbC=c;S.cbOnly=true;if(!navigator.clipboard||!window.ClipboardItem)return;try{const p=new Promise(r=>c.toBlob(r));navigator.clipboard.write([new ClipboardItem({'image/png':p})]).then(()=>{S.cbOnly=false}).catch(()=>{})}catch(e){}}
 async function sysBlob(){try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return await it.getType(t)}}catch(e){}return null}
 function pasteInternal(ip){if(!S.cbp)return;const l=L();if(l.type!='raster')return note('Select a raster layer');if(l.locked)return note('Layer is locked');if(S.tool!='select'&&S.tool!='xf')tool('select');pastePx(ip)}
 async function pasteBlob(b,ip){if(S.cbK=='px'&&S.cbp&&await sameImg(b))return pasteInternal(ip);takeImages([b])}
 async function sysPaste(ip){if(S.cbOnly&&S.cbp)return pasteInternal(ip);const b=await sysBlob();if(b)return pasteBlob(b,ip);pasteInternal(ip)}
 async function pasteFramesAny(){if(hasTLCB())return tlPaste();const b=await sysBlob();if(b)takeImages([b],{l:L(),T:S.cur})}
-addEventListener('blur',()=>{S.cbOnly=false});
+addEventListener('blur',()=>{S.cbOnly=false;S.vcbNew=0});
 addEventListener('paste',e=>{if(!wsOn()||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;const fs=imgFiles(e.clipboardData);
+/* copied strokes go to a vector layer, unless an image was copied elsewhere since */
+const l=S.doc&&L();if(l&&l.type=='vector'&&S.vcb&&S.vcb.length&&(S.vcbNew||!fs.length)){e.preventDefault();return vPaste(!!S.pvs)}
 if(S.cbOnly&&S.cbp){e.preventDefault();return pasteInternal(!!S.pvs)}
 if(fs.length){e.preventDefault();fs.length>1?takeImages(fs):pasteBlob(fs[0],!!S.pvs)}else if(S.cbp){e.preventDefault();pasteInternal(!!S.pvs)}});
 /* drop on a frame position in the timeline, or on the canvas */

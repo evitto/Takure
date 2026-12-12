@@ -104,6 +104,7 @@ How it works:
 - `SCX` marks actions that also work in text fields and dialogs (save, zoom). Everything else is ignored while an input is focused or Settings is open.
 - Escape is never swallowed, so menus still close on it.
 - Settings UI: `scRender`, `scTry` (clash check), `scAssign`, `scTips` (updates toolbar tooltips). A clash shows a banner with "Use it for X" / "Keep Y" / "Keep for both"; reserved keys are refused (`SC_FIX`). `scRun` runs each action bound to the pressed key.
+- A shortcut can be limited to the canvas or timeline (`SCS`, `takure.keyscope`, `scPick`); a limited one wins over an unlimited one on the same key while hovering its panel.
 - Saved in `localStorage` key `takure.keys`; only actions that differ from the defaults are stored, so changing a default here reaches everyone who hasn't customized that action.
 - To add a shortcut: add a row to `SC_DEF`, a function to `SCF`, and (if it has a toolbar button) a line in `scTips`.
 
@@ -129,7 +130,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.textures`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
