@@ -332,12 +332,21 @@ if(live){if(live.br&&live.br.sp&&S.sraw&&!S.shp)vLive(c,live);else{const g=c.glo
 let OEC=new WeakMap();
 function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
 function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||oeSrc(l,f,e.b),e.q)}finally{S.saa=a}}else body(t,l,f,0);t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
+function onionOf(c,l,t,ed){if(l.type=='video'||!ed||!l.onion)return;const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}
+function layerOf(c,l,t,ed){const d=S.doc;if(l.type=='video'){vdraw(c,l,t/d.fps,d,BL());return}const f=fa(l,t);if(f){c.globalAlpha=l.op;body(c,l,f,ed);c.globalAlpha=1}}
+/* while a brush or eraser stroke is drawn only the active layer changes, and only under the pen: the layers below (with the active layer's onion skin) and above are painted once, then each frame repaints just the area of the new dabs (S.fast.r). The full paint comes back when the pen lifts */
+const SKU=document.createElement('canvas'),SKO=document.createElement('canvas');
+function fastPaint(){const F=S.fast;if(!F||!S.drawing||S.shp||S.play||S.xf||S.fl)return false;const l=L();if(l.type!='raster'&&S.tool!='brush')return false;
+const W=CW(),H=CH(),key=[l.id,S.cur,W,H].join(),frame=()=>{cx.clearRect(0,0,W,H);cx.drawImage(SKU,0,0);if(l.vis)layerOf(cx,l,S.cur,true);cx.drawImage(SKO,0,0)};
+if(F.key!=key){F.key=key;for(const k of[SKU,SKO]){k.width=W;k.height=H}let c=SKU.getContext('2d');for(const m of S.doc.layers){if(m===l){if(m.vis)onionOf(c,m,S.cur,true);c=SKO.getContext('2d');continue}if(m.vis){onionOf(c,m,S.cur,true);layerOf(c,m,S.cur,true)}}frame()}
+else if(F.r){cx.save();clipTo(cx,F.r);frame();cx.restore()}
+F.r=null;return true}
+function clipTo(c,r){const x=Math.floor(r[0]),y=Math.floor(r[1]);c.beginPath();c.rect(x,y,Math.ceil(r[2])-x,Math.ceil(r[3])-y);c.clip()}
 function paint(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
-for(const l of d.layers){if(!l.vis)continue;if(l.type=='video'){vdraw(c,l,t/d.fps,d,b);continue}if(ed&&l.onion){const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}
-const f=fa(l,t);if(f){c.globalAlpha=l.op;body(c,l,f,ed);c.globalAlpha=1}}c.restore()}
+for(const l of d.layers){if(!l.vis)continue;onionOf(c,l,t,ed);layerOf(c,l,t,ed)}c.restore()}
 /* render() asks for a repaint, at most one per animation frame (a pen sends many events per frame); render.now() paints at once. While playing, the loop already runs once per frame */
 let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimationFrame(()=>{RQ=0;renderNow()}))}render.now=()=>{cancelAnimationFrame(RQ);RQ=0;renderNow()};
-function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp()}vxUpd();opDots();paint(cx,S.cur,!S.play);if(S.play){overlay();return}if(S.xf&&!S.xf.on){warp(cx,S.xf.c,S.xf.q);overlay();return}if(S.fl)cx.drawImage(S.fl.c,S.fl.x,S.fl.y);overlay()}
+function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(fastPaint()){overlay();return}paint(cx,S.cur,!S.play);if(S.play){overlay();return}if(S.xf&&!S.xf.on){warp(cx,S.xf.c,S.xf.q);overlay();return}if(S.fl)cx.drawImage(S.fl.c,S.fl.x,S.fl.y);overlay()}
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
 const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);
