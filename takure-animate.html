@@ -279,11 +279,11 @@ function strokeTo(p){const f=1-drawBr().sm/100*.92,a=S.sp,n={x:a.x+(p.x-a.x)*f,y
 /* panel */
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let BX=null; /* export view: {sel:Set of brush ids, bundle} */
-function renderBP(){curUpd();const t=S.tool,on=!!S.doc&&(t=='brush'||t=='eraser');$('#g4').hidden=!on;$('#lks').hidden=$('#lko').hidden=t!='eraser';$('#lks').classList.toggle('on',!!S.lkS);$('#lko').classList.toggle('on',!!S.lkO);$('#bsel').hidden=t!='brush';if(!on){$('#bp').hidden=true;BX=null;return}
-const ed=!!BE&&t=='brush',open=t=='brush'&&(S.bo||ed);$('#bp').hidden=!open;if(!open||ed)BX=null;$('#bsel').classList.toggle('on',open);$('#bsel').textContent=curBr().name+' \u25BE';
-const a=document.activeElement;[['bsz',szSl(S.size)],['bszn',S.size],['bop',Math.round(S.op*100)],['bopn',Math.round(S.op*100)]].forEach(([i,v])=>{if($('#'+i)!==a)$('#'+i).value=v});
-if(open){$('#bp').style.top=($('#sub').getBoundingClientRect().bottom+6)+'px';$('#bp_b').hidden=ed||!!BX;$('#bp_e').hidden=!ed;$('#bp_x').hidden=!BX;if(BX)brExpView();else if(!ed)brList()}noteAt()}
-function brList(){$('#bl').innerHTML=BR.map(b=>`<div class="bi${b.id==BID?' sel':''}" data-id="${b.id}"><span class="bg" title="Reorder">${ic('grip')}</span><span class="bn">${esc(b.name)}</span><button data-b="edit" title="Edit">${ic('edit')}</button><button data-b="dup" title="Duplicate">${ic('copy')}</button><button data-b="del" title="Delete"${BR.length<2?' disabled':''}>${ic('trash')}</button></div>`).join('')}
+function renderBP(){curUpd();const t=S.tool,g=vsPick(),on=!!S.doc&&(t=='brush'||t=='eraser'||!!g);$('#g4').hidden=!on;if(t=='node')$('#sub').style.visibility=g?'visible':'hidden';$('#bop').parentElement.hidden=!!g;$('#bp').classList.toggle('pick',!!g);$('#lks').hidden=$('#lko').hidden=t!='eraser';$('#lks').classList.toggle('on',!!S.lkS);$('#lko').classList.toggle('on',!!S.lkO);$('#bsel').hidden=t!='brush'&&!g;if(!on){$('#bp').hidden=true;BX=null;return}
+const ed=!!BE&&t=='brush',open=!!(t=='brush'&&(S.bo||ed)||g&&S.bo);$('#bp').hidden=!open;if(!open||ed||g)BX=null;$('#bsel').classList.toggle('on',open);const same=f=>g.sts.every(s=>f(s)===f(g.sts[0])),br=g&&same(s=>s.br?s.br.id:'')?g.sts[0].br:null,sz=g?(same(s=>s.s)?g.sts[0].s:''):S.size;$('#bsel').textContent=(g?(br?br.name:same(s=>s.br?s.br.id:'')?'Brush':'Mixed brushes'):curBr().name)+' \u25BE';$('#bszn').placeholder=g?'mixed':'';
+const a=document.activeElement;[['bsz',szSl(sz||g&&g.sts[0].s||S.size)],['bszn',sz],['bop',Math.round(S.op*100)],['bopn',Math.round(S.op*100)]].forEach(([i,v])=>{if($('#'+i)!==a)$('#'+i).value=v});
+if(open){$('#bp').style.top=($('#sub').getBoundingClientRect().bottom+6)+'px';$('#bp_b').hidden=ed||!!BX;$('#bp_e').hidden=!ed;$('#bp_x').hidden=!BX;if(BX)brExpView();else if(!ed)brList(g?br&&br.id:BID)}noteAt()}
+function brList(cur){$('#bl').innerHTML=BR.map(b=>`<div class="bi${b.id==cur?' sel':''}" data-id="${b.id}"><span class="bg" title="Reorder">${ic('grip')}</span><span class="bn">${esc(b.name)}</span><button data-b="edit" title="Edit">${ic('edit')}</button><button data-b="dup" title="Duplicate">${ic('copy')}</button><button data-b="del" title="Delete"${BR.length<2?' disabled':''}>${ic('trash')}</button></div>`).join('')}
 const brRow=(k,lbl,min,max,cb)=>`<div class="f"><label class="cb">${cb?`<input type="checkbox" data-k="${cb}">`:''}${lbl}</label><input type="range" data-k="${k}" min="${min}" max="${max}"><input type="number" data-k="${k}" min="${min}" max="${max}"></div>`;
 const brDual=(cb,lbl,lo,hi)=>`<div class="f d"><label class="cb"><input type="checkbox" data-k="${cb}">${lbl}</label><div class="dr"><input type="range" data-k="${lo}" min="0" max="100"><input type="range" data-k="${hi}" min="0" max="100"></div><span class="mm"><input type="number" data-k="${lo}" min="0" max="100"><input type="number" data-k="${hi}" min="0" max="100"></span></div>`;
 function brBars(){const d=BE&&BE.d;if(!d)return;$$('#bp_e .dr').forEach(r=>{const[a,b]=$$('input',r),lo=d[a.dataset.k],hi=d[b.dataset.k];r.style.setProperty('--a',lo);r.style.setProperty('--b',hi);r.style.opacity=a.disabled?.35:'';a.style.zIndex=lo>50?2:0});$$('#bp_e input[type=range]').forEach(i=>{if(!i.closest('.dr'))i.style.setProperty('--v',(+i.value-i.min)/(i.max-i.min)*100)})}
@@ -294,7 +294,7 @@ $('#bp_e').innerHTML=`<div class="bh"><span>${o?'Edit brush':'New brush'}</span>
 $('#bp_e').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k||!BE)return;if(el.type=='checkbox'){BE.d[k]=el.checked;return brFill()}if(el.type=='text'){BE.d[k]=el.value;return}if(el.value==='')return;let v=brCn(el.value,+el.min,+el.max,BE.d[k]);const m=k[1]=='m'&&k.length==4?k[0]+(k.slice(1)=='min'?'max':'min'):'';if(k=='pmin'||k=='omin')v=Math.min(v,BE.d[m]);else if(k=='pmax'||k=='omax')v=Math.max(v,BE.d[m]);BE.d[k]=v;$$(`[data-k="${k}"]`,$('#bp_e')).forEach(o=>{if(o!=el||el.type=='range')o.value=v});brBars()});
 $('#bp_e').addEventListener('change',e=>{const el=e.target;if(BE&&el.dataset.k&&el.type=='number')brFill()});
 $('#bp_e').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!BE)return;if(b.dataset.e=='save'){const d=brNorm(BE.d),i=BR.findIndex(x=>x.id==BE.id);if(BE.id&&i>=0)BR[i]=d;else BR.push(d);BID=d.id;brSave()}BE=null;ui()});
-$('#bl').addEventListener('click',e=>{const it=e.target.closest('.bi');if(!it||S.bdrag||e.target.closest('.bg'))return;const id=it.dataset.id,a=e.target.closest('[data-b]');if(!a){BID=id;brSave();return ui()}if(a.disabled)return;const k=a.dataset.b;
+$('#bl').addEventListener('click',e=>{const it=e.target.closest('.bi');if(!it||S.bdrag||e.target.closest('.bg'))return;const id=it.dataset.id,a=e.target.closest('[data-b]');if(!a){if(vsPick()){vApply('b',BR.find(b=>b.id==id));return ui()}BID=id;brSave();return ui()}if(a.disabled)return;const k=a.dataset.b;
 if(k=='edit'){BID=id;brSave();brEdit(id)}else if(k=='dup'){const o=BR.find(b=>b.id==id),n=brNorm({...o,id:'',name:o.name+' copy'});BR.splice(BR.indexOf(o)+1,0,n);BID=n.id;brSave();ui()}
 else if(k=='del'){const i=BR.findIndex(b=>b.id==id);BR.splice(i,1);if(BID==id)BID=BR[Math.min(i,BR.length-1)].id;brSave();ui()}});
 $('#bnew').onclick=()=>brEdit(null);
@@ -330,12 +330,12 @@ $('#lks').innerHTML=$('#lko').innerHTML=ic('link');
 $('#lks').onclick=()=>{S.lkS^=1;renderBP()};$('#lko').onclick=()=>{S.lkO^=1;renderBP()};
 /* size 1..5000: the slider is logarithmic (0..1000) so small and huge sizes both stay easy to set */
 function szSl(v){return Math.round(Math.log(Math.max(1,v))/Math.log(5000)*1000)}function slSz(t){return clamp(Math.round(Math.pow(5000,t/1000)),1,5000)}
-$('#bsz').oninput=e=>{S.size=slSz(+e.target.value);$('#bszn').value=S.size};
-$('#bszn').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.size=clamp(v,1,5000);$('#bsz').value=szSl(S.size)}};$('#bszn').onchange=e=>{e.target.value=S.size};
+$('#bsz').oninput=e=>{const v=slSz(+e.target.value);if(vsPick())vApply('w',v);else S.size=v;$('#bszn').value=v};
+$('#bszn').oninput=e=>{let v=parseFloat(e.target.value);if(isFinite(v)){v=clamp(v,1,5000);if(vsPick())vApply('w',v);else S.size=v;$('#bsz').value=szSl(v)}};$('#bszn').onchange=e=>{const g=vsPick();e.target.value=g?(g.sts.every(s=>s.s===g.sts[0].s)?g.sts[0].s:''):S.size};
 $('#bop').oninput=e=>{S.op=+e.target.value/100;$('#bopn').value=e.target.value};
 $('#bopn').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.op=clamp(v,1,100)/100;$('#bop').value=Math.round(S.op*100)}};$('#bopn').onchange=e=>{e.target.value=Math.round(S.op*100)};
-/* vector brush: width factor from pen pressure (same size-pressure settings as the raster brush); raw points are kept in S.sraw and fitted to Bezier curves when the pen lifts */
-const vW=pr=>{const br=drawBr();return brPm(br.ps,br.pmin,br.pmax,pr==null?1:pr)},vTol=()=>Math.min(6,Math.max(.4,1.2/S.z))*(1+drawBr().sm/50),vNode=(x,y,w)=>[x,y,w,x,y,x,y];
+/* vector brush: nodes keep the raw pen pressure and the stroke keeps the brush's size-pressure settings (br); raw points are kept in S.sraw and fitted to Bezier curves when the pen lifts */
+const vW=pr=>pr==null?1:pr,vBr=b=>({id:b.id||'',name:b.name,ps:b.ps,pmin:b.pmin,pmax:b.pmax}),vTol=()=>Math.min(6,Math.max(.4,1.2/S.z))*(1+drawBr().sm/50),vNode=(x,y,w)=>[x,y,w,x,y,x,y];
 function shpNodes(k,a,b,e,w){if(k=='line'){const p=shpPts('line',a,b,e);return p.map(q=>vNode(q[0],q[1],w))}const[x0,y0,x1,y1]=shpBox(a.x,a.y,b.x,b.y,e.shiftKey,e.altKey);if(k=='rect')return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(q=>vNode(q[0],q[1],w));
 const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.abs(x1-x0)/2,ry=Math.abs(y1-y0)/2,kx=rx*.5523,ky=ry*.5523;return[[cx+rx,cy,cx+rx,cy-ky,cx+rx,cy+ky],[cx,cy+ry,cx+kx,cy+ry,cx-kx,cy+ry],[cx-rx,cy,cx-rx,cy+ky,cx-rx,cy-ky],[cx,cy-ry,cx-kx,cy-ry,cx+kx,cy-ry]].map(q=>[q[0],q[1],w,q[2],q[3],q[4],q[5]])}
 function seg(a,b){const l=L(),f=fa(l,S.cur);if(l.type=='raster'){const c=tmp.getContext('2d');dabs(c,a,b);comp()}
@@ -406,10 +406,14 @@ const mm=ev=>{const pp=P(ev);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.client
 up=()=>{stage.removeEventListener('pointermove',mm);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);try{stage.releasePointerCapture(e.pointerId)}catch(x){}if(done)done(m);if(m)change()};
 stage.addEventListener('pointermove',mm);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up)}
 const vmap=(k,fx)=>k.map(n=>{const a=fx(n[0],n[1]),b=fx(n[3],n[4]),c=fx(n[5],n[6]);return[vr(a[0]),vr(a[1]),n[2],vr(b[0]),vr(b[1]),vr(c[0]),vr(c[1])]});
-function vXform(e,g,q0,h){const ini=g.sts.map(st=>({st,k:st.k.map(n=>n.slice()),s:st.s})),gc=[(q0[0][0]+q0[2][0])/2,(q0[0][1]+q0[2][1])/2],p0=P(e),a0=h.k=='rot'?Math.atan2(p0.y-gc[1],p0.x-gc[0]):0;
+function vXform(e,g,q0,h){const ini=g.sts.map(st=>({st,k:st.k.map(n=>n.slice())})),cb=vBoxT(g.sts.map(st=>({...st,s:0}))),gc=[(q0[0][0]+q0[2][0])/2,(q0[0][1]+q0[2][1])/2],p0=P(e),a0=h.k=='rot'?Math.atan2(p0.y-gc[1],p0.x-gc[0]):0;
 vDrag(e,(pp,_,ev)=>{if(h.k=='rot'){let an=Math.atan2(pp.y-gc[1],pp.x-gc[0])-a0;if(ev.shiftKey)an=Math.round(an/(Math.PI/12))*Math.PI/12;const co=Math.cos(an),si=Math.sin(an);for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[gc[0]+(x-gc[0])*co-(y-gc[1])*si,gc[1]+(x-gc[0])*si+(y-gc[1])*co]);return}
 const q=h.H.t=='c'?scaleC(q0,h.H.i,[pp.x,pp.y],ev.shiftKey):scaleE(q0,h.H.i,[pp.x,pp.y],ev.shiftKey),sx=(q[1][0]-q[0][0])/((q0[1][0]-q0[0][0])||1),sy=(q[3][1]-q[0][1])/((q0[3][1]-q0[0][1])||1);if(!isFinite(sx)||!isFinite(sy))return;
-for(const t of ini){t.st.k=vmap(t.k,(x,y)=>[q[0][0]+(x-q0[0][0])*sx,q[0][1]+(y-q0[0][1])*sy]);t.st.s=Math.max(.2,vr(t.s*Math.sqrt(Math.abs(sx*sy))))}})}
+/* thickness stays: scale the centre lines, keeping the same margin to the box as before */
+const fit=(i,s)=>{const a=cb[i],b=cb[i+2],d=b-a,pad=Math.abs(q0[i?3:1][i]-q0[0][i])-d;return d<.5?1:Math.sign(s)*Math.max(0,Math.abs(q[i?3:1][i]-q[0][i])-pad)/d};let kx=fit(0,sx),ky=fit(1,sy);
+if(ev.shiftKey||S.xp){const m=cb[2]-cb[0]>=cb[3]-cb[1]?Math.abs(kx):Math.abs(ky);kx=Math.sign(sx)*m;ky=Math.sign(sy)*m}
+const mid=i=>(q[0][i]+q[i?3:1][i])/2,off=(i,s)=>((cb[i]+cb[i+2])/2-(q0[0][i]+q0[i?3:1][i])/2)*Math.sign(s),nx=mid(0)+off(0,sx),ny=mid(1)+off(1,sy);
+for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[nx+(x-(cb[0]+cb[2])/2)*kx,ny+(y-(cb[1]+cb[3])/2)*ky])})}
 function vMove(e,g){const ini=g.sts.map(st=>({st,k:st.k.map(n=>n.slice())}));vDrag(e,(pp,p0)=>{const dx=pp.x-p0.x,dy=pp.y-p0.y;for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[x+dx,y+dy])})}
 /* nodes */
 const vnk=(i,n)=>i+':'+n;
@@ -439,10 +443,14 @@ if(a=='desel'){if(!g&&!S.vn)return false;S.vs=S.vn=null;render();return true}
 if(a=='del'){if(l.locked){note('Layer is locked');return true}if(S.tool=='node'&&S.vn&&S.vn.size){e.preventDefault();vDelNodes();return true}if(!g)return false;e.preventDefault();vDelete();return true}
 if(a=='copy'||a=='cut'){if(!g)return false;e.preventDefault();if(a=='cut'&&l.locked){note('Layer is locked');return true}S.vcb=vcopy(g.sts);if(a=='cut')vDelete();return true}
 if(a=='sz'){if(!g||l.locked)return false;e.preventDefault();vApply('s',up);return true}return false}
-/* change color (from the color panel) or size ([ ]) of the picked strokes; changes within 1.2 s share one undo step */
-function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||Date.now()-S.vap>1200)snap();S.vap=Date.now();for(const st of g.sts){if(k=='c')st.c=S.color;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
+/* the picked strokes the toolbar can edit, or null */
+function vsPick(){if(!S.doc||S.play||(S.tool!='select'&&S.tool!='node'))return null;const l=L();return l&&l.type=='vector'?vsGet():null}
+/* the toolbar follows the selection: refresh it only when what it shows changes */
+function vSync(){const g=vsPick(),k=g?S.tool+'|'+g.sts.map(s=>s.s+':'+(s.br?s.br.id+s.br.name:'')).join():'';if(k!==S.vsig){S.vsig=k;renderBP()}}
+/* change color (color panel), size ([ ] or the Size box, v = value) or brush (v = brush) of the picked strokes; repeats of one kind within 1.2 s share one undo step */
+function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||S.vak!=k||k=='b'||Date.now()-S.vap>1200)snap();S.vap=Date.now();S.vak=k;for(const st of g.sts){if(k=='c')st.c=S.color;else if(k=='b')st.br=vBr(up);else if(k=='w')st.s=up;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
 function vecApply(){vApply('c')}
-function vecOv(o,dpr,w,h){if(!VSEL()||S.play||!S.doc)return false;const l=L();if(!l||l.type!='vector')return false;const g=vsGet(),m=S.vm;if(!g&&!m)return false;
+function vecOv(o,dpr,w,h){vSync();if(!VSEL()||S.play||!S.doc)return false;const l=L();if(!l||l.type!='vector')return false;const g=vsGet(),m=S.vm;if(!g&&!m)return false;
 o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);const Z=S.z;
 if(g){o.save();o.lineJoin=o.lineCap='round';o.lineWidth=1.5/Z;o.strokeStyle='#4af';for(const st of g.sts)if(st.k&&st.k.length){o.beginPath();vpath(o,st);o.stroke()}o.restore();
 if(S.tool=='select'){const b=vBoxT(g.sts);if(b)drawXf(o,vQ(b),Z)}
@@ -524,7 +532,7 @@ if(h){if(h.k=='mv')S.xg={t:'mv',p,q0};else{const H=h.H;S.xg={t:H.t,i:H.i,p,q0,c:
 if(t=='fill'){if(l.type!='raster')return note('This tool only works on raster layers');snap();const f=ensure();floodSel(p.x,p.y);f.img=work.toDataURL();img(f.img);recent();change();return}
 /* every brush / eraser press made during one continuous Shift hold shares a single undo step (S.sg = that history entry; any other history change ends the group) */
 {const sh=e.shiftKey&&(t=='brush'||t=='eraser')&&!((t=='brush'||t=='eraser')&&S.shape!='free');if(!(sh&&S.sg&&S.sg===S.hist[S.hist.length-1]))snap();S.sg=sh?S.hist[S.hist.length-1]:null}const f=ensure();S.sc=l.type=='raster'&&S.sel&&(t=='brush'||t=='eraser')?selRuns(S.sel):null;S.drawing=1;S.sn=e.shiftKey&&(t=='brush'||t=='eraser')?{x:e.clientX,y:e.clientY,ax:null}:null;S.shu=0;S.mvd=0;S.dq={x:e.clientX,y:e.clientY};S.last=p;S.sp={...p};S.raw=p;S.bs={next:0};recent();
-if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.st={c:S.color,o:S.a*effOp(),s:S.size,k:[vNode(p.x,p.y,w)]};S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
+if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.st={c:S.color,o:S.a*effOp(),s:S.size,br:vBr(drawBr()),k:[vNode(p.x,p.y,w)]};S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
 /* with a start point (same layer and frame) a Shift press draws the line to here at once; dragging on continues as a hor/ver stroke from here */
 const lp=e.shiftKey&&(t=='brush'||t=='eraser')&&S.lp&&S.lp.lid==l.id&&S.lp.at==S.cur?S.lp:null;
 if((t=='brush'||t=='eraser')&&S.shape!='free')S.shp={a:{x:p.x,y:p.y},last:p,moved:0};else{S.shp=null;if(lp)shiftLine(lp,p);else seg(p,p)}});
