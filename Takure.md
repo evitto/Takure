@@ -129,7 +129,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.cursize`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.textures`, `takure.cursize`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 

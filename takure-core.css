@@ -22,7 +22,7 @@ input[type=range]{padding:0;accent-color:#aaa;height:14px}
 /* video transform panel (scene + movie): shown while video clips are selected */
 .vxp{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-start;max-width:calc(100% - 16px);min-height:32px;box-sizing:border-box;padding:3px 6px;background:var(--p);border:1px solid var(--b);border-radius:6px;color:var(--t);font-size:12px;box-shadow:0 4px 14px #0008;user-select:none}[data-theme=light] .vxp{box-shadow:0 4px 14px #0003}.vxp[hidden]{display:none}
 .vxp label{display:flex;align-items:center;gap:4px}.vxp input{width:44px;background:var(--bg);border:1px solid var(--b);border-radius:4px;color:var(--a);padding:2px 4px;font:inherit;user-select:text}.vxp button{width:26px;height:26px}
-#stage{flex:1;position:relative;overflow:hidden;touch-action:none;background:#141415;min-height:0}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:#141415;min-height:0}
 #cv{position:absolute;left:50%;top:50%;box-shadow:0 0 0 1px #000}
 #hdl{height:5px;background:var(--b);cursor:ns-resize;flex:none}
 #tlw{height:210px;display:flex;flex-direction:column;background:var(--p);flex:none;min-height:60px}
@@ -105,6 +105,7 @@ button.tx{width:auto;height:28px;padding:0 10px;border:1px solid var(--b)}#hopen
 #bl{gap:2px}.bi{display:flex;align-items:center;gap:2px;padding:2px 2px 2px 8px;border:1px solid transparent;cursor:pointer}.bi:hover{background:var(--h)}.bi.sel{border-color:var(--a);color:var(--a);background:var(--h)}.bi .bn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bi button{width:22px;height:22px;padding:3px}.bi{padding-left:2px}.bi .bg{display:flex;flex:none;width:18px;height:22px;align-items:center;cursor:grab;touch-action:none;opacity:.6}.bi .bg svg{width:16px;height:16px}.bi .bg:hover{opacity:1}.bi.drag{opacity:.4}.bi.dt{box-shadow:0 -2px 0 #4af}.bi.db{box-shadow:0 2px 0 #4af}
 #g4{align-items:center;gap:4px}#g4 label{display:flex;align-items:center;gap:4px;margin-left:6px;font-size:12px}#g4 input[type=range]{width:90px}#g4 input[type=number]{width:48px}#g4 #bsel{margin-left:6px;height:26px;width:auto;min-width:80px;padding:0 8px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}#g4 #bsel.on{background:var(--h);color:var(--a)}
 #bp input,#bp button.tx{border-radius:4px}.bi{border-radius:4px}
+#bpv{display:block;width:100%;height:72px;flex:none;position:sticky;top:-8px;z-index:3;box-sizing:border-box;background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:4px}#btx{display:flex;flex-direction:column;gap:6px}#btx[hidden]{display:none}#bsw{width:44px;height:44px;border:1px solid var(--b);border-radius:4px}#btx button{justify-self:end}
 #bp select{background:#161618;border:1px solid var(--b);border-radius:4px;color:var(--a);font:inherit;padding:2px}[data-theme=light] #bp select{background:#fff}
 /* brush list used to apply a brush to picked vector strokes: no editing there */
 #bp.pick #bnew,#bp.pick .bi button,#bp.pick .bg,#bp.pick #bp_b>.r{display:none}

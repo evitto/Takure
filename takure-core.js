@@ -41,11 +41,11 @@ all(){return this.tx('readonly',s=>s.getAll()).catch(()=>[])},put(p){return this
 const hdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('takure-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const hio=async f=>{try{const d=await hdb();return await new Promise(ok=>{const t=d.transaction('h','readwrite');const r=f(t.objectStore('h'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ok(null)})}catch(e){return null}};
 const hput=(k,v)=>hio(s=>s.put(v,k)),hdel=k=>hio(s=>s.delete(k));
-const docJSON=d=>{const used=new Set();for(const l of d.layers.concat(d.tracks||[]))if(l.type=='audio'||l.type=='video')for(const c of l.aclips||l.clips||[])used.add(c.src);return JSON.stringify(d,function(k,v){if(k=='aud'&&this===d){const o={};for(const id in v)if(used.has(id))o[id]=v[id];return o}return v})};
+const docJSON=d=>{texSave(d);const used=new Set();for(const l of d.layers.concat(d.tracks||[]))if(l.type=='audio'||l.type=='video')for(const c of l.aclips||l.clips||[])used.add(c.src);return JSON.stringify(d,function(k,v){if(k=='aud'&&this===d){const o={};for(const id in v)if(used.has(id))o[id]=v[id];return o}return v})};
 /* docBlob(d) = the same bytes as docJSON(d), as a Blob. Big strings (frame images, audio, video) are encoded once (BC) and reused by reference, so an autosave only re-encodes what changed */
 const BC=new Map(),BIG=32768;
 function blobOf(s){const m=s.length>>1,k=s.length+':'+s.slice(m,m+32);let e=BC.get(k);if(e&&e.s===s){e.u=1;return e.b}const b=new Blob([s]);BC.set(k,{s,b,u:1});return b}
-function docBlob(d){const used=new Set(),big=[],tk='TKB'+Math.random().toString(36).slice(2)+':';for(const l of d.layers.concat(d.tracks||[]))if(l.type=='audio'||l.type=='video')for(const c of l.aclips||l.clips||[])used.add(c.src);
+function docBlob(d){texSave(d);const used=new Set(),big=[],tk='TKB'+Math.random().toString(36).slice(2)+':';for(const l of d.layers.concat(d.tracks||[]))if(l.type=='audio'||l.type=='video')for(const c of l.aclips||l.clips||[])used.add(c.src);
 const j=JSON.stringify(d,function(k,v){if(k=='aud'&&this===d){const o={};for(const id in v)if(used.has(id))o[id]=v[id];return o}if(typeof v=='string'&&v.length>BIG){big.push(v);return tk+(big.length-1)}return v});
 const parts=[],re=new RegExp('"'+tk+'(\\d+)"','g');let at=0,m;while(m=re.exec(j)){parts.push(j.slice(at,m.index),'"',blobOf(big[+m[1]]),'"');at=m.index+m[0].length}parts.push(j.slice(at));
 for(const[k,e]of BC){if(e.u)e.u=0;else BC.delete(k)}return new Blob(parts,{type:'application/json'})}
@@ -89,7 +89,7 @@ async function saveNow(){const d=S.doc;if(!d)return;commitFloat();clearTimeout(s
 /* ---------- Project model (versioned, id-based) ---------- */
 const mkLayer=(name,type)=>({id:uid(),name,type,vis:true,op:1,onion:false,clips:[],...(type=='audio'||type=='video'?{vol:1,mute:false,aclips:[]}:{})});
 const newDoc=o=>({v:2,id:uid(),bl:o.bl,pal:PAL0.map(x=>x[1]),name:o.name,w:o.w,h:o.h,fps:o.fps,bg:o.bg,n:12,start:0,end:11,mod:Date.now(),thumb:'',layers:[mkLayer('Layer 1','raster')],aud:{}});
-const migrate=d=>{if(!d.aud)d.aud={};for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
+const migrate=d=>{texLoad(d);if(!d.aud)d.aud={};for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
 /* ---------- State ---------- */
 const S={doc:null,cur:0,lid:null,tool:'brush',color:'#111111',a:1,sizeB:8,sizeE:8,opB:1,opE:1,lkS:0,lkO:0,z:1,px:0,py:0,flip:0,play:0,loop:1,hist:[],redo:[],recent:[],on:onLoad(),wf:null,sel:null,fl:null,drawing:0,sm:'rect',sx:'new',xf:null,xp:0,fr:1,xo:'n',at:null,xg:null,hsv:[0,0,.07]};S.cw=22;S.csel=new Set();opRender();
 /* right-click on a visible onion skin: edit it out of peg, or reset it. A dot at the centre of its button marks an edited one */
@@ -237,11 +237,22 @@ function texTile(name){if(TEXC[name])return TEXC[name];const N=128,k=document.cr
 noise=g=>{const v=Array.from({length:g*g},rnd),sm=t=>t*t*(3-2*t);return(px,py)=>{const gx=px*g/N,gy=py*g/N,i=gx|0,j=gy|0,u=sm(gx-i),w=sm(gy-j),q=(a,b)=>v[(b%g)*g+a%g];return(q(i,j)*(1-u)+q(i+1,j)*u)*(1-w)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*w}},n1=noise(32),n2=noise(64);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a;if(name=='grain')a=rnd();else if(name=='canvas')a=1-(Math.abs(Math.sin(i*Math.PI/8))+Math.abs(Math.sin(j*Math.PI/8)))/2+(rnd()-.5)*.3;else a=(n1(i,j)*.45+n2(i,j)*.35+rnd()*.2-.5)*2.4+.5;im.data[(j*N+i)*4+3]=Math.max(0,Math.min(1,a))*255}
 x.putImageData(im,0,0);return TEXC[name]=k}
-function texMask(t,br,x,y,w,h){if(!TEXS.includes(br.tex)||!br.txd)return;const s=(+br.txs||100)/100,p=t.createPattern(texTile(br.tex),'repeat');p.setTransform(new DOMMatrix([s,0,0,s,0,0]));t.save();t.globalCompositeOperation='destination-out';t.globalAlpha=br.txd/100;t.fillStyle=p;t.fillRect(x,y,w,h);t.restore()}
+/* imported textures: black removes paint, white keeps it. TXR holds them by id (a hash of the image), from the brush library and from opened projects; a project file carries the ones its strokes use (d.texs) */
+const TXR=new Map(),TXI=new Map();
+const texId=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return'u'+(h>>>0).toString(36)+s.length.toString(36)};
+const isTex=id=>TEXS.includes(id)||/^u[0-9a-z]{1,24}$/.test(id||'');
+function texAdd(src){const id=texId(src);if(TXR.has(id))return id;const e={src,c:null};TXR.set(id,e);e.ready=new Promise(ok=>{const i=new Image();i.onerror=ok;i.onload=()=>{const k=document.createElement('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;const x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,k.width,k.height);x.drawImage(i,0,0);const im=x.getImageData(0,0,k.width,k.height),p=im.data;for(let n=0;n<p.length;n+=4){p[n+3]=255-Math.round(p[n]*.299+p[n+1]*.587+p[n+2]*.114);p[n]=p[n+1]=p[n+2]=0}x.putImageData(im,0,0);e.c=k;texChanged();ok()};i.src=src});return id}
+/* the removal tile of a texture (alpha = how much paint it takes away); null while an imported one is still loading */
+function texGet(id,inv){const t=TEXS.includes(id)?texTile(id):TXR.get(id)&&TXR.get(id).c;if(!t||!inv)return t||null;let v=TXI.get(id);if(!v){v=document.createElement('canvas');v.width=t.width;v.height=t.height;const x=v.getContext('2d');x.fillRect(0,0,v.width,v.height);x.globalCompositeOperation='destination-out';x.drawImage(t,0,0);TXI.set(id,v)}return v}
+function texChanged(){VFC.clear();OEC=new WeakMap();vidRedraw();if(window.onTex)onTex()}
+function texLoad(d){if(d&&d.texs&&typeof d.texs=='object')for(const s of Object.values(d.texs))if(typeof s=='string'&&s.startsWith('data:image/'))texAdd(s)}
+function texUsed(d){const o={};for(const l of d.layers||[])if(l.clips)for(const f of framesOf(l))for(const s of f.strokes||[]){const id=s.br&&s.br.tex;if(!id||TEXS.includes(id))continue;const src=TXR.has(id)?TXR.get(id).src:d.texs&&d.texs[id];if(src)o[id]=src}return o}
+function texSave(d){const o=texUsed(d);if(Object.keys(o).length)d.texs=o;else delete d.texs}
+function texMask(t,br,x,y,w,h){const tile=br.tex&&br.txd&&texGet(br.tex,br.inv);if(!tile)return;const s=(+br.txs||100)/100,p=t.createPattern(tile,'repeat');p.setTransform(new DOMMatrix([s,0,0,s,0,0]));t.save();t.globalCompositeOperation='destination-out';t.globalAlpha=br.txd/100;t.fillStyle=p;t.fillRect(x,y,w,h);t.restore()}
 /* a stroke with full brush settings is painted like the raster brush: round dabs along the path (spacing, size / opacity pressure, max opacity, antialiasing, texture) */
 const VT=document.createElement('canvas');
-function vStamp(c,st,g){const br=st.br,f=vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of f){x0=Math.min(x0,p.x-p.r);y0=Math.min(y0,p.y-p.r);x1=Math.max(x1,p.x+p.r);y1=Math.max(y1,p.y+p.r)}
-x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(CW(),Math.ceil(x1)+2)-x0,h=Math.min(CH(),Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
+function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,f=vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of f){x0=Math.min(x0,p.x-p.r);y0=Math.min(y0,p.y-p.r);x1=Math.max(x1,p.x+p.r);y1=Math.max(y1,p.y+p.r)}
+x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
 if(VT.width<w)VT.width=w;if(VT.height<h)VT.height=h;const t=VT.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.clearRect(0,0,w,h);t.setTransform(1,0,0,1,-x0,-y0);t.fillStyle=st.c;
 const dab=(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;if(br.aa){t.beginPath();t.arc(x,y,d/2,0,7);t.fill()}else hardDab(t,x,y,d/2);return Math.max(.5,d*br.sp/100)};
 if(f.length==1)dab(f[0].x,f[0].y,f[0].p);else{let next=0;for(let i=1;i<f.length;i++){const a=f[i-1],b=f[i],len=Math.hypot(b.x-a.x,b.y-a.y);while(next<=len){const u=len?next/len:0;next+=dab(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.p+(b.p-a.p)*u)}next-=len}}
@@ -295,7 +306,7 @@ x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min
 VFC.set(f,e);if(e.c)c.drawImage(e.c,e.x,e.y);let n=0;for(const v of VFC.values())n+=v.c?v.c.width*v.c.height:0;for(const[k,v]of VFC){if(n<=VFMAX||k===f)break;n-=v.c?v.c.width*v.c.height:0;VFC.delete(k)}}
 if(live){const g=c.globalAlpha;vec(c,[live]);c.globalAlpha=g}}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
-const OEC=new WeakMap();
+let OEC=new WeakMap();
 function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
 function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||oeSrc(l,f,e.b),e.q)}finally{S.saa=a}}else body(t,l,f,0);t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
 function paint(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
@@ -780,7 +791,7 @@ const XF=[['takure','Project file (.takure)'],['png','Current frame (PNG)'],['gi
 const xpHTML=p=>`<label>Format<select id="${p}f">${XF.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><label>Scale<select id="${p}s"><option value="0.5">50%</option><option value="1" selected>100%</option><option value="2">200%</option></select></label><p><span id="${p}p"></span><button type="button" id="${p}g">Export</button></p>`;
 function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* make sure every drawing is decoded before frames are rendered */
-async function xPreload(d){if(S.doc)cyDone();for(const l of d.layers)if(l.type=='raster')for(const f of framesOf(l))if(f.img){let i=IC.get(f.img);if(!i){i=new Image();i.src=f.img;IC.set(f.img,i)}if(!(i.complete&&i.naturalWidth))try{await i.decode()}catch(e){}}}
+async function xPreload(d){if(S.doc)cyDone();texLoad(d);await Promise.all([...TXR.values()].map(e=>e.ready));for(const l of d.layers)if(l.type=='raster')for(const f of framesOf(l))if(f.img){let i=IC.get(f.img);if(!i){i=new Image();i.src=f.img;IC.set(f.img,i)}if(!(i.complete&&i.naturalWidth))try{await i.decode()}catch(e){}}}
 /* GIF: median-cut palette per frame (index 0 is transparent when a frame has see-through pixels) + LZW */
 function gifQuant(px,n){const h=new Map();let tr=0;
 for(let i=0;i<n;i++){const o=i*4;if(px[o+3]<128){tr=1;continue}const r=px[o],g=px[o+1],b=px[o+2],k=(r>>2)<<12|(g>>2)<<6|b>>2,e=h.get(k);if(e){e[1]++;e[2]+=r;e[3]+=g;e[4]+=b}else h.set(k,[k,1,r,g,b])}
