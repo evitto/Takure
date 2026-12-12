@@ -135,3 +135,12 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
 - Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
+
+## Performance and architecture notes
+
+- **History** (`snap` / `restore`, `cl`, `sj`): a snapshot is a structural copy of the scene in which strings (frame images, `f.img`) are shared by reference, so it costs the size of the structure, not of the pixels. Never go back to `JSON.stringify` for history. Movie history (`mvJ`) is separate and small.
+- **Autosave** (`save`): waits 3x the last save time (600 ms to 8 s). `docJSON` still serializes every frame each time; the planned fix is a per-frame file format (see plan below).
+- **Image cache** (`IC`, `img`): LRU, drops the 100 oldest entries over 400 instead of clearing all.
+- **Benchmark baseline** (`tools/bench.py`, 4 layers x 60 full-HD frames, 282 MB scene): snapshot 842 ms -> 2 ms, undo 1129 ms -> 64 ms, memory 2.3 GB -> 0.57 GB. Still slow: `docJSON` ~900 ms per save, render ~16 ms per frame.
+- **Dev tools** (`tools/`, not part of the app, need Python + Playwright): `bench.py` timings, `func.py` draw / undo / redo test. Run after any core change.
+- **Plan, in order**: per-frame storage (frames as Blob / ImageBitmap by id, PNG encoded only when saved and only if changed, format version + keep reading v1) -> render coalescing and layer cache -> timeline DOM diffing -> Prettier reformat and ES module split -> unit tests for clip / cycle math.

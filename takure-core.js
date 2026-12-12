@@ -194,7 +194,7 @@ for(let k=0;u<c.d;k++){const x=c.cy[k%c.cy.length],d=Math.min(x.d,c.d-u);h+=`<di
 const p=cyLen(c);let h='';for(let u=0,k=0;u<c.d;k++){const x=c.cy[k%c.cy.length],d=Math.min(x.d,c.d-u);if(u)h+=`<i class="${u%p?'':'run'}" style="left:calc(${u} * var(--cw,22px) - 1px)"></i>`;u+=d}
 return `<div class="clip cyc${c.cy.some(x=>has(x.f))?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" title="Cycle" style="${pos(s,c.d)}">${h}<b class="hnd" title="Hold"></b></div>`}
 /* ---------- Renderer ---------- */
-function img(s){if(!s)return null;let i=IC.get(s);if(!i){if(IC.size>400)IC.clear();i=new Image();i.onload=()=>{syncWork();render()};i.src=s;IC.set(s,i)}return i.complete&&i.naturalWidth?i:null}
+function img(s){if(!s)return null;let i=IC.get(s);if(i){IC.delete(s);IC.set(s,i)}if(!i){if(IC.size>400){let n=0;for(const k of IC.keys()){IC.delete(k);if(++n>=100)break}}i=new Image();i.onload=()=>{syncWork();render()};i.src=s;IC.set(s,i)}return i.complete&&i.naturalWidth?i:null}
 function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){c.globalAlpha=g*s.o;c.strokeStyle=s.c;c.lineWidth=s.s;c.beginPath();c.moveTo(s.pts[0][0],s.pts[0][1]);for(const q of s.pts)c.lineTo(q[0],q[1]);c.stroke()}c.globalAlpha=g}
 function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vec(c,f.strokes)}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
@@ -224,14 +224,17 @@ function proUpd(){const n=document.getElementById('pn');if(!n)return;const a=S.r
 function resetRot(){const a=-(S.rot||0)*Math.PI/180,x=S.px,y=S.py;S.px=x*Math.cos(a)-y*Math.sin(a);S.py=x*Math.sin(a)+y*Math.cos(a);S.rot=0;view()}
 function fit(){const r=stage.getBoundingClientRect();S.z=Math.min((r.width-40)/S.doc.w,(r.height-40)/S.doc.h);S.px=S.py=0;view()}
 /* ---------- History (snapshot) + autosave ---------- */
-const sj=()=>JSON.stringify(S.doc,function(k,v){return k=='aud'&&this===S.doc?undefined:v});
+/* history keeps a structural copy of the scene: arrays / objects are copied, strings (the frame images) are shared by reference, so a snapshot costs the size of the structure, not of the pixels */
+const cl=v=>{if(v===null||typeof v!='object')return v;if(Array.isArray(v)){const n=new Array(v.length);for(let i=0;i<v.length;i++)n[i]=cl(v[i]);return n}const n={};for(const k in v)if(v[k]!==undefined)n[k]=cl(v[k]);return n};
+const sj=()=>{const d=S.doc,n={};for(const k in d)if(k!='aud')n[k]=cl(d[k]);return n};
 const selCopy=s=>{if(!s)return null;const n={...s};if(s.pts)n.pts=s.pts.map(q=>[...q]);return n},hent=()=>({j:sj(),sel:selCopy(S.sel)});
 function snap(){S.hist.push(hent());if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}
-function restore(s){commitFloat();{const au=S.doc.aud;S.doc=JSON.parse(s.j);S.doc.aud=au}{const q=$('#pp');if(q)q.hidden=true}renderPal();{const ids=new Set(S.doc.layers.flatMap(l=>l.clips.map(c=>c.id)));S.csel=new Set([...S.csel].filter(x=>ids.has(x)))}S.asel=new Set([...S.asel].filter(x=>S.doc.layers.some(l=>(l.aclips||[]).some(c=>c.id==x))));if(!L())S.lid=S.doc.layers[0].id;S.sel=selCopy(s.sel);S.selBase=null;syncWork();render();tl();save();ui()}
+function restore(s){commitFloat();{const au=S.doc.aud;S.doc=cl(s.j);S.doc.aud=au}{const q=$('#pp');if(q)q.hidden=true}renderPal();{const ids=new Set(S.doc.layers.flatMap(l=>l.clips.map(c=>c.id)));S.csel=new Set([...S.csel].filter(x=>ids.has(x)))}S.asel=new Set([...S.asel].filter(x=>S.doc.layers.some(l=>(l.aclips||[]).some(c=>c.id==x))));if(!L())S.lid=S.doc.layers[0].id;S.sel=selCopy(s.sel);S.selBase=null;syncWork();render();tl();save();ui()}
 const undo=()=>{if(S.hist.length){S.redo.push(hent());restore(S.hist.pop())}},redo=()=>{if(S.redo.length){S.hist.push(hent());restore(S.redo.pop())}};
 let st;function change(){fixN();S.doc.mod=Date.now();render();tl();ui();save()}
 function thumbURL(fmt){const d=S.doc,k=document.createElement('canvas');k.width=d.w;k.height=d.h;paint(k.getContext('2d'),S.cur,0,'c');const t=document.createElement('canvas');t.width=160;t.height=Math.round(160*d.h/d.w);const tx=t.getContext('2d');if(!d.bg){const n=8;for(let y=0;y*n<t.height;y++)for(let x=0;x*n<t.width;x++){tx.fillStyle=(x+y)%2?'#ccc':'#fff';tx.fillRect(x*n,y*n,n,n)}}tx.drawImage(k,0,0,t.width,t.height);return t.toDataURL(fmt)}
-function save(){clearTimeout(st);st=setTimeout(async()=>{const d=S.doc;if(!d)return;d.lid=S.lid;d.cur=S.cur;d.thumb=thumbURL('image/png');if(!Store.fs)S.dirty=1;await Store.put(d)},600)}
+let svMs=0;/* autosave waits at least 3x as long as the last save took, so a heavy scene is not re-serialized while the user is still drawing */
+function save(){clearTimeout(st);st=setTimeout(async()=>{const d=S.doc;if(!d)return;const t0=performance.now();d.lid=S.lid;d.cur=S.cur;d.thumb=thumbURL('image/png');if(!Store.fs)S.dirty=1;await Store.put(d);svMs=performance.now()-t0},Math.max(600,Math.min(8000,svMs*3)))}
 /* ---------- Frame / layer managers ---------- */
 function commitFloat(){if(S.xf&&S.xf.on){oeCommit();return}if(!S.fl&&!S.xf)return;const w=work.getContext('2d');if(S.fl){w.drawImage(S.fl.c,S.fl.x,S.fl.y);for(const m of S.fl.multi||[]){const f=S.doc.layers.flatMap(l=>l.clips).map(c=>c.f).find(f=>f&&f.id==m.id);if(!f)continue;m.rest.getContext('2d').drawImage(m.c,S.fl.x,S.fl.y);f.img=m.rest.toDataURL();img(f.img)}S.fl=null}if(S.xf){warp(w,S.xf.c,S.xf.q);for(const m of S.xf.multi||[]){const f=S.doc.layers.flatMap(l=>l.clips).map(c=>c.f).find(f=>f&&f.id==m.id);if(!f)continue;warp(m.rest.getContext('2d'),m.c,S.xf.q);f.img=m.rest.toDataURL();img(f.img)}S.selKeep=xfSel(S.xf);S.xf=null;S.sel=null}const l=S.doc.layers.find(l=>l.id==S.at.lid),f=l&&fa(l,S.at.cur);if(!f)return;f.img=work.toDataURL();img(f.img);change()}
 /* commit a float / transform but keep the selection (switching layers or staying on the same frame must not deselect) */
