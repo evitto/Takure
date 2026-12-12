@@ -133,6 +133,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
 - Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
+- Playback buffering: `play()` decodes about half a second of frames ahead of the playhead (`pending(t)`, `ahead`, wraps when looping) and starts frames + sound once the first 3 frames are loaded (1.5 s at most); `img()` calls `decode()` when it creates an image. Headless tests showed 0-1 blank frames either way, so the gain on real hardware is unmeasured.
 - Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
 
 ## Performance and architecture notes
@@ -158,7 +159,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 **Next steps, in order**
 1. Per-frame storage: frames as `Blob` / `ImageBitmap` keyed by frame id, PNG encoded only when saving and only when changed; file format version field; keep reading the current format. Touches `Store.put`, `open`, `docJSON`, `img`, `xPreload`, export and the movie's scene loading (`MVS`).
-2. ~~Render coalescing~~ done. Left: cache of non-active layers while drawing, pre-decode frames before playback.
+2. ~~Render coalescing~~ and ~~playback pre-decode~~ done. Left: cache of non-active layers while drawing.
 3. Timeline DOM diffing instead of `innerHTML`.
 4. Prettier reformat, then split the core into ES modules (state, model, history, renderer, storage, shortcuts, export, UI), loadable without a bundler.
 5. Unit tests for the pure logic (clip and cycle math, timing, history) and a browser smoke test for open / draw / save / export.
