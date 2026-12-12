@@ -10,11 +10,11 @@ async def main():
         r=await pg.locator('#stage').bounding_box();await pg.mouse.move(r['x']+300,r['y']+200);await pg.mouse.move(r['x']+310,r['y']+210)
         for i in range(4):
             await pg.evaluate("()=>SCF.cursize({preventDefault(){},key:'x'})")
-            st=await pg.evaluate("()=>({cs:S.cs,hideCursor:stage.classList.contains('bc'),circle:!!$('#bcur')&&!$('#bcur').hidden,note:$('#cn').hidden?'':$('#cn').textContent,saved:localStorage.getItem('takure.cursize')})")
+            st=await pg.evaluate("()=>({cs:S.cs,type:S.ct,system:stage.classList.contains('nc'),hideCursor:stage.classList.contains('bc'),circle:!!$('#bcur')&&!$('#bcur').hidden,note:$('#cn').hidden?'':$('#cn').textContent,saved:localStorage.getItem('takure.cursize')})")
             print(i+1,st)
         await pg.evaluate("()=>openSettings&&0")
         print('select options',await pg.evaluate("()=>[...$('#s_cs').options].map(o=>o.text)"))
         await pg.evaluate("()=>{$('#s_cs').value='2';$('#s_cs').dispatchEvent(new Event('change'))}")
-        print('via select',await pg.evaluate("()=>({cs:S.cs,hideCursor:stage.classList.contains('bc'),circle:!$('#bcur').hidden})"),errs)
+        print('via select',await pg.evaluate("()=>({cs:S.cs,hideCursor:stage.classList.contains('bc'),system:stage.classList.contains('nc'),circle:!!$('#bcur')&&!$('#bcur').hidden})"),errs)
         await b.close()
 asyncio.run(main())
