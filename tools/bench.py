@@ -23,7 +23,12 @@ a=performance.now();change();t.changeMs=+(performance.now()-a).toFixed(0);
 a=performance.now();undo();t.undoMs=+(performance.now()-a).toFixed(0);
 a=performance.now();thumbURL('image/png');t.thumbMs=+(performance.now()-a).toFixed(0);
 a=performance.now();const j=docJSON(S.doc);t.saveSerializeMs=+(performance.now()-a).toFixed(0);
-a=performance.now();for(let i=0;i<20;i++){S.cur=i;render()}t.renderMs=+((performance.now()-a)/20).toFixed(1);
+a=performance.now();for(let i=0;i<20;i++){S.cur=i;render.now()}t.renderMs=+((performance.now()-a)/20).toFixed(1);
+a=performance.now();const b1=docBlob(S.doc);t.saveFirstMs=+(performance.now()-a).toFixed(0);
+a=performance.now();const b2=docBlob(S.doc);t.saveNextMs=+(performance.now()-a).toFixed(0);
+t.sameBytes=b1.size==j.length&&(await b2.text())==j;
+S.cur=3;const f0=fa(S.doc.layers[0],3);f0.img=f0.img.slice(0,-8)+'AAAAAAA=';
+a=performance.now();docBlob(S.doc);t.saveOneChangedMs=+(performance.now()-a).toFixed(0);
 t.heapMB=performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):null;
 return t}'''
 async def main():
