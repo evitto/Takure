@@ -499,12 +499,14 @@ const CURCSS=document.head.appendChild(document.createElement('style'));
 function curImg(d,arrow){const n=Math.min(128,Math.max(Math.ceil(d)+3,arrow?44:11))+1&~1,h=n/2,ring=(w,c)=>`<circle cx="${h}" cy="${h}" r="${(d-1)/2}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}">${d?ring(3,'rgba(0,0,0,.65)')+ring(1,'#fff'):''}${arrow?`<path d="M${h} ${h}v16l4-4 3 7 3-1.5-3-6.5h5.5z" fill="#fff" stroke="#000"/>`:''}</svg>`;
 return`url("data:image/svg+xml,${encodeURIComponent(svg)}") ${h} ${h},crosshair`}
-function curUpd(){let c=$('#bcur');const l=S.doc&&L(),ok=!!(l&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play),ring=S.cs?Math.max(5,S.size*S.z):0,nat=ok&&S.ct=='sys'&&ring&&ring<=125,
+function curUpd(){let c=$('#bcur');const l=S.doc&&L(),ok=!!(l&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play),ring=S.cs?Math.max(5,S.size*S.z):0,
+/* vector layers always use the system cursor, and never predict */
+vec=ok&&l.type=='vector',ct=vec?'sys':S.ct,nat=ok&&ct=='sys'&&ring&&ring<=125,
 css=nat?`#stage.nc{cursor:${curImg(Math.round(ring),S.cs==2)}}`:'';if(CURCSS.textContent!=css)CURCSS.textContent=css;stage.classList.toggle('nc',!!nat);
 /* the element ring: for the other two types, and for 'sys' sizes too big for a cursor image. With size on cursor disabled, 'sys' only adds the pen-contact dot */
-const on=ok&&!nat&&!!S.cp&&(S.ct=='sys'?!!(ring||S.pd):!!(S.cs||S.pd));stage.classList.toggle('bc',on&&S.cs==1);
+const on=ok&&!nat&&!!S.cp&&(ct=='sys'?!!(ring||S.pd):!!(S.cs||S.pd));stage.classList.toggle('bc',on&&S.cs==1);
 if(!on){if(c)c.hidden=true;return}if(!c){c=document.createElement('div');c.id='bcur';stage.appendChild(c)}const d=ring||7,r=stage.getBoundingClientRect();c.hidden=false;c.classList.toggle('dot',!S.cs);if(c._d!=d){c._d=d;c.style.width=c.style.height=d+'px'}
-const x=S.cp.x-r.left,y=S.cp.y-r.top;if(S.ct=='std'){c.style.transform='';c.style.left=x+'px';c.style.top=y+'px'}else{c.style.left=c.style.top='0px';c.style.transform=`translate3d(${x+CUR.dx-d/2}px,${y+CUR.dy-d/2}px,0)`}}
+const x=S.cp.x-r.left,y=S.cp.y-r.top;if(ct=='std'){c.style.transform='';c.style.left=x+'px';c.style.top=y+'px'}else{c.style.left=c.style.top='0px';c.style.transform=`translate3d(${x+(vec?0:CUR.dx)-d/2}px,${y+(vec?0:CUR.dy)-d/2}px,0)`}}
 /* prediction: the pointer's speed over the last 30 ms, carried S.cl ms ahead; it drops back once the pointer rests */
 const CUR={h:[],dx:0,dy:0,t:0};
 function curStill(){clearTimeout(CUR.t);CUR.h=[];CUR.dx=CUR.dy=0}
