@@ -276,6 +276,8 @@ function vFit(P,tol){const q=[];for(const p of P){const l=q[q.length-1];if(l&&Ma
 if(q.length==1){const p=q[0];return[vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y)]}
 for(let it=0;it<2;it++){const w=q.map(p=>p.w);for(let i=1;i<q.length-1;i++)q[i].w=(w[i-1]+2*w[i]+w[i+1])/4}
 if(q.length==2)return q.map(p=>vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y));
+/* a fast stroke has points far apart, where a curve through them could swing away from what was drawn: add points along the straight path between them so the fit has to follow it */
+{const gap=Math.max(1,tol*2),r=[q[0]];for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/gap);for(let j=1;j<=n;j++){const u=j/n;r.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,w:a.w+(b.w-a.w)*u})}}q.length=0;for(const p of r)q.push(p)}
 const d=q.map(p=>[p.x,p.y]),H=Math.hypot,nz=v=>{const l=H(v[0],v[1])||1;return[v[0]/l,v[1]/l]},sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const bz=(c,t)=>{const u=1-t;return[u*u*u*c[0][0]+3*u*u*t*c[1][0]+3*u*t*t*c[2][0]+t*t*t*c[3][0],u*u*u*c[0][1]+3*u*u*t*c[1][1]+3*u*t*t*c[2][1]+t*t*t*c[3][1]]},
 b1=(c,t)=>{const u=1-t;return[3*u*u*(c[1][0]-c[0][0])+6*u*t*(c[2][0]-c[1][0])+3*t*t*(c[3][0]-c[2][0]),3*u*u*(c[1][1]-c[0][1])+6*u*t*(c[2][1]-c[1][1])+3*t*t*(c[3][1]-c[2][1])]},
