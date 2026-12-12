@@ -1,7 +1,5 @@
 # Takure — project handoff (shared notes)
 
-Takure is the new name of the former Nunu apps (Nunu Animate → Takure Animate, Nunu Movie Maker → Takure Movie Maker). File extensions: project `.takure`, shortcuts `.takureks`, brush `.tkbrush`, brush bundle `.tkbundle`; storage keys `takure.*`, IndexedDB `takure-fs`. Files from the Nunu era (`.nunu`, `nunu.*` keys) are not read.
-
 Notes are split so a chat loads only what it needs. **Always import this file**, plus the files of the app being worked on:
 
 | Working on | Import |
@@ -143,4 +141,25 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 - **Image cache** (`IC`, `img`): LRU, drops the 100 oldest entries over 400 instead of clearing all.
 - **Benchmark baseline** (`tools/bench.py`, 4 layers x 60 full-HD frames, 282 MB scene): snapshot 842 ms -> 2 ms, undo 1129 ms -> 64 ms, memory 2.3 GB -> 0.57 GB. Still slow: `docJSON` ~900 ms per save, render ~16 ms per frame.
 - **Dev tools** (`tools/`, not part of the app, need Python + Playwright): `bench.py` timings, `func.py` draw / undo / redo test. Run after any core change.
-- **Plan, in order**: per-frame storage (frames as Blob / ImageBitmap by id, PNG encoded only when saved and only if changed, format version + keep reading v1) -> render coalescing and layer cache -> timeline DOM diffing -> Prettier reformat and ES module split -> unit tests for clip / cycle math.
+
+## Status and next steps (handoff)
+
+**State**: Takure is a static web app (no build, no dependencies): `index.html` launcher, Takure Animate (scene app), Takure Movie Maker (movie app), shared `takure-core.js` / `takure-core.css`. Both apps are tested to load without console errors and to draw / undo / redo correctly (`tools/func.py`).
+
+**Done in the performance pass**: structural history snapshots, adaptive autosave, LRU image cache (see above).
+
+**Known slow spots** (measure with `tools/bench.py` before and after any change):
+1. Saving: `docJSON` re-serializes every frame (base64 PNG in one JSON) on each autosave, about 0.8 s on a 282 MB scene.
+2. Frames live as data-URL strings; the image cache is keyed by the full string and decodes asynchronously, so playback can stall when the cache is cold.
+3. Render repaints every layer each call (about 16 ms per frame on 4 HD layers); `render()` is not coalesced to one per animation frame.
+4. The timeline is rebuilt with `innerHTML` on every change (`tl()`).
+5. Architecture: core is 740 dense lines with global mutable state (`S`, `MV`); no modules, no unit tests.
+
+**Next steps, in order**
+1. Per-frame storage: frames as `Blob` / `ImageBitmap` keyed by frame id, PNG encoded only when saving and only when changed; file format version field; keep reading the current format. Touches `Store.put`, `open`, `docJSON`, `img`, `xPreload`, export and the movie's scene loading (`MVS`).
+2. Render coalescing (one `requestAnimationFrame`), cache of non-active layers while drawing, pre-decode frames before playback.
+3. Timeline DOM diffing instead of `innerHTML`.
+4. Prettier reformat, then split the core into ES modules (state, model, history, renderer, storage, shortcuts, export, UI), loadable without a bundler.
+5. Unit tests for the pure logic (clip and cycle math, timing, history) and a browser smoke test for open / draw / save / export.
+
+**Working rules for a new chat**: import `Takure.md`, the notes file of the app being changed and its HTML file (plus the core files for shared changes). Run `tools/func.py` and `tools/bench.py` after any core change. Update the matching notes file in the same turn.

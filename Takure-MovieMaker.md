@@ -7,7 +7,7 @@ The movie editor script (`MV` state, `mv*` functions: model, save, scene loading
 
 ## Movies
 
-Two project types share the `.takure` extension; the `kind` field tells them apart (`kind:'movie'`, absent = scene). What used to be called a "project" is now a **scene**; the new type is a **movie**.
+Two project types share the `.takure` extension; the `kind` field tells them apart (`kind:'movie'`, absent = scene). A drawing project is a **scene**; a timeline of scenes, audio and video is a **movie**.
 
 - Home: `+` creates the app's own type (Animate: scene, Movie Maker: movie; see Apps and files). Every card has a type icon badge (`scn` picture frame = scene, `mov` film strip = movie). Cards are draggable to reorder (order saved in `takure.order`, new items first) and the header button `#hv` switches grid / list view (`takure.hview`). `list()`, `ordSort`, `hvUpd`.
 - Movie data: `{kind:'movie',layers:[],tracks:[{id,name,type:'scene'|'audio'|'video',vis,op,vol,mute,locked,clips:[]}],aud:{}}`. Scene clip `{id,sid,t,o,d}` (sid = library scene id), audio and video clip `{id,src,t,o,d}` (src = key in `aud`); all in seconds (t = start on the movie, o = offset into the source, d = length). Top track is drawn on top. `layers:[]` is kept so the file passes the normal open checks.
