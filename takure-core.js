@@ -29,6 +29,10 @@ Object.assign(I,{aud:'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',vid:'<rect x="3" y
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${I[n][0]=='<'?I[n]:`<path d="${I[n]}"/>`}</svg>`;
 const lkBtn=l=>btn(l.locked?'llock':'lunlock',l.locked?'Unlock layer':'Lock layer',l.locked?'on':'').replace(/data-a="l(un)?lock"/,'data-a="llock"');
 const btn=(a,t,c='')=>`<button data-a="${a}" title="${t}" class="${c}">${ic(a=='fadd'||a=='fdel'?a:a)}</button>`;
+/* project files are untrusted: every string read from one is made safe to put into the page. Use as the JSON.parse reviver */
+const okData=v=>/^data:[\w\/.+;=, -]{0,120};base64,/.test(v)&&!/["'<>()\\]/.test(v),noTag=v=>v.replace(/[<>"]/g,c=>c=='<'?'‹':c=='>'?'›':'”');
+function safeJSON(k,v){if(typeof v=='string'){if(k=='thumb'||k=='th'||k=='img'||k=='url')return okData(v)?v:'';if(v.startsWith('data:')&&okData(v))return v;if(k=='color')return /^#[0-9a-f]{3,8}$/i.test(v)?v:'';return noTag(v)}
+if(v&&typeof v=='object'&&!Array.isArray(v))for(const n of Object.keys(v))if(/[<>"]/.test(n)){v[noTag(n)]=v[n];delete v[n]}return v}
 /* ---------- Storage Manager (IndexedDB) ---------- */
 const Old={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('callipeg',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
 async tx(m,f){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('p',m),q=f(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})},
@@ -54,8 +58,8 @@ const Store={mem:new Map(),reg:new Map(),q:Promise.resolve(),fs:!!window.showSav
 async init(){if(!this.fs)return;try{const d=await hdb();await new Promise(ok=>{const c=d.transaction('h').objectStore('h').openCursor();c.onsuccess=()=>{const x=c.result;if(!x)return ok();if(String(x.key).startsWith('p:')&&x.value&&x.value.fh)this.reg.set(x.key.slice(2),x.value);x.continue()};c.onerror=()=>ok()})}catch(e){}},
 meta(d,sz){const mv=d.kind=='movie';return{id:d.id,name:d.name,thumb:d.thumb,mod:d.mod,w:d.w,h:d.h,fps:d.fps,kind:d.kind,sz,n:mv?0:Math.max(d.n||1,...d.layers.map(l=>l.clips?l.clips.reduce((a,c)=>a+c.d,0):0)),len:mv?Math.max(0,...(d.tracks||[]).flatMap(t=>t.clips.map(c=>c.t+c.d))):0}},
 async perm(r,ask){try{const o={mode:'readwrite'};if(await r.fh.queryPermission(o)=='granted')return true;return !!ask&&await r.fh.requestPermission(o)=='granted'}catch(e){return false}},
-async read(r){const f=await r.fh.getFile();r.sz=f.size;return JSON.parse(await f.text())},
-async all(){if(!this.fs)return[...this.mem.values()];const o=[];for(const[id,r]of this.reg){let d=null;if(await this.perm(r,false))try{d=await this.read(r);if(d&&d.id==id&&d.layers){r.m=this.meta(d,r.sz);hput('p:'+id,r)}else d=null}catch(e){}o.push(d?{...d,...r.m,fn:r.fh.name}:{...r.m,fn:r.fh.name,locked:1})}return o},
+async read(r){const f=await r.fh.getFile();r.sz=f.size;return JSON.parse(await f.text(),safeJSON)},
+async all(){if(!this.fs)return[...this.mem.values()];const o=[];for(const[id,r]of this.reg){let d=null;if(await this.perm(r,false))try{d=await this.read(r);if(d&&d.id==id&&d.layers){r.m=this.meta(d,r.sz);hput('p:'+id,r)}else d=null}catch(e){}const m=JSON.parse(JSON.stringify(r.m),safeJSON);o.push(d?{...d,...m,fn:r.fh.name}:{...m,fn:r.fh.name,locked:1})}return o},
 async get(id){if(!this.fs)return this.mem.get(id);const r=this.reg.get(id);if(!r)return;if(!await this.perm(r,true)){toast('Allow access to open this project');return}try{return await this.read(r)}catch(e){toast("Couldn't read the file (moved or deleted?)")}},
 put(d){if(!this.fs){this.mem.set(d.id,d);return Promise.resolve()}const r=this.reg.get(d.id);if(!r)return Promise.resolve();return this.q=this.q.then(async()=>{try{const w=await r.fh.createWritable();const j=docBlob(d);await w.write(j);await w.close();r.sz=j.size;await this.sync(r,d);r.m=this.meta(d,r.sz);await hput('p:'+d.id,r)}catch(e){toast("Couldn't save to "+r.fh.name)}})},
 /* keep the file name equal to the project name */
@@ -65,7 +69,7 @@ async attach(d,fh){const r={fh,m:this.meta(d)};this.reg.set(d.id,r);await hput('
 async create(d,sug){if(!this.fs){this.mem.set(d.id,d);return true}let fh;try{fh=await showSaveFilePicker({id:'takure-new',suggestedName:safe(sug||d.name)+'.takure',types:NTYPES})}catch(e){return false}d.name=fh.name.replace(/\.takure$/i,'')||d.name;await this.attach(d,fh);return true},
 /* open an existing .takure file; it keeps that file's path */
 async openFile(){let fh;try{[fh]=await showOpenFilePicker({id:'takure-open',types:NTYPES})}catch(e){return null}return this.link(fh)},
-async link(fh,dir){let d;try{d=JSON.parse(await(await fh.getFile()).text());if(!d||!d.layers||!d.w||!d.h||!d.id)throw 0}catch(e){return null}
+async link(fh,dir){let d;try{d=JSON.parse(await(await fh.getFile()).text(),safeJSON);if(!d||!d.layers||!d.w||!d.h||!d.id)throw 0}catch(e){return null}
 for(const[id,r]of this.reg)if(await r.fh.isSameEntry(fh).catch(()=>false)){await hput('p:'+id,r);return id}
 if(this.reg.has(d.id)){d.id=uid()}this.reg.set(d.id,{fh,dir,m:this.meta(d)});await hput('p:'+d.id,this.reg.get(d.id));await this.put(d);return d.id},
 /* add every .takure file of a folder (e.g. an old library folder) as separate projects */
@@ -213,9 +217,9 @@ const vr=v=>Math.round(v*100)/100,vnode=(x,y,w,ix,iy,ox,oy)=>[vr(x),vr(y),vr(w),
 const vcub=(A,B,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return[a*A[0]+b*A[5]+c*B[3]+d*B[0],a*A[1]+b*A[6]+c*B[4]+d*B[1]]};
 const vder=(A,B,t)=>{const u=1-t;return[3*u*u*(A[5]-A[0])+6*u*t*(B[3]-A[5])+3*t*t*(B[0]-B[3]),3*u*u*(A[6]-A[1])+6*u*t*(B[4]-A[6])+3*t*t*(B[1]-B[4])]};
 /* samples along a stroke every ~step px: {x,y,r (half width),i (segment),t,tx,ty (unit tangent)} */
-function vFlat(st,step){const k=st.k,n=k.length,o=[],s=st.s;if(n==1){o.push({x:k[0][0],y:k[0][1],r:s*vf(st,k[0][2])/2,i:0,t:0,tx:1,ty:0});return o}
+function vFlat(st,step){const k=st.k,n=k.length,o=[],s=st.s;if(n==1){o.push({x:k[0][0],y:k[0][1],p:k[0][2],r:s*vf(st,k[0][2])/2,i:0,t:0,tx:1,ty:0});return o}
 const ns=st.z?n:n-1;for(let i=0;i<ns;i++){const A=k[i],B=k[(i+1)%n],h=Math.hypot(A[5]-A[0],A[6]-A[1])+Math.hypot(B[3]-A[5],B[4]-A[6])+Math.hypot(B[0]-B[3],B[1]-B[4]),m=Math.min(128,Math.max(2,Math.ceil(h/step)));
-for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hypot(d[0],d[1]);if(l<1e-6){d=[B[0]-A[0],B[1]-A[1]];l=Math.hypot(d[0],d[1])||1}o.push({x:p[0],y:p[1],r:s*vf(st,A[2]+(B[2]-A[2])*t)/2,i,t,tx:d[0]/l,ty:d[1]/l})}}return o}
+for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hypot(d[0],d[1]);if(l<1e-6){d=[B[0]-A[0],B[1]-A[1]];l=Math.hypot(d[0],d[1])||1}o.push({x:p[0],y:p[1],p:A[2]+(B[2]-A[2])*t,r:s*vf(st,A[2]+(B[2]-A[2])*t)/2,i,t,tx:d[0]/l,ty:d[1]/l})}}return o}
 /* draw one stroke with the current fill / stroke style: a constant width is one stroked path, a pressure width is one filled outline with round ends */
 function vstroke(c,st){const k=st.k,n=k.length,s=st.s;if(!n)return;if(n==1){c.beginPath();c.arc(k[0][0],k[0][1],Math.max(.25,s*vf(st,k[0][2])/2),0,7);c.fill();return}
 let cw=1;for(let i=1;i<n;i++)if(Math.abs(vf(st,k[i][2])-vf(st,k[0][2]))>.02){cw=0;break}
@@ -225,7 +229,24 @@ const a=f[f.length-1],b=f[0],ta=Math.atan2(a.ty,a.tx),tb=Math.atan2(b.ty,b.tx),r
 for(let j=1;j<=10;j++){const g=ta+Math.PI/2-Math.PI*j/10;c.lineTo(a.x+Math.cos(g)*ra,a.y+Math.sin(g)*ra)}
 for(let i=R.length-1;i>=0;i--)c.lineTo(R[i][0],R[i][1]);
 for(let j=1;j<=10;j++){const g=tb-Math.PI/2-Math.PI*j/10;c.lineTo(b.x+Math.cos(g)*rb,b.y+Math.sin(g)*rb)}c.closePath();c.fill()}
-function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k)continue;c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
+/* aliased dab: fill only whole pixels whose centre is inside the circle (one pixel minimum) */
+function hardDab(c,x,y,r){c.beginPath();let hit=0;for(let j=Math.ceil(y-r-.5),e=Math.floor(y+r-.5);j<=e;j++){const h=Math.sqrt(Math.max(0,r*r-(j+.5-y)**2)),x0=Math.ceil(x-h-.5),x1=Math.floor(x+h-.5);if(x1>=x0){c.rect(x0,j,x1-x0+1,1);hit=1}}if(!hit)c.rect(Math.floor(x),Math.floor(y),1,1);c.fill()}
+/* brush textures are generated here (seeded, so they look the same on every computer). The tile's alpha is how much paint it removes at 100% depth; it is anchored to the canvas, like paper */
+const TEXS=['paper','grain','canvas'],TEXC={};
+function texTile(name){if(TEXC[name])return TEXC[name];const N=128,k=document.createElement('canvas');k.width=k.height=N;const x=k.getContext('2d'),im=x.createImageData(N,N);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,
+noise=g=>{const v=Array.from({length:g*g},rnd),sm=t=>t*t*(3-2*t);return(px,py)=>{const gx=px*g/N,gy=py*g/N,i=gx|0,j=gy|0,u=sm(gx-i),w=sm(gy-j),q=(a,b)=>v[(b%g)*g+a%g];return(q(i,j)*(1-u)+q(i+1,j)*u)*(1-w)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*w}},n1=noise(32),n2=noise(64);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a;if(name=='grain')a=rnd();else if(name=='canvas')a=1-(Math.abs(Math.sin(i*Math.PI/8))+Math.abs(Math.sin(j*Math.PI/8)))/2+(rnd()-.5)*.3;else a=(n1(i,j)*.45+n2(i,j)*.35+rnd()*.2-.5)*2.4+.5;im.data[(j*N+i)*4+3]=Math.max(0,Math.min(1,a))*255}
+x.putImageData(im,0,0);return TEXC[name]=k}
+function texMask(t,br,x,y,w,h){if(!TEXS.includes(br.tex)||!br.txd)return;const s=(+br.txs||100)/100,p=t.createPattern(texTile(br.tex),'repeat');p.setTransform(new DOMMatrix([s,0,0,s,0,0]));t.save();t.globalCompositeOperation='destination-out';t.globalAlpha=br.txd/100;t.fillStyle=p;t.fillRect(x,y,w,h);t.restore()}
+/* a stroke with full brush settings is painted like the raster brush: round dabs along the path (spacing, size / opacity pressure, max opacity, antialiasing, texture) */
+const VT=document.createElement('canvas');
+function vStamp(c,st,g){const br=st.br,f=vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of f){x0=Math.min(x0,p.x-p.r);y0=Math.min(y0,p.y-p.r);x1=Math.max(x1,p.x+p.r);y1=Math.max(y1,p.y+p.r)}
+x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(CW(),Math.ceil(x1)+2)-x0,h=Math.min(CH(),Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
+if(VT.width<w)VT.width=w;if(VT.height<h)VT.height=h;const t=VT.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.clearRect(0,0,w,h);t.setTransform(1,0,0,1,-x0,-y0);t.fillStyle=st.c;
+const dab=(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;if(br.aa){t.beginPath();t.arc(x,y,d/2,0,7);t.fill()}else hardDab(t,x,y,d/2);return Math.max(.5,d*br.sp/100)};
+if(f.length==1)dab(f[0].x,f[0].y,f[0].p);else{let next=0;for(let i=1;i<f.length;i++){const a=f[i-1],b=f[i],len=Math.hypot(b.x-a.x,b.y-a.y);while(next<=len){const u=len?next/len:0;next+=dab(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.p+(b.p-a.p)*u)}next-=len}}
+t.globalAlpha=1;texMask(t,br,x0,y0,w,h);c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x0,y0,w,h)}
+function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k||!s.k.length)continue;if(s.br&&s.br.sp){vStamp(c,s,g);continue}c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
 /* fit smooth cubic Beziers to raw pen points [{x,y,w}] (Schneider's algorithm); tol = largest allowed gap in canvas px; returns nodes */
 function vFit(P,tol){const q=[];for(const p of P){const l=q[q.length-1];if(l&&Math.hypot(p.x-l.x,p.y-l.y)<.05)l.w=Math.max(l.w,p.w);else q.push({x:p.x,y:p.y,w:p.w})}
 if(q.length==1){const p=q[0];return[vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y)]}
@@ -264,7 +285,15 @@ const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.pu
 const src=st.z&&st.k.length>1?{...st,z:0,k:[...st.k,st.k[0]]}:st,fl=vFlat(src,1.5),er=fl.map(p=>vdist(p,path)<r+p.r);if(!er.some(Boolean)){res.push(st);continue}hit=1;
 for(let a=0;a<fl.length;){if(er[a]){a++;continue}let e=a;while(e+1<fl.length&&!er[e+1])e++;const ns=vSub(src,fl[a],fl[e]);if(ns)res.push(ns);a=e+1}}
 if(hit)f.strokes=res;return hit}
-function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vec(c,f.strokes)}
+function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vecFrame(c,f)}
+/* render cache: each vector drawing is painted once into its own canvas (cropped to the ink) and reused until a stroke changes. The stroke being drawn is painted live on top */
+const VFC=new Map(),VFMAX=48e6;
+function vecFrame(c,f){const live=S.drawing&&S.st&&f.strokes[f.strokes.length-1]===S.st?S.st:null,list=live?f.strokes.slice(0,-1):f.strokes;
+if(list.length){const W=CW(),H=CH(),key=[W,H];for(const s of list)key.push(s.k,s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br);let e=VFC.get(f);VFC.delete(f);
+if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of list)if(s.k&&s.k.length){const b=vBox(s);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
+x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;e={key,x:x0,y:y0,c:null};if(w>0&&h>0){e.c=document.createElement('canvas');e.c.width=w;e.c.height=h;const q=e.c.getContext('2d');q.translate(-x0,-y0);vec(q,list)}}
+VFC.set(f,e);if(e.c)c.drawImage(e.c,e.x,e.y);let n=0;for(const v of VFC.values())n+=v.c?v.c.width*v.c.height:0;for(const[k,v]of VFC){if(n<=VFMAX||k===f)break;n-=v.c?v.c.width*v.c.height:0;VFC.delete(k)}}
+if(live){const g=c.globalAlpha;vec(c,[live]);c.globalAlpha=g}}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
 const OEC=new WeakMap();
 function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
@@ -296,7 +325,8 @@ function resetRot(){const a=-(S.rot||0)*Math.PI/180,x=S.px,y=S.py;S.px=x*Math.co
 function fit(){const r=stage.getBoundingClientRect();S.z=Math.min((r.width-40)/S.doc.w,(r.height-40)/S.doc.h);S.px=S.py=0;view()}
 /* ---------- History (snapshot) + autosave ---------- */
 /* history keeps a structural copy of the scene: arrays / objects are copied, strings (the frame images) are shared by reference, so a snapshot costs the size of the structure, not of the pixels */
-const cl=v=>{if(v===null||typeof v!='object')return v;if(Array.isArray(v)){const n=new Array(v.length);for(let i=0;i<v.length;i++)n[i]=cl(v[i]);return n}const n={};for(const k in v)if(v[k]!==undefined)n[k]=cl(v[k]);return n};
+const cl=v=>{if(v===null||typeof v!='object')return v;if(Array.isArray(v)){const n=new Array(v.length);for(let i=0;i<v.length;i++)n[i]=cl(v[i]);return n}const n={};for(const k in v)if(v[k]!==undefined)n[k]=k=='k'&&Array.isArray(v[k])?v[k]:cl(v[k]);return n};
+/* a stroke's node list (k) is shared between history entries: never change a node or a finished list in place, assign a new list */
 const sj=()=>{const d=S.doc,n={};for(const k in d)if(k!='aud')n[k]=cl(d[k]);return n};
 const selCopy=s=>{if(!s)return null;const n={...s};if(s.pts)n.pts=s.pts.map(q=>[...q]);return n},hent=()=>({j:sj(),sel:selCopy(S.sel)});
 function snap(){S.hist.push(hent());if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}
@@ -726,7 +756,7 @@ $$('dialog').forEach(d=>{d.addEventListener('click',e=>{const b=e.target.closest
 $('#nw').innerHTML=ic('plus');function homeBar(){const b=$('#hdir');b.hidden=!Store.fs;b.textContent='Add folder'; b.title='Add folder'}
 $('#hdir').onclick=async()=>{const n=await Store.importDir();if(n<0)return;await list();toast(n?`Added ${n} project${n>1?'s':''}`:'No .takure files found')};
 $('#hopen').onclick=async()=>{if(!Store.fs)return $('#hfile').click();const id=await Store.openFile();if(id===null)return;await list();open(id)};
-$('#hfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.layers||!d.w||!d.h)throw 0;if((await Store.all()).some(x=>x.id==d.id))d.id=uid();d.mod=Date.now();await Store.put(d);await list();open(d.id)}catch(x){toast("Couldn't open that file")}};
+$('#hfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text(),safeJSON);if(!d||!d.layers||!d.w||!d.h)throw 0;if((await Store.all()).some(x=>x.id==d.id))d.id=uid();d.mod=Date.now();await Store.put(d);await list();open(d.id)}catch(x){toast("Couldn't open that file")}};
 addEventListener('beforeunload',e=>{if(S.doc&&S.dirty){e.preventDefault();e.returnValue=''}});
 $('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(e.target.closest('[data-a=more]')){openPM(c,e.target.closest('[data-a=more]'))}else if(!e.target.isContentEditable){clearTimeout(S.ct);if(e.target.closest('.nm'))S.ct=setTimeout(()=>open(c.dataset.id),260);else open(c.dataset.id)}});
 function startCardRename(n){n.contentEditable=true;n.closest('.card').draggable=false;n.focus();{const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r)}n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}};n.onblur=async()=>{n.contentEditable=false;const p=await Store.get(n.closest('.card').dataset.id);if(p&&n.textContent.trim()){p.name=n.textContent.trim();p.mod=Date.now();await Store.put(p)}list()}}
