@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="44" viewBox="0 0 156 44" role="img" aria-label="Open Takure">
+<rect x=".5" y=".5" width="155" height="43" rx="8" fill="#f1efe8" stroke="#d4d4d8"/>
+<g transform="translate(14 8) scale(.4375)" fill="#000">
+<path d="M20 27a12 6 0 0 1 24 0z"/><path d="M17 29h30l4.5 17a6 6 0 0 1-6 7.5h-27a6 6 0 0 1-6-7.5z"/><path d="M17.500 46L7 28.500a1.700 1.700 0 0 1 2.900-1.700L21 38z"/><circle cx="32" cy="19.500" r="2.400"/>
+<path d="M21 28C19 10 45 10 43 28" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+</g>
+<text x="46" y="27" font-family="Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#16161a">Open Takure</text>
+</svg>
