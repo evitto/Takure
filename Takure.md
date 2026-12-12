@@ -132,14 +132,15 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 ## Recent changes
 
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
+- Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
 - Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
 
 ## Performance and architecture notes
 
 - **History** (`snap` / `restore`, `cl`, `sj`): a snapshot is a structural copy of the scene in which strings (frame images, `f.img`) are shared by reference, so it costs the size of the structure, not of the pixels. Never go back to `JSON.stringify` for history. Movie history (`mvJ`) is separate and small.
-- **Autosave** (`save`): waits 3x the last save time (600 ms to 8 s). `docJSON` still serializes every frame each time; the planned fix is a per-frame file format (see plan below).
+- **Autosave** (`save`): waits 3x the last save time (600 ms to 8 s). `Store.put` writes `docBlob(d)`: JSON text plus cached Blobs of the big strings (key = length + 32 chars from the middle, checked with `===`; unused entries are dropped after each build). File format unchanged. Still in memory: every drawing is a data-URL string in the heap (the Blobs add a copy the browser may keep off-heap); the per-frame format below removes that.
 - **Image cache** (`IC`, `img`): LRU, drops the 100 oldest entries over 400 instead of clearing all.
-- **Benchmark baseline** (`tools/bench.py`, 4 layers x 60 full-HD frames, 282 MB scene): snapshot 842 ms -> 2 ms, undo 1129 ms -> 64 ms, memory 2.3 GB -> 0.57 GB. Still slow: `docJSON` ~900 ms per save, render ~16 ms per frame.
+- **Benchmark baseline** (`tools/bench.py`, 4 layers x 60 full-HD frames, 282 MB scene): snapshot 842 ms -> 2 ms, undo 1129 ms -> 64 ms, memory 2.3 GB -> 0.57 GB. After `docBlob`: first save 900 ms (once, spread out by `blobWarm`), next saves ~15 ms, one changed frame ~17 ms; render ~8 ms per frame. `bench.py` also checks `docBlob` equals `docJSON` byte for byte.
 - **Dev tools** (`tools/`, not part of the app, need Python + Playwright): `bench.py` timings, `func.py` draw / undo / redo test. Run after any core change.
 
 ## Status and next steps (handoff)
@@ -149,15 +150,15 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 **Done in the performance pass**: structural history snapshots, adaptive autosave, LRU image cache (see above).
 
 **Known slow spots** (measure with `tools/bench.py` before and after any change):
-1. Saving: `docJSON` re-serializes every frame (base64 PNG in one JSON) on each autosave, about 0.8 s on a 282 MB scene.
+1. ~~Saving re-serialized every frame~~ done (`docBlob`). Left: the file is still rewritten whole on each save (disk write of the full size) and the first encode of a huge scene.
 2. Frames live as data-URL strings; the image cache is keyed by the full string and decodes asynchronously, so playback can stall when the cache is cold.
-3. Render repaints every layer each call (about 16 ms per frame on 4 HD layers); `render()` is not coalesced to one per animation frame.
+3. Render repaints every layer each call (about 8 ms per frame on 4 HD layers); calls are coalesced to one per animation frame, but non-active layers are not cached while drawing.
 4. The timeline is rebuilt with `innerHTML` on every change (`tl()`).
 5. Architecture: core is 740 dense lines with global mutable state (`S`, `MV`); no modules, no unit tests.
 
 **Next steps, in order**
 1. Per-frame storage: frames as `Blob` / `ImageBitmap` keyed by frame id, PNG encoded only when saving and only when changed; file format version field; keep reading the current format. Touches `Store.put`, `open`, `docJSON`, `img`, `xPreload`, export and the movie's scene loading (`MVS`).
-2. Render coalescing (one `requestAnimationFrame`), cache of non-active layers while drawing, pre-decode frames before playback.
+2. ~~Render coalescing~~ done. Left: cache of non-active layers while drawing, pre-decode frames before playback.
 3. Timeline DOM diffing instead of `innerHTML`.
 4. Prettier reformat, then split the core into ES modules (state, model, history, renderer, storage, shortcuts, export, UI), loadable without a bundler.
 5. Unit tests for the pure logic (clip and cycle math, timing, history) and a browser smoke test for open / draw / save / export.
