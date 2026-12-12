@@ -207,18 +207,19 @@ function img(s){if(!s)return null;let i=IC.get(s);if(i){IC.delete(s);IC.set(s,i)
 /* drawings shown at time t (visible raster layers) that are still loading; a broken image counts as settled */
 function pending(t){const o=[];for(const l of S.doc.layers){if(!l.vis||l.type!='raster')continue;const f=fa(l,t);if(!f||!f.img)continue;const i=IC.get(f.img);if(!i||!i.complete)o.push(f.img)}return o}
 /* ---------- Vector strokes ----------
-stroke {c,o,s,z?,k:[node]}; node [x,y,w,ix,iy,ox,oy] = anchor, width factor (pen pressure), in-handle, out-handle (absolute points). Segment i to i+1 is the cubic (anchor i, out i, in i+1, anchor i+1); z=1 closes the path. Width at a point = s * w. A stroke with no k (older format) is skipped. */
+stroke {c,o,s,br?,z?,k:[node]}; node [x,y,p,ix,iy,ox,oy] = anchor, pen pressure 0..1, in-handle, out-handle (absolute points). Segment i to i+1 is the cubic (anchor i, out i, in i+1, anchor i+1); z=1 closes the path. br={id,name,ps,pmin,pmax} is the applied brush; width at a point = s * vf(stroke,p). A stroke without br uses p itself as the factor. A stroke with no k (older format) is skipped. */
+const vf=(st,p)=>{const b=st.br;return b?(b.ps?(+b.pmin+(b.pmax-b.pmin)*p)/100:1):p};
 const vr=v=>Math.round(v*100)/100,vnode=(x,y,w,ix,iy,ox,oy)=>[vr(x),vr(y),vr(w),vr(ix),vr(iy),vr(ox),vr(oy)];
 const vcub=(A,B,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return[a*A[0]+b*A[5]+c*B[3]+d*B[0],a*A[1]+b*A[6]+c*B[4]+d*B[1]]};
 const vder=(A,B,t)=>{const u=1-t;return[3*u*u*(A[5]-A[0])+6*u*t*(B[3]-A[5])+3*t*t*(B[0]-B[3]),3*u*u*(A[6]-A[1])+6*u*t*(B[4]-A[6])+3*t*t*(B[1]-B[4])]};
 /* samples along a stroke every ~step px: {x,y,r (half width),i (segment),t,tx,ty (unit tangent)} */
-function vFlat(st,step){const k=st.k,n=k.length,o=[],s=st.s;if(n==1){o.push({x:k[0][0],y:k[0][1],r:s*k[0][2]/2,i:0,t:0,tx:1,ty:0});return o}
+function vFlat(st,step){const k=st.k,n=k.length,o=[],s=st.s;if(n==1){o.push({x:k[0][0],y:k[0][1],r:s*vf(st,k[0][2])/2,i:0,t:0,tx:1,ty:0});return o}
 const ns=st.z?n:n-1;for(let i=0;i<ns;i++){const A=k[i],B=k[(i+1)%n],h=Math.hypot(A[5]-A[0],A[6]-A[1])+Math.hypot(B[3]-A[5],B[4]-A[6])+Math.hypot(B[0]-B[3],B[1]-B[4]),m=Math.min(128,Math.max(2,Math.ceil(h/step)));
-for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hypot(d[0],d[1]);if(l<1e-6){d=[B[0]-A[0],B[1]-A[1]];l=Math.hypot(d[0],d[1])||1}o.push({x:p[0],y:p[1],r:s*(A[2]+(B[2]-A[2])*t)/2,i,t,tx:d[0]/l,ty:d[1]/l})}}return o}
+for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hypot(d[0],d[1]);if(l<1e-6){d=[B[0]-A[0],B[1]-A[1]];l=Math.hypot(d[0],d[1])||1}o.push({x:p[0],y:p[1],r:s*vf(st,A[2]+(B[2]-A[2])*t)/2,i,t,tx:d[0]/l,ty:d[1]/l})}}return o}
 /* draw one stroke with the current fill / stroke style: a constant width is one stroked path, a pressure width is one filled outline with round ends */
-function vstroke(c,st){const k=st.k,n=k.length,s=st.s;if(!n)return;if(n==1){c.beginPath();c.arc(k[0][0],k[0][1],Math.max(.25,s*k[0][2]/2),0,7);c.fill();return}
-let cw=1;for(let i=1;i<n;i++)if(Math.abs(k[i][2]-k[0][2])>.02){cw=0;break}
-if(cw){c.beginPath();c.moveTo(k[0][0],k[0][1]);for(let i=1;i<n;i++)c.bezierCurveTo(k[i-1][5],k[i-1][6],k[i][3],k[i][4],k[i][0],k[i][1]);if(st.z){c.bezierCurveTo(k[n-1][5],k[n-1][6],k[0][3],k[0][4],k[0][0],k[0][1]);c.closePath()}c.lineWidth=Math.max(.5,s*k[0][2]);c.stroke();return}
+function vstroke(c,st){const k=st.k,n=k.length,s=st.s;if(!n)return;if(n==1){c.beginPath();c.arc(k[0][0],k[0][1],Math.max(.25,s*vf(st,k[0][2])/2),0,7);c.fill();return}
+let cw=1;for(let i=1;i<n;i++)if(Math.abs(vf(st,k[i][2])-vf(st,k[0][2]))>.02){cw=0;break}
+if(cw){c.beginPath();c.moveTo(k[0][0],k[0][1]);for(let i=1;i<n;i++)c.bezierCurveTo(k[i-1][5],k[i-1][6],k[i][3],k[i][4],k[i][0],k[i][1]);if(st.z){c.bezierCurveTo(k[n-1][5],k[n-1][6],k[0][3],k[0][4],k[0][0],k[0][1]);c.closePath()}c.lineWidth=Math.max(.5,s*vf(st,k[0][2]));c.stroke();return}
 const f=vFlat(st,2),L=[],R=[];for(const p of f){const r=Math.max(.25,p.r);L.push([p.x-p.ty*r,p.y+p.tx*r]);R.push([p.x+p.ty*r,p.y-p.tx*r])}
 const a=f[f.length-1],b=f[0],ta=Math.atan2(a.ty,a.tx),tb=Math.atan2(b.ty,b.tx),ra=Math.max(.25,a.r),rb=Math.max(.25,b.r);c.beginPath();L.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
 for(let j=1;j<=10;j++){const g=ta+Math.PI/2-Math.PI*j/10;c.lineTo(a.x+Math.cos(g)*ra,a.y+Math.sin(g)*ra)}
@@ -252,11 +253,11 @@ function bezSplit(c,t){const[a,b,d,e]=c,L=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-
 function bezSub(c,t0,t1){let r=c;if(t0>0)r=bezSplit(r,t0)[1];if(t1<1){const u=t0<1?(t1-t0)/(1-t0):1;r=bezSplit(r,u)[0]}return r}
 const vdist=(p,path)=>{let m=1e9;if(path.length==1)return Math.hypot(p.x-path[0][0],p.y-path[0][1]);for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p.x-a[0])*dx+(p.y-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const e=Math.hypot(p.x-a[0]-dx*t,p.y-a[1]-dy*t);if(e<m)m=e}return m};
 /* the part of an (open) stroke between samples p0 and p1, or null when it is only a sliver */
-function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,s:st.s,k:[k[0]]};
+function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,s:st.s,br:st.br,k:[k[0]]};
 for(let i=p0.i;i<=p1.i&&i<k.length-1;i++){const A=k[i],B=k[i+1],t0=i==p0.i?p0.t:0,t1=i==p1.i?p1.t:1;if(t1-t0<1e-6)continue;pcs.push({c:bezSub([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t0,t1),w0:A[2]+(B[2]-A[2])*t0,w1:A[2]+(B[2]-A[2])*t1})}
 if(!pcs.length)return null;const nd=[],f=pcs[0].c;nd.push(vnode(f[0][0],f[0][1],pcs[0].w0,f[0][0],f[0][1],f[1][0],f[1][1]));
-pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,k:nd}}
-function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){if(n[2]>w)w=n[2];continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const p=st.s*w/2;return[x0-p,y0-p,x1+p,y1+p]}
+pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,br:st.br,k:nd}}
+function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const p=st.s*w/2;return[x0-p,y0-p,x1+p,y1+p]}
 /* erase along a path (polyline, radius r): strokes it crosses are cut where it passes; returns true when anything changed */
 function vecErase(f,path,r){let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;for(const p of path){X0=Math.min(X0,p[0]);X1=Math.max(X1,p[0]);Y0=Math.min(Y0,p[1]);Y1=Math.max(Y1,p[1])}
 const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.push(st);continue}const b=vBox(st);if(b[2]<X0-r||b[0]>X1+r||b[3]<Y0-r||b[1]>Y1+r){res.push(st);continue}
@@ -266,7 +267,7 @@ if(hit)f.strokes=res;return hit}
 function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vec(c,f.strokes)}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
 const OEC=new WeakMap();
-function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes).length:0)+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
+function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
 function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||oeSrc(l,f,e.b),e.q)}finally{S.saa=a}}else body(t,l,f,0);t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
 function paint(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
 for(const l of d.layers){if(!l.vis)continue;if(l.type=='video'){vdraw(c,l,t/d.fps,d,b);continue}if(ed&&l.onion){const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}

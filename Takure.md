@@ -133,6 +133,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
+- Vector strokes: apply a brush and set thickness on picked strokes; scaling no longer changes thickness; strokes store raw pen pressure plus their brush (`br`).
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
 - Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
 - Vector layers: select tool picks / moves / scales / rotates / deletes / copies / recolors strokes, new Node tool (N) edits Bezier anchors and handles; see Takure-Animate.md.
