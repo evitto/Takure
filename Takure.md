@@ -135,6 +135,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 - Split into a launcher + two apps + shared core (`takure-core.js`, `takure-core.css`); notes split per app.
 - Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
+- Vector layers: new Bezier stroke format (breaking, old strokes are skipped), smoothing on pen-up, pen pressure width, cutting eraser; see Takure-Animate.md.
 - Playback buffering: `play()` decodes about half a second of frames ahead of the playhead (`pending(t)`, `ahead`, wraps when looping) and starts frames + sound once the first 3 frames are loaded (1.5 s at most); `img()` calls `decode()` when it creates an image. Headless tests showed 0-1 blank frames either way, so the gain on real hardware is unmeasured.
 - Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
 

@@ -114,7 +114,7 @@ let CEN=false;try{CEN=localStorage.getItem('takure.center')=='1'}catch(e){}
 let TH='dark',OUTSET='';try{TH=localStorage.getItem('takure.theme')=='light'?'light':'dark';OUTSET=localStorage.getItem('takure.outside')||''}catch(e){}
 const outBg=()=>{stage.style.background=OUT;const m=$('#mvs');if(m)m.style.background=OUT};const outDef=()=>TH=='light'?'#d4d4d8':'#2d2d2d';let OUT=OUTSET||outDef();
 function applyTheme(){document.documentElement.dataset.theme=TH;if(!OUTSET)OUT=outDef();outBg()}applyTheme();
-const shiftVec=(d,k)=>{for(const l of d.layers)if(l.type!='raster')for(const f of framesOf(l))if(f.strokes)f.strokes.forEach(t=>t.pts=t.pts.map(q=>[q[0]+k,q[1]+k]))};
+const shiftVec=(d,k)=>{for(const l of d.layers)if(l.type!='raster')for(const f of framesOf(l))if(f.strokes)f.strokes.forEach(t=>{if(t.k)t.k=t.k.map(n=>[n[0]+k,n[1]+k,n[2],n[3]+k,n[4]+k,n[5]+k,n[6]+k])})};
 function mig2(d){if(d.bl==null){d.bl=BLD;shiftVec(d,BLD)}if(!Array.isArray(d.pal))d.pal=legacyPal();return d}
 function sizeCv(){const d=S.doc;if(!d)return;const W=CW(),H=CH();if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}cv.style.margin=`${-H/2}px 0 0 ${-W/2}px`;ovl();bgb.style.width=d.w+'px';bgb.style.height=d.h+'px';bgb.style.margin=`${-d.h/2}px 0 0 ${-d.w/2}px`;bgb.className=d.bg?'':'ck';bgb.style.background=d.bg||''}
 let BGL='#ffffff';
@@ -206,7 +206,63 @@ return `<div class="clip cyc${c.cy.some(x=>has(x.f))?' h':''}${S.csel.has(c.id)?
 function img(s){if(!s)return null;let i=IC.get(s);if(i){IC.delete(s);IC.set(s,i)}if(!i){if(IC.size>400){let n=0;for(const k of IC.keys()){IC.delete(k);if(++n>=100)break}}i=new Image();i.onload=()=>{syncWork();render()};i.src=s;i.decode().catch(()=>{});IC.set(s,i)}return i.complete&&i.naturalWidth?i:null}
 /* drawings shown at time t (visible raster layers) that are still loading; a broken image counts as settled */
 function pending(t){const o=[];for(const l of S.doc.layers){if(!l.vis||l.type!='raster')continue;const f=fa(l,t);if(!f||!f.img)continue;const i=IC.get(f.img);if(!i||!i.complete)o.push(f.img)}return o}
-function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){c.globalAlpha=g*s.o;c.strokeStyle=s.c;c.lineWidth=s.s;c.beginPath();c.moveTo(s.pts[0][0],s.pts[0][1]);for(const q of s.pts)c.lineTo(q[0],q[1]);c.stroke()}c.globalAlpha=g}
+/* ---------- Vector strokes ----------
+stroke {c,o,s,z?,k:[node]}; node [x,y,w,ix,iy,ox,oy] = anchor, width factor (pen pressure), in-handle, out-handle (absolute points). Segment i to i+1 is the cubic (anchor i, out i, in i+1, anchor i+1); z=1 closes the path. Width at a point = s * w. A stroke with no k (older format) is skipped. */
+const vr=v=>Math.round(v*100)/100,vnode=(x,y,w,ix,iy,ox,oy)=>[vr(x),vr(y),vr(w),vr(ix),vr(iy),vr(ox),vr(oy)];
+const vcub=(A,B,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return[a*A[0]+b*A[5]+c*B[3]+d*B[0],a*A[1]+b*A[6]+c*B[4]+d*B[1]]};
+const vder=(A,B,t)=>{const u=1-t;return[3*u*u*(A[5]-A[0])+6*u*t*(B[3]-A[5])+3*t*t*(B[0]-B[3]),3*u*u*(A[6]-A[1])+6*u*t*(B[4]-A[6])+3*t*t*(B[1]-B[4])]};
+/* samples along a stroke every ~step px: {x,y,r (half width),i (segment),t,tx,ty (unit tangent)} */
+function vFlat(st,step){const k=st.k,n=k.length,o=[],s=st.s;if(n==1){o.push({x:k[0][0],y:k[0][1],r:s*k[0][2]/2,i:0,t:0,tx:1,ty:0});return o}
+const ns=st.z?n:n-1;for(let i=0;i<ns;i++){const A=k[i],B=k[(i+1)%n],h=Math.hypot(A[5]-A[0],A[6]-A[1])+Math.hypot(B[3]-A[5],B[4]-A[6])+Math.hypot(B[0]-B[3],B[1]-B[4]),m=Math.min(128,Math.max(2,Math.ceil(h/step)));
+for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hypot(d[0],d[1]);if(l<1e-6){d=[B[0]-A[0],B[1]-A[1]];l=Math.hypot(d[0],d[1])||1}o.push({x:p[0],y:p[1],r:s*(A[2]+(B[2]-A[2])*t)/2,i,t,tx:d[0]/l,ty:d[1]/l})}}return o}
+/* draw one stroke with the current fill / stroke style: a constant width is one stroked path, a pressure width is one filled outline with round ends */
+function vstroke(c,st){const k=st.k,n=k.length,s=st.s;if(!n)return;if(n==1){c.beginPath();c.arc(k[0][0],k[0][1],Math.max(.25,s*k[0][2]/2),0,7);c.fill();return}
+let cw=1;for(let i=1;i<n;i++)if(Math.abs(k[i][2]-k[0][2])>.02){cw=0;break}
+if(cw){c.beginPath();c.moveTo(k[0][0],k[0][1]);for(let i=1;i<n;i++)c.bezierCurveTo(k[i-1][5],k[i-1][6],k[i][3],k[i][4],k[i][0],k[i][1]);if(st.z){c.bezierCurveTo(k[n-1][5],k[n-1][6],k[0][3],k[0][4],k[0][0],k[0][1]);c.closePath()}c.lineWidth=Math.max(.5,s*k[0][2]);c.stroke();return}
+const f=vFlat(st,2),L=[],R=[];for(const p of f){const r=Math.max(.25,p.r);L.push([p.x-p.ty*r,p.y+p.tx*r]);R.push([p.x+p.ty*r,p.y-p.tx*r])}
+const a=f[f.length-1],b=f[0],ta=Math.atan2(a.ty,a.tx),tb=Math.atan2(b.ty,b.tx),ra=Math.max(.25,a.r),rb=Math.max(.25,b.r);c.beginPath();L.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+for(let j=1;j<=10;j++){const g=ta+Math.PI/2-Math.PI*j/10;c.lineTo(a.x+Math.cos(g)*ra,a.y+Math.sin(g)*ra)}
+for(let i=R.length-1;i>=0;i--)c.lineTo(R[i][0],R[i][1]);
+for(let j=1;j<=10;j++){const g=tb-Math.PI/2-Math.PI*j/10;c.lineTo(b.x+Math.cos(g)*rb,b.y+Math.sin(g)*rb)}c.closePath();c.fill()}
+function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k)continue;c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
+/* fit smooth cubic Beziers to raw pen points [{x,y,w}] (Schneider's algorithm); tol = largest allowed gap in canvas px; returns nodes */
+function vFit(P,tol){const q=[];for(const p of P){const l=q[q.length-1];if(l&&Math.hypot(p.x-l.x,p.y-l.y)<.05)l.w=Math.max(l.w,p.w);else q.push({x:p.x,y:p.y,w:p.w})}
+if(q.length==1){const p=q[0];return[vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y)]}
+for(let it=0;it<2;it++){const w=q.map(p=>p.w);for(let i=1;i<q.length-1;i++)q[i].w=(w[i-1]+2*w[i]+w[i+1])/4}
+if(q.length==2)return q.map(p=>vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y));
+const d=q.map(p=>[p.x,p.y]),H=Math.hypot,nz=v=>{const l=H(v[0],v[1])||1;return[v[0]/l,v[1]/l]},sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const bz=(c,t)=>{const u=1-t;return[u*u*u*c[0][0]+3*u*u*t*c[1][0]+3*u*t*t*c[2][0]+t*t*t*c[3][0],u*u*u*c[0][1]+3*u*u*t*c[1][1]+3*u*t*t*c[2][1]+t*t*t*c[3][1]]},
+b1=(c,t)=>{const u=1-t;return[3*u*u*(c[1][0]-c[0][0])+6*u*t*(c[2][0]-c[1][0])+3*t*t*(c[3][0]-c[2][0]),3*u*u*(c[1][1]-c[0][1])+6*u*t*(c[2][1]-c[1][1])+3*t*t*(c[3][1]-c[2][1])]},
+b2=(c,t)=>{const u=1-t;return[6*u*(c[2][0]-2*c[1][0]+c[0][0])+6*t*(c[3][0]-2*c[2][0]+c[1][0]),6*u*(c[2][1]-2*c[1][1]+c[0][1])+6*t*(c[3][1]-2*c[2][1]+c[1][1])]};
+const chord=(a,b)=>{const u=[0];for(let i=a+1;i<=b;i++)u.push(u[u.length-1]+H(d[i][0]-d[i-1][0],d[i][1]-d[i-1][1]));const T=u[u.length-1]||1;return u.map(x=>x/T)};
+function gen(a,b,u,t1,t2){const P0=d[a],P3=d[b];let c00=0,c01=0,c11=0,x0=0,x1=0;for(let i=0;i<u.length;i++){const t=u[i],m=1-t,B0=m*m*m,B1=3*t*m*m,B2=3*t*t*m,B3=t*t*t,A1=mul(t1,B1),A2=mul(t2,B2),tmp=sub(d[a+i],add(mul(P0,B0+B1),mul(P3,B2+B3)));c00+=dot(A1,A1);c01+=dot(A1,A2);c11+=dot(A2,A2);x0+=dot(A1,tmp);x1+=dot(A2,tmp)}
+const det=c00*c11-c01*c01,len=H(P3[0]-P0[0],P3[1]-P0[1]);let al=det?(x0*c11-x1*c01)/det:0,ar=det?(c00*x1-c01*x0)/det:0;if(al<1e-6*len||ar<1e-6*len)al=ar=len/3;return[P0,add(P0,mul(t1,al)),add(P3,mul(t2,ar)),P3]}
+function err(a,b,c,u){let m=0,at=(a+b)>>1;for(let i=1;i<u.length-1;i++){const p=bz(c,u[i]),e=(p[0]-d[a+i][0])**2+(p[1]-d[a+i][1])**2;if(e>=m){m=e;at=a+i}}return[m,at]}
+function rep(a,b,c,u){return u.map((t,i)=>{const p=bz(c,t),f=b1(c,t),g=b2(c,t),e=sub(p,d[a+i]),n=dot(e,f),m=dot(f,f)+dot(e,g);return m?Math.min(1,Math.max(0,t-n/m)):t})}
+const out=[];function fit(a,b,t1,t2){if(b-a==1){const k=H(d[b][0]-d[a][0],d[b][1]-d[a][1])/3;out.push([d[a],add(d[a],mul(t1,k)),add(d[b],mul(t2,k)),d[b],a,b]);return}
+let u=chord(a,b),c=gen(a,b,u,t1,t2),[m,at]=err(a,b,c,u);if(m<tol*tol){out.push([...c,a,b]);return}
+if(m<tol*tol*16)for(let i=0;i<4;i++){u=rep(a,b,c,u);c=gen(a,b,u,t1,t2);[m,at]=err(a,b,c,u);if(m<tol*tol){out.push([...c,a,b]);return}}
+at=Math.min(b-1,Math.max(a+1,at));const tc=nz(sub(d[at-1],d[at+1]));fit(a,at,t1,tc);fit(at,b,mul(tc,-1),t2)}
+const end=(i,j)=>{let k=j;while(k!=i&&H(d[k][0]-d[i][0],d[k][1]-d[i][1])<2)k+=j>i?-1:1;return nz(sub(d[k==i?j:k],d[i]))};
+const last=d.length-1;fit(0,last,end(0,Math.min(last,Math.max(1,3))),end(last,Math.max(0,last-3)));
+const nd=[],o0=out[0];nd.push(vnode(o0[0][0],o0[0][1],q[o0[4]].w,o0[0][0],o0[0][1],o0[1][0],o0[1][1]));
+out.forEach((s,i)=>{const nx=out[i+1];nd.push(vnode(s[3][0],s[3][1],q[s[5]].w,s[2][0],s[2][1],nx?nx[1][0]:s[3][0],nx?nx[1][1]:s[3][1]))});return nd}
+/* cutting eraser: split a Bezier at t / take the part between t0 and t1 */
+function bezSplit(c,t){const[a,b,d,e]=c,L=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],ab=L(a,b),bc=L(b,d),cd=L(d,e),abc=L(ab,bc),bcd=L(bc,cd),m=L(abc,bcd);return[[a,ab,abc,m],[m,bcd,cd,e]]}
+function bezSub(c,t0,t1){let r=c;if(t0>0)r=bezSplit(r,t0)[1];if(t1<1){const u=t0<1?(t1-t0)/(1-t0):1;r=bezSplit(r,u)[0]}return r}
+const vdist=(p,path)=>{let m=1e9;if(path.length==1)return Math.hypot(p.x-path[0][0],p.y-path[0][1]);for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p.x-a[0])*dx+(p.y-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const e=Math.hypot(p.x-a[0]-dx*t,p.y-a[1]-dy*t);if(e<m)m=e}return m};
+/* the part of an (open) stroke between samples p0 and p1, or null when it is only a sliver */
+function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,s:st.s,k:[k[0]]};
+for(let i=p0.i;i<=p1.i&&i<k.length-1;i++){const A=k[i],B=k[i+1],t0=i==p0.i?p0.t:0,t1=i==p1.i?p1.t:1;if(t1-t0<1e-6)continue;pcs.push({c:bezSub([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t0,t1),w0:A[2]+(B[2]-A[2])*t0,w1:A[2]+(B[2]-A[2])*t1})}
+if(!pcs.length)return null;const nd=[],f=pcs[0].c;nd.push(vnode(f[0][0],f[0][1],pcs[0].w0,f[0][0],f[0][1],f[1][0],f[1][1]));
+pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,k:nd}}
+function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){if(n[2]>w)w=n[2];continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const p=st.s*w/2;return[x0-p,y0-p,x1+p,y1+p]}
+/* erase along a path (polyline, radius r): strokes it crosses are cut where it passes; returns true when anything changed */
+function vecErase(f,path,r){let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;for(const p of path){X0=Math.min(X0,p[0]);X1=Math.max(X1,p[0]);Y0=Math.min(Y0,p[1]);Y1=Math.max(Y1,p[1])}
+const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.push(st);continue}const b=vBox(st);if(b[2]<X0-r||b[0]>X1+r||b[3]<Y0-r||b[1]>Y1+r){res.push(st);continue}
+const src=st.z&&st.k.length>1?{...st,z:0,k:[...st.k,st.k[0]]}:st,fl=vFlat(src,1.5),er=fl.map(p=>vdist(p,path)<r+p.r);if(!er.some(Boolean)){res.push(st);continue}hit=1;
+for(let a=0;a<fl.length;){if(er[a]){a++;continue}let e=a;while(e+1<fl.length&&!er[e+1])e++;const ns=vSub(src,fl[a],fl[e]);if(ns)res.push(ns);a=e+1}}
+if(hit)f.strokes=res;return hit}
 function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vec(c,f.strokes)}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
 const OEC=new WeakMap();

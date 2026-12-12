@@ -62,10 +62,11 @@ Treat this as the spec. When touching one of these areas, check the code still m
 **Playback**
 - Settings > Timeline > **Play selected frames only**, default **on** (`takure.loopsel`, `playRange()`): with 2+ frames, or a cycle, selected, play stays between the first and last selected frame. A single ordinary frame selected plays the normal start–end range. The Loop button decides whether it repeats.
 
-**Vector layers** (stroke `{c,o,s,pts}` today; planned, not built yet)
-- The vector **eraser cuts** a stroke where it passes (splits it), it does not delete the whole stroke.
-- **Bezier node editing** and **pen pressure width** are required, not optional.
-- Plan, in order: smoothing + simplifying on pen-up with a new stroke format (old strokes need not stay readable); immutable strokes (cheap undo) and a per-frame render cache; cutting eraser; stroke selection with move / transform / delete / recolor and copy / paste; Bezier node editing; pressure width; rasterize frame / layer; closed-shape fill last.
+**Vector layers**
+- Stroke format (breaking change, old `{pts}` strokes are skipped and no longer drawn): `{c,o,s,z?,k:[node]}`, node `[x,y,w,ix,iy,ox,oy]` = anchor, width factor `w` (pen pressure through the brush's Size pressure settings, `vW`), in-handle, out-handle (absolute). Segment i to i+1 is the cubic (anchor i, out i, in i+1, anchor i+1); `z=1` closes it. Width at a point = `s*w`. Code in `takure-core.js` (`vFlat`, `vstroke`, `vec`, `vFit`, `bezSplit`, `bezSub`, `vecErase`), tools in `takure-animate.html` (`vW`, `vTol`, `shpNodes`, `seg`).
+- Drawing: raw pen points go in `S.sraw` (not in the file) and are fitted to Bezier curves when the pen lifts (`vFit`, Schneider, tolerance `vTol()` in canvas px: about 1.2 screen px, larger with brush smoothing). Rectangle and circle shapes are exact nodes (circle = 4 nodes with handles). A constant width draws as one stroked path; a pressure width as one filled outline with round ends.
+- The vector **eraser cuts** a stroke where it passes (`vecErase`: samples every 1.5 px, cuts at the first / last kept sample, closed strokes become open); slivers under one sample are dropped.
+- Still to build, in order: immutable strokes (cheap undo) and a per-frame render cache; stroke selection with move / transform / delete / recolor and copy / paste; **Bezier node editing** (required); rasterize frame / layer; closed-shape fill. Pen pressure width is done.
 
 **Shortcuts**
 - Customizable in Settings > Shortcuts, with a notice when a new key overlaps an existing one: **Use it for X** / **Keep Y** / **Keep for both**. A shared key is shown in **red** on every action that has it, and pressing it runs all of them, in list order.
