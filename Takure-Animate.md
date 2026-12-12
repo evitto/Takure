@@ -23,7 +23,7 @@ Treat this as the spec. When touching one of these areas, check the code still m
 - Rotate canvas tool: shortcut `R`, `Esc` restores rotation; distinct from rotating the whole project. Shows a minimalist protractor at screen center (visible on white); holding Shift snaps to 15°.
 - Mirror view is a toggle (highlighted when on) so the original orientation is clear. F2 mirrors across the canvas's own axis (the toggle). **Shift+F2** (`flipv`) mirrors the whole view across the screen's vertical axis through the view center, whatever the rotation: it toggles `S.flip`, negates `S.rot` and `S.px` in one step (so it is the same mirror image the screen shows, and pressing it twice returns). In the movie editor both keys do the same (no rotation there).
 - Zoom: Ctrl+= / Ctrl+- . Canvas: keyboard zoom around view center, wheel around the mouse, middle-mouse pan. Timeline: keyboard zoom follows the "Zoom around" setting, wheel around the mouse, middle-mouse pan.
-- Brush / eraser size on cursor: toggle in Settings > Tools, shortcut Caps Lock (counts a press when the lock state changes, so it works on Windows and macOS).
+- Brush / eraser size on cursor: three modes, **Disabled**, **Hide cursor, show size**, **Keep cursor, show size** (`S.cs` 0 / 1 / 2, saved in `takure.cursize`, `curSet`, `curUpd`). Settings > Tools has a dropdown; the shortcut (Caps Lock, counts a press when the lock state changes, so it works on Windows and macOS) cycles the modes and shows a notification with the mode now active.
 - Right-click on the canvas shows a quick-tools menu.
 
 **Tools**

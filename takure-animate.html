@@ -385,10 +385,12 @@ if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,c=document.createElement('canvas')
 const mi=new ImageData(w,h),md=mi.data;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[((j+y0)*W+i+x0)*4+3])md[(j*w+i)*4+3]=255;m.getContext('2d').putImageData(mi,0,0);
 const x=r.x+x0,y=r.y+y0;return{fl:{c,x,y,w,h},sel:{m:'mask',c:m,x,y,w,h}}}
 /* brush / eraser size shown on the cursor (Settings > Tools) */
-function curUpd(){let c=$('#bcur');const l=S.doc&&L(),on=!!(l&&S.cs&&S.cp&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play);stage.classList.toggle('bc',on);
+function curUpd(){let c=$('#bcur');const l=S.doc&&L(),on=!!(l&&S.cs&&S.cp&&(S.tool=='brush'||S.tool=='eraser')&&!isAL(l)&&!S.pan&&!S.rg&&!S.space&&!S.play);stage.classList.toggle('bc',on&&S.cs==1);
 if(!on){if(c)c.hidden=true;return}if(!c){c=document.createElement('div');c.id='bcur';stage.appendChild(c)}const d=Math.max(5,S.size*S.z),r=stage.getBoundingClientRect();c.hidden=false;c.style.width=c.style.height=d+'px';c.style.left=(S.cp.x-r.left)+'px';c.style.top=(S.cp.y-r.top)+'px'}
-function curSet(v){S.cs=v?1:0;try{localStorage.setItem('takure.cursize',S.cs)}catch(e){}const k=$('#s_cs');if(k)k.checked=!!S.cs;curUpd()}
-try{S.cs=localStorage.getItem('takure.cursize')=='1'?1:0}catch(e){}
+/* size on cursor: 0 disabled, 1 hide the cursor and show the size, 2 keep the cursor and show the size */
+const CSN=['Size on cursor: disabled','Size on cursor: cursor hidden, size shown','Size on cursor: cursor kept, size shown'];
+function curSet(v,n){S.cs=v==1||v==2?+v:0;try{localStorage.setItem('takure.cursize',S.cs)}catch(e){}const k=$('#s_cs');if(k)k.value=S.cs;curUpd();if(n)note(CSN[S.cs])}
+try{S.cs=Math.min(2,Math.max(0,+localStorage.getItem('takure.cursize')||0))}catch(e){}
 stage.addEventListener('pointermove',e=>{S.cp={x:e.clientX,y:e.clientY};if(S.cs)curUpd()});stage.addEventListener('pointerleave',()=>{S.cp=null;curUpd()});
 /* the selection-mode button shows the mode in force: Shift adds and Alt subtracts while held, then it returns to the chosen mode */
 function selShow(){const b=$('[data-a=sm]');if(b)b.innerHTML=ic({new:'smn',add:'sma',sub:'sms'}[S.kA?'sub':S.kS?'add':S.sx])}
