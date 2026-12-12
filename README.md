@@ -2,6 +2,8 @@
 
 A free and open-source 2D animation software that runs in the browser.
 
+<a href="https://evitto.github.io/Takure/"><img src="takure-button.svg" alt="Open Takure" width="156" height="44"></a>
+
 Takure is two apps that share one core:
 
 - **Takure Animate** draws scenes frame by frame.
