@@ -73,8 +73,8 @@ $('#tl').addEventListener('scroll',grow);
 S.lsel=new Set();
 const lyGroup=l=>layerGroup(S.lsel,S.lid,S.doc.layers,l);
 function lyMark(){if(!S.lsel.has(S.lid))S.lsel.clear();const on=S.lsel.size>1;$$('#tl .ctl[data-l]').forEach(c=>c.classList.toggle('ms',on&&S.lsel.has(c.dataset.l)))}
-/* the boiling preview button shows what the next click does, for each l.boilStop */
-const BOIL_BTN=[['pause','Boiling is playing. Click to pause'],['boilhold','Boiling is paused, strokes as drawn. Click to show the boil, paused'],['play','Boil shown, paused. Click to play']];
+/* the boiling preview button shows the state it is in, for each l.boilStop */
+const BOIL_BTN=[['play','Boiling is playing. Click to pause'],['pause','Paused, strokes as drawn. Click to show the boil, paused'],['boilhold','Boil shown, paused. Click to play']];
 /* Visibility, locks, onion skin, mute, boiling preview: the clicked layer's new value goes to every picked layer that has that setting */
 function lySet(l,a){const k=a.startsWith('spk')?'mute':a.startsWith('eye')?'vis':a=='lock'?'lock':a=='llock'?'locked':a=='boil'?'boilStop':'onion',has={mute:isAL,vis:x=>x.type!='audio',lock:x=>x.type=='raster',locked:()=>1,boilStop:x=>x.type=='vector',onion:x=>!isAL(x)}[k],v=k=='boilStop'?(+l[k]||0)%3<2?(+l[k]||0)+1:0:!l[k];
 for(const x of lyGroup(l))if(has(x)){x[k]=v;audioLive(x)}}
