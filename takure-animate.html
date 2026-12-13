@@ -569,7 +569,7 @@ function vecApply(){vApply('c')}
 const BOIL_ROWS=[['a','Strength',.5,20,.5],['s','Wave size',8,150,1],['r','Speed',1,24,1],['n','Drawings',2,8,1]];
 let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(e){}
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
-BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${BOIL_ROWS.map(([k,n,lo,hi,st])=>`<label class="br"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"><output></output></label>`).join('')}</div>`;
+BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${BOIL_ROWS.map(([k,n,lo,hi,st])=>`<label class="br"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}"></label>`).join('')}</div>`;
 $('#ws').appendChild(BOILP);
 let BOILNEW={...BOIL_DEF,on:0};try{const v=JSON.parse(localStorage.getItem('takure.boilnew'));if(v&&typeof v=='object')for(const k in BOILNEW)if(isFinite(v[k]))BOILNEW[k]=+v[k]}catch(e){}
 const boilNew=()=>!!S.doc&&!S.play&&S.tool=='brush'&&L().type=='vector';
@@ -577,15 +577,18 @@ function boilUI(){const g=vsPick(),nw=!g&&boilNew();BOILP.hidden=!g&&!nw;if(!g&&
 $('.bhd span',BOILP).textContent=g?'Boiling: picked strokes':'Boiling: new strokes';
 $('.bbd',BOILP).hidden=!BOILOPEN;$('.bhd i',BOILP).textContent=BOILOPEN?'\u25BE':'\u25B8';
 const cb=$('[data-k=on]',BOILP);cb.checked=on==sts.length;cb.indeterminate=on>0&&on<sts.length;
-for(const[k]of BOIL_ROWS){const i=$(`[data-k=${k}]`,BOILP);i.disabled=!on;i.value=first[k]??BOIL_DEF[k];i.nextElementSibling.textContent=i.value;i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100)}
+for(const[k]of BOIL_ROWS){const i=$(`[data-k=${k}]`,BOILP);const num=i.nextElementSibling;i.disabled=num.disabled=!on;i.value=first[k]??BOIL_DEF[k];if(num!==document.activeElement)num.value=i.value;i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100)}
 boilPos()}
 /* right edge of the canvas, below the tool options bar when that reaches across */
 function boilPos(){if(BOILP.hidden)return;const r=stage.getBoundingClientRect(),sub=$('#sub');BOILP.style.right=(innerWidth-r.right+8)+'px';let top=r.top+8;if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.right>r.right-BOILP.offsetWidth-16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}BOILP.style.top=top+'px';BOILP.style.maxHeight=Math.max(60,r.bottom-top-8)+'px'}
 addEventListener('resize',boilPos);
 BOILP.addEventListener('pointerdown',e=>e.stopPropagation());
 $('.bhd',BOILP).onclick=e=>{BOILOPEN=BOILOPEN?0:1;try{localStorage.setItem('takure.boilopen',BOILOPEN)}catch(x){}e.currentTarget.blur();boilUI()};
-BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;const up={[k]:k=='on'?+i.checked:+i.value};if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up};try{localStorage.setItem('takure.boilnew',JSON.stringify(BOILNEW))}catch(x){}}boilUI()});
-BOILP.addEventListener('change',e=>e.target.blur());
+BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;const up={[k]:k=='on'?+i.checked:+i.value};if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up};try{localStorage.setItem('takure.boilnew',JSON.stringify(BOILNEW))}catch(x){}}boilUI()});
+/* a typed number outside the range is pulled into it when the box is left */
+BOILP.addEventListener('change',e=>{const i=e.target;if(i.type!='number')return i.blur();const v=parseFloat(i.value);i.value=isFinite(v)?clamp(v,+i.min,+i.max):i.previousElementSibling.value;i.dispatchEvent(new Event('input',{bubbles:true}))});
+BOILP.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.type=='number'){e.preventDefault();e.stopPropagation();e.target.blur()}});
+BOILP.addEventListener('focusout',e=>{if(e.target.type=='number')setTimeout(boilUI)});
 function vecOv(o,dpr,w,h){vSync();if(!VSEL()||S.play||!S.doc)return false;const l=L();if(!l||l.type!='vector')return false;const g=vsGet(),m=S.vm;if(!g&&!m)return false;
 o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);const Z=S.z;
 if(g){o.save();o.lineJoin=o.lineCap='round';o.lineWidth=1.5/Z;o.strokeStyle='#4af';for(const st of g.sts)if(st.k&&st.k.length){o.beginPath();vpath(o,st);o.stroke()}o.restore();
