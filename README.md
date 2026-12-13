@@ -17,6 +17,15 @@ Open `index.html` in a browser, or serve the folder with any static file server.
 
 A Chromium-based browser (Chrome, Edge) is recommended. There, projects are saved as files in a folder on your computer. Other browsers can still open and save files, but through the normal Open file and download flow. WebM video export needs `MediaRecorder` support.
 
+## Install as an app
+
+Takure is a Progressive Web App. Open it from GitHub Pages (or any `https` address), then:
+
+- **Chrome or Edge:** click the install icon in the address bar, or use the menu.
+- **iPhone or iPad (Safari):** Share, then Add to Home Screen.
+
+After the first visit it also opens without a connection. Installing does not change where projects are kept (see above).
+
 ## Features
 
 **Takure Animate**
