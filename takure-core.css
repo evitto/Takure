@@ -195,3 +195,11 @@ input[type=color]:disabled{opacity:.35}
 #bp .bsec>summary i{width:6px;height:6px;border-radius:50%;background:#4af;margin-left:auto}
 #bp .bsec>summary i[hidden]{display:none}
 #bp .bsec>div{display:flex;flex-direction:column;gap:8px;padding:4px 8px 8px}
+#bp .f.tip{grid-template-columns:118px 44px 1fr}
+#bp .f.tip canvas{width:44px;height:44px;border:1px solid var(--b);border-radius:4px}
+#bp .f.tip>span:last-child{display:flex;gap:4px;justify-content:flex-end}
+#bp .f.tip button{padding-left:7px;padding-right:7px}
+#bp button:disabled{opacity:.4}
+#bp .hint{margin:0;font-size:11px;opacity:.6;white-space:normal}
+#bp .hint[hidden]{display:none}
+.tpk{position:fixed;z-index:30;pointer-events:none;border:1px dashed #fff;outline:1px dashed #000;box-sizing:border-box}

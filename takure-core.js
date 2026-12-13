@@ -250,8 +250,10 @@ function texGet(id,inv,br=0,co=0){const t=TEXS.includes(id)?texTile(id):TXR.get(
 /* invert first, then contrast around mid gray, then brightness, on the gray as the swatch shows it (black = removed) */
 for(let n=3;n<p.length;n+=4){const g=inv?p[n]:255-p[n];p[n]=255-Math.max(0,Math.min(255,Math.round((g-128)*f+128+br*2.55)))}x.putImageData(im,0,0);TXI.set(key,v)}return v}
 function texChanged(){VFC.clear();OEC=new WeakMap();vidRedraw();if(window.onTex)onTex()}
+/* resolves when an imported image is ready to paint */
+const texWait=id=>TXR.has(id)?TXR.get(id).ready:Promise.resolve();
 function texLoad(d){if(d&&d.texs&&typeof d.texs=='object')for(const s of Object.values(d.texs))if(typeof s=='string'&&s.startsWith('data:image/'))texAdd(s)}
-function texUsed(d){const o={};for(const l of d.layers||[])if(l.clips)for(const f of framesOf(l))for(const s of f.strokes||[]){const id=s.br&&s.br.tex;if(!id||TEXS.includes(id))continue;const src=TXR.has(id)?TXR.get(id).src:d.texs&&d.texs[id];if(src)o[id]=src}return o}
+function texUsed(d){const o={};for(const l of d.layers||[])if(l.clips)for(const f of framesOf(l))for(const s of f.strokes||[]){for(const id of s.br?[s.br.tex,s.br.tip,s.br.dtip]:[]){if(!id||TEXS.includes(id))continue;const src=TXR.has(id)?TXR.get(id).src:d.texs&&d.texs[id];if(src)o[id]=src}}return o}
 function texSave(d){const o=texUsed(d);if(Object.keys(o).length)d.texs=o;else delete d.texs}
 function texMask(t,br,x,y,w,h){const tile=br.tex&&br.txd&&texGet(br.tex,br.inv,br.tbr,br.tco);if(!tile)return;const s=(+br.txs||100)/100,p=t.createPattern(tile,'repeat');p.setTransform(new DOMMatrix([s,0,0,s,0,0]));t.save();t.globalCompositeOperation='destination-out';t.globalAlpha=br.txd/100;t.fillStyle=p;t.fillRect(x,y,w,h);t.restore()}
 /* a stroke with full brush settings is painted like the raster brush: round dabs along the path (spacing, size / opacity pressure, max opacity, antialiasing, texture) */
@@ -261,17 +263,23 @@ const VT=document.createElement('canvas');
 const hr=(n,seed)=>{let h=Math.imul(n,0x9E3779B1)^(seed|0);h=Math.imul(h^(h>>>15),0x85EBCA6B);h=Math.imul(h^(h>>>13),0xC2B2AE35);return(h^(h>>>16))>>>0};
 /* scatter: the dab is pushed a random way, up to r */
 const sct=(n,seed,r)=>{const h=hr(n,seed),a=(h&65535)/65535*6.2832,m=Math.sqrt((h>>>16)/65535)*r;return[Math.cos(a)*m,Math.sin(a)*m]};
+/* a custom tip (br.tip, br.dtip) is a shape picked from a drawing, kept like an imported texture (black = ink) and tinted
+   with the stroke colour. Until its image has loaded, or if it is missing, the round tip is used */
+const isTip=id=>/^u[0-9a-z]{1,24}$/.test(id||''),TIPC=new Map();
+function tipImg(id,col){const t=id&&texGet(id);if(!t)return null;const k=id+'|'+col;let v=TIPC.get(k);if(!v){if(TIPC.size>24)TIPC.clear();v=document.createElement('canvas');v.width=t.width;v.height=t.height;const x=v.getContext('2d');x.drawImage(t,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,v.width,v.height);TIPC.set(k,v)}return v}
+/* draw it with its longer side = d, turned by th and squashed to q */
+function tipStamp(c,im,x,y,d,th,q,aa){const k=d/Math.max(im.width,im.height),w=im.width*k,h=im.height*k;c.save();c.translate(x,y);if(th)c.rotate(th);if(q<1)c.scale(1,q);c.imageSmoothingEnabled=aa||w<im.width;/* shrinking without smoothing would drop thin lines */c.imageSmoothingQuality='high';c.drawImage(im,-w/2,-h/2,w,h);c.restore()}
 const brRand=br=>!!(+br.sc||+br.sj||+br.aj);
 /* a hard-edged (no antialiasing) flat tip: half width a, half height b, turned by th */
 function hardOval(c,x,y,a,b,th){const co=Math.cos(th),si=Math.sin(th),A=co*co/(a*a)+si*si/(b*b),H=Math.sqrt(a*a*si*si+b*b*co*co);let hit=0;c.beginPath();for(let j=Math.ceil(y-H-.5),e=Math.floor(y+H-.5);j<=e;j++){const dy=j+.5-y,B=2*dy*co*si*(1/(a*a)-1/(b*b)),Cq=dy*dy*(si*si/(a*a)+co*co/(b*b))-1,D=B*B-4*A*Cq;if(D<0)continue;const q=Math.sqrt(D),x0=Math.ceil(x+(-B-q)/(2*A)-.5),x1=Math.floor(x+(-B+q)/(2*A)-.5);if(x1>=x0){c.rect(x0,j,x1-x0+1,1);hit=1}}if(!hit)c.rect(Math.floor(x),Math.floor(y),1,1);c.fill()}
 /* one dab of the brush tip, used by raster and vector strokes. n = dab number (for the jitters); fillStyle and alpha are set by the caller */
 function tipDab(c,x,y,d,br,col,hard,n,seed){let an=-(+br.ang||0);if(+br.sj)d=Math.max(.5,d*(1-br.sj/100*(hr(n,seed^0x5bd1e995)&65535)/65535));if(+br.aj)an+=((hr(n,seed^0x27d4eb2f)&65535)/65535*2-1)*1.8*br.aj;
-const r=d/2,q=(+br.rnd||100)/100,th=an*Math.PI/180;
-if(hard<100){if(q<1){c.save();c.translate(x,y);c.rotate(th);c.scale(1,q);softDab(c,0,0,r,col,hard,+br.sp);c.restore()}else softDab(c,x,y,r,col,hard,+br.sp)}
+const r=d/2,q=(+br.rnd||100)/100,th=an*Math.PI/180,im=br.tip&&tipImg(br.tip,col);
+if(im)tipStamp(c,im,x,y,d,th,q,br.aa!==false);else if(hard<100){if(q<1){c.save();c.translate(x,y);c.rotate(th);c.scale(1,q);softDab(c,0,0,r,col,hard,+br.sp);c.restore()}else softDab(c,x,y,r,col,hard,+br.sp)}
 else if(br.aa){c.beginPath();if(q<1)c.ellipse(x,y,r,r*q,th,0,7);else c.arc(x,y,r,0,7);c.fill()}else if(q<1)hardOval(c,x,y,r,Math.max(.5,r*q),th);else hardDab(c,x,y,r)}
-/* dual tip: a second, round tip is stamped along the same path and the stroke keeps (or loses) what it covers.
+/* dual tip: a second tip (round unless it has its own shape) is stamped along the same path and the stroke keeps (or loses) what it covers.
    d = the main tip's size here; returns the step to the next dab */
-function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);if(+br.dc){const o=sct(++num.n,seed^0x6c8e9cf5,s*br.dc/100);x+=o[0];y+=o[1]}if(br.aa){c.beginPath();c.arc(x,y,s/2,0,7);c.fill()}else hardDab(c,x,y,s/2);return Math.max(.5,s*(+br.dp||80)/100)}
+function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);const n=+br.dc||+br.daj?++num.n:0;if(+br.dc){const o=sct(n,seed^0x6c8e9cf5,s*br.dc/100);x+=o[0];y+=o[1]}const im=br.dtip&&tipImg(br.dtip,'#000');if(im)tipStamp(c,im,x,y,s,+br.daj?((hr(n,seed^0x1b873593)&65535)/65535*2-1)*Math.PI*br.daj/100:0,1,br.aa!==false);else if(br.aa){c.beginPath();c.arc(x,y,s/2,0,7);c.fill()}else hardDab(c,x,y,s/2);return Math.max(.5,s*(+br.dp||80)/100)}
 const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
 /* ---------- Boiling lines ----------
 stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
@@ -292,7 +300,7 @@ const bnoise=(x,y,k)=>{const i=Math.floor(x),j=Math.floor(y),f=t=>t*t*(3-2*t),u=
 function boilPts(f,b){const k=boilPhase(b)*2;for(const p of f){const x=p.x/b.s,y=p.y/b.s;p.x+=b.a*bnoise(x,y,k);p.y+=b.a*bnoise(x,y,k+1)}return f}
 /* a boiling stroke is always stamped; strokes without full brush settings get a plain round brush */
 const boilStroke=st=>st.br&&st.br.sp?st:{...st,br:{aa:true,sp:8,mo:100,...(st.br||{ps:true,pmin:0,pmax:100})}};
-const vSpread=st=>1+(st.br&&+st.br.sc||0)/50;
+const vSpread=st=>(st.br&&st.br.tip?1.42:1)+(st.br&&+st.br.sc||0)/50;
 const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
 const vDualDab=(t,st,num={n:0})=>(x,y,pr)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)),st.br,num,st.br.seed);
 /* stamp along points [x,y,pressure] from where the track left off */
