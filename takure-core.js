@@ -671,9 +671,14 @@ bar.hidden=!(window.matchMedia&&matchMedia('(any-pointer:coarse)').matches);
 for(const t of['pointerdown','dblclick','wheel','contextmenu'])bar.addEventListener(t,e=>e.stopPropagation());
 bar.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;LK[k]=LK[k]?0:1;tnPut('takure.lock'+k,LK[k]);barUI();b.blur()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()},navs=()=>[...F.values()].filter(f=>f.use=='nav'),norm=a=>((a%360)+540)%360-180;
+/* quick menu: two fingers held still open a wheel of common actions (o.menu: top, right, bottom, left) */
+let qm=null;if(o.menu){qm=document.createElement('div');qm.id='qm';qm.hidden=true;qm.innerHTML=o.menu.map((m,i)=>`<button class="q${i}" data-i="${i}">${m[0]}</button>`).join('')+'<button class="x" aria-label="Close" title="Close">\u2715</button>';document.body.appendChild(qm);
+for(const t of['pointerdown','dblclick','contextmenu','click'])qm.addEventListener(t,e=>{e.stopPropagation();if(t=='contextmenu')e.preventDefault();if(t!='click')return;const b=e.target.closest('button');if(!b)return;qm.hidden=true;if(b.dataset.i)o.menu[b.dataset.i][1]()});
+addEventListener('keydown',e=>{if(e.key=='Escape')qm.hidden=true})}
+const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;const w=qm.offsetWidth/2+18,at=(v,max)=>clamp(v,w,Math.max(w,max-w));qm.style.left=at((a.x+b.x)/2,innerWidth)+'px';qm.style.top=at((a.y+b.y)/2,innerHeight)+'px'};
 /* end what the first finger started, as if it never touched */
 const drop=()=>{const s=solo;if(!s)return;solo=null;fake=1;try{s.target.dispatchEvent(new PointerEvent('pointercancel',{pointerId:s.id,pointerType:'touch',bubbles:true}))}finally{fake=0}s.undo()};
-const move=()=>{const[a,b]=navs();if(!a)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1}
+const move=()=>{const[a,b]=navs();if(!a||g.menu)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1;unhold()}
 const r=o.el.getBoundingClientRect(),mx=(b?(a.x+b.x)/2:a.x)-(r.left+r.width/2),my=(b?(a.y+b.y)/2:a.y)-(r.top+r.height/2),d=b?Math.hypot(b.x-a.x,b.y-a.y):0,an=b?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:0;
 if(!g.b){g.b={mx,my,d,an,turn:0,v:o.get()};return}
 const B=g.b,z=clamp(B.v.z*(b&&!LK.zoom&&B.d>20?d/B.d:1),.1,16),k=z/B.v.z;let rot=B.v.r,dr=0;
@@ -681,9 +686,11 @@ const B=g.b,z=clamp(B.v.z*(b&&!LK.zoom&&B.d>20?d/B.d:1),.1,16),k=z/B.v.z;let rot
 if(b&&o.rot&&!LK.rot){const t=norm(an-B.an);if(!B.turn&&Math.abs(t)>8)B.turn=Math.sign(t);if(B.turn){dr=t-8*B.turn;const n=norm(B.v.r+dr);if(Math.abs(n)<5)dr-=n;rot=B.v.r+dr}}
 const c=Math.cos(dr*Math.PI/180),s=Math.sin(dr*Math.PI/180),ox=B.v.x-B.mx,oy=B.v.y-B.my;o.set({z,x:mx+k*(ox*c-oy*s),y:my+k*(ox*s+oy*c),r:rot})};
 addEventListener('pointerdown',e=>{
-if(e.pointerType=='pen'){tnPut('takure.penseen',1);pen=e.pointerId;drop();for(const f of F.values())f.use='off';g=null;return}
+if(qm&&!qm.hidden&&!qm.contains(e.target)){qm.hidden=true;if(e.pointerType!='pen'){if(e.pointerType=='touch')F.set(e.pointerId,{use:'off'});return stop(e)}}
+if(qm&&qm.contains(e.target))return;
+if(e.pointerType=='pen'){unhold();tnPut('takure.penseen',1);pen=e.pointerId;drop();for(const f of F.values())f.use='off';g=null;return}
 if(e.pointerType!='touch')return;bar.hidden=false;if(!o.on()||!o.el.contains(e.target)||e.target.closest('#sd,#tn,#cm,button,input,select'))return;
-if(e.isPrimary){F.clear();g=null;solo=null}
+if(e.isPrimary){unhold();F.clear();g=null;solo=null}
 const f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0,use:'off'};F.set(e.pointerId,f);
 if(pen!==null||e.timeStamp-penAt<300)return stop(e);
 const others=[...F.values()].filter(x=>x!==f&&x.use!='off').length;
@@ -691,10 +698,10 @@ if(!others&&o.draws()){f.use='app';solo={id:e.pointerId,t:e.timeStamp,target:e.t
 let t0=e.timeStamp;
 /* a second finger takes over, unless the first one is well into a stroke */
 if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30)return stop(e);t0=solo.t;solo.f.use='nav';drop()}
-stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length)},true);
+stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length);unhold();if(qm&&g.max==2&&navs().length==2&&!g.moved)g.hold=setTimeout(openQM,450)},true);
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
-const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='app'){solo=null;return}stop(e);if(f.use!='nav'||!g)return;g.b=null;
-if(navs().length)return;if(!g.moved&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
+const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='app'){solo=null;return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
+if(navs().length)return;if(!g.moved&&!g.menu&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 /* clicking anywhere else ends a name edit (layer, scene, movie) */
 addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&a.isContentEditable&&!a.contains(e.target))a.blur()},true);
