@@ -282,6 +282,8 @@ const still=fn=>{NOBOIL++;try{return fn()}finally{NOBOIL--}};
 const boilOf=st=>{const b=st.boil;if(NOBOIL||!b||!b.on)return null;const c=(k,lo,hi)=>Math.max(lo,Math.min(hi,+b[k]||BOIL_DEF[k]));return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8))}};
 let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
 const boilNow=()=>BOILAT!=null?BOILAT:S.drawing?BOILHOLD:(BOILHOLD=performance.now()/1000);
+/* a vector layer with boilStop holds its boiling still in the editor, at the frame's own phase (playback and export still boil) */
+const held=(l,t,fn)=>{if(!l.boilStop)return fn();const at=BOILAT;BOILAT=t/(S.doc.fps||12);try{return fn()}finally{BOILAT=at}};
 const boilPhase=b=>Math.floor(boilNow()*b.r+1e-6)%b.n;
 const boilSig=strokes=>{const o=new Set();for(const s of strokes){const b=boilOf(s);if(b)o.add(b.r+':'+b.n+':'+boilPhase(b))}return[...o].join()};
 const bhash=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k+1,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/2147483647.5-1};
@@ -378,7 +380,7 @@ let OEC=new WeakMap();
 function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes)+boilSig(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
 function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||still(()=>oeSrc(l,f,e.b)),e.q)}finally{S.saa=a}}else still(()=>body(t,l,f,0));t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
 function onionOf(c,l,t,ed){if(l.type=='video'||!ed||!l.onion)return;const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}
-function layerOf(c,l,t,ed){const d=S.doc;if(l.type=='video'){vdraw(c,l,t/d.fps,d,BL());return}const f=fa(l,t);if(f){c.globalAlpha=l.op;body(c,l,f,ed);c.globalAlpha=1}}
+function layerOf(c,l,t,ed){const d=S.doc;if(l.type=='video'){vdraw(c,l,t/d.fps,d,BL());return}const f=fa(l,t);if(f){c.globalAlpha=l.op;if(ed)held(l,t,()=>body(c,l,f,ed));else body(c,l,f,ed);c.globalAlpha=1}}
 /* while a brush or eraser stroke is drawn only the active layer changes, and only under the pen: the layers below (with the active layer's onion skin) and above are painted once, then each frame repaints just the area of the new dabs (S.fast.r). The full paint comes back when the pen lifts */
 const SKU=document.createElement('canvas'),SKO=document.createElement('canvas');
 function fastPaint(){const F=S.fast;if(!F||!S.drawing||S.shp||S.play||S.xf||S.fl)return false;const l=L();if(l.type!='raster'&&S.tool!='brush')return false;
@@ -395,7 +397,7 @@ let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimation
 function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}paint(cx,S.cur,!S.play);if(S.play){overlay();return}if(S.xf&&!S.xf.on){if(!S.xf.vec)warp(cx,S.xf.c,S.xf.q);overlay();return}if(S.fl)cx.drawImage(S.fl.c,S.fl.x,S.fl.y);overlay()}
 /* editor only, while not playing: repaint when a boiling stroke in view moves on to its next phase */
 let BOILSEEN='';
-setInterval(()=>{if(APP!='scene'||!S.doc||S.play||S.drawing||S.vd||S.mv||S.xg||X.busy||document.hidden||$('#ws').hidden)return;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector')continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(f.strokes)}if(k!==BOILSEEN){BOILSEEN=k;render()}},30);
+setInterval(()=>{if(APP!='scene'||!S.doc||S.play||S.drawing||S.vd||S.mv||S.xg||X.busy||document.hidden||$('#ws').hidden)return;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector'||l.boilStop)continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(f.strokes)}if(k!==BOILSEEN){BOILSEEN=k;render()}},30);
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
 const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);
