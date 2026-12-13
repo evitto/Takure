@@ -256,24 +256,44 @@ function texSave(d){const o=texUsed(d);if(Object.keys(o).length)d.texs=o;else de
 function texMask(t,br,x,y,w,h){const tile=br.tex&&br.txd&&texGet(br.tex,br.inv,br.tbr,br.tco);if(!tile)return;const s=(+br.txs||100)/100,p=t.createPattern(tile,'repeat');p.setTransform(new DOMMatrix([s,0,0,s,0,0]));t.save();t.globalCompositeOperation='destination-out';t.globalAlpha=br.txd/100;t.fillStyle=p;t.fillRect(x,y,w,h);t.restore()}
 /* a stroke with full brush settings is painted like the raster brush: round dabs along the path (spacing, size / opacity pressure, max opacity, antialiasing, texture) */
 const VT=document.createElement('canvas');
-/* scatter: each dab is pushed a random way, up to sc% of its width. The offset depends only on the dab's number and the
-   stroke's seed, so a vector stroke looks the same every time it is repainted or moved */
-const sct=(n,seed,r)=>{let h=Math.imul(n,0x9E3779B1)^(seed|0);h=Math.imul(h^(h>>>15),0x85EBCA6B);h=Math.imul(h^(h>>>13),0xC2B2AE35);h^=h>>>16;const a=(h&65535)/65535*6.2832,m=Math.sqrt((h>>>16)/65535)*r;return[Math.cos(a)*m,Math.sin(a)*m]};
+/* randomness (scatter, size and angle jitter) depends only on the dab's number and the stroke's seed, so a vector stroke
+   looks the same every time it is repainted or moved */
+const hr=(n,seed)=>{let h=Math.imul(n,0x9E3779B1)^(seed|0);h=Math.imul(h^(h>>>15),0x85EBCA6B);h=Math.imul(h^(h>>>13),0xC2B2AE35);return(h^(h>>>16))>>>0};
+/* scatter: the dab is pushed a random way, up to r */
+const sct=(n,seed,r)=>{const h=hr(n,seed),a=(h&65535)/65535*6.2832,m=Math.sqrt((h>>>16)/65535)*r;return[Math.cos(a)*m,Math.sin(a)*m]};
+const brRand=br=>!!(+br.sc||+br.sj||+br.aj);
+/* a hard-edged (no antialiasing) flat tip: half width a, half height b, turned by th */
+function hardOval(c,x,y,a,b,th){const co=Math.cos(th),si=Math.sin(th),A=co*co/(a*a)+si*si/(b*b),H=Math.sqrt(a*a*si*si+b*b*co*co);let hit=0;c.beginPath();for(let j=Math.ceil(y-H-.5),e=Math.floor(y+H-.5);j<=e;j++){const dy=j+.5-y,B=2*dy*co*si*(1/(a*a)-1/(b*b)),Cq=dy*dy*(si*si/(a*a)+co*co/(b*b))-1,D=B*B-4*A*Cq;if(D<0)continue;const q=Math.sqrt(D),x0=Math.ceil(x+(-B-q)/(2*A)-.5),x1=Math.floor(x+(-B+q)/(2*A)-.5);if(x1>=x0){c.rect(x0,j,x1-x0+1,1);hit=1}}if(!hit)c.rect(Math.floor(x),Math.floor(y),1,1);c.fill()}
+/* one dab of the brush tip, used by raster and vector strokes. n = dab number (for the jitters); fillStyle and alpha are set by the caller */
+function tipDab(c,x,y,d,br,col,hard,n,seed){let an=-(+br.ang||0);if(+br.sj)d=Math.max(.5,d*(1-br.sj/100*(hr(n,seed^0x5bd1e995)&65535)/65535));if(+br.aj)an+=((hr(n,seed^0x27d4eb2f)&65535)/65535*2-1)*1.8*br.aj;
+const r=d/2,q=(+br.rnd||100)/100,th=an*Math.PI/180;
+if(hard<100){if(q<1){c.save();c.translate(x,y);c.rotate(th);c.scale(1,q);softDab(c,0,0,r,col,hard,+br.sp);c.restore()}else softDab(c,x,y,r,col,hard,+br.sp)}
+else if(br.aa){c.beginPath();if(q<1)c.ellipse(x,y,r,r*q,th,0,7);else c.arc(x,y,r,0,7);c.fill()}else if(q<1)hardOval(c,x,y,r,Math.max(.5,r*q),th);else hardDab(c,x,y,r)}
+/* dual tip: a second, round tip is stamped along the same path and the stroke keeps (or loses) what it covers.
+   d = the main tip's size here; returns the step to the next dab */
+function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);if(+br.dc){const o=sct(++num.n,seed^0x6c8e9cf5,s*br.dc/100);x+=o[0];y+=o[1]}if(br.aa){c.beginPath();c.arc(x,y,s/2,0,7);c.fill()}else hardDab(c,x,y,s/2);return Math.max(.5,s*(+br.dp||80)/100)}
+const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
 const vSpread=st=>1+(st.br&&+st.br.sc||0)/50;
-const vDab=(t,st,num={n:0})=>{const br=st.br;return(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;if(br.sc){const o=sct(++num.n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}if(br.hard<100)softDab(t,x,y,d/2,st.c,+br.hard,+br.sp);else if(br.aa){t.beginPath();t.arc(x,y,d/2,0,7);t.fill()}else hardDab(t,x,y,d/2);return Math.max(.5,d*br.sp/100)}};
+const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
+const vDualDab=(t,st,num={n:0})=>(x,y,pr)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)),st.br,num,st.br.seed);
+/* stamp along points [x,y,pressure] from where the track left off */
+function vWalk(k,tr,dab){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
+const VT2=document.createElement('canvas');
+const vBuf=(cv,w,h,col)=>{if(cv.width<w)cv.width=w;if(cv.height<h)cv.height=h;const t=cv.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,w,h);t.fillStyle=col;return t};
 function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,f=vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k;x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
 x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
-if(VT.width<w)VT.width=w;if(VT.height<h)VT.height=h;const t=VT.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.clearRect(0,0,w,h);t.setTransform(1,0,0,1,-x0,-y0);t.fillStyle=st.c;
-const dab=vDab(t,st);
-if(f.length==1)dab(f[0].x,f[0].y,f[0].p);else{let next=0;for(let i=1;i<f.length;i++){const a=f[i-1],b=f[i],len=Math.hypot(b.x-a.x,b.y-a.y);while(next<=len){const u=len?next/len:0;next+=dab(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.p+(b.p-a.p)*u)}next-=len}}
-t.globalAlpha=1;texMask(t,br,x0,y0,w,h);c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x0,y0,w,h)}
+const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const pts=f.map(p=>[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab)};
+run(vDab(t,st));t.globalAlpha=1;texMask(t,br,x0,y0,w,h);
+if(br.du){const u=vBuf(VT2,w,h,'#000');u.setTransform(1,0,0,1,-x0,-y0);run(vDualDab(u,st));t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation=dualOp(br);t.drawImage(VT2,0,0,w,h,0,0,w,h)}
+c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x0,y0,w,h)}
 /* the freehand stroke being drawn is stamped once: each frame only adds the dabs of the new points, so a long stroke stays as quick as a short one */
 let LV=null;
-function vLive(c,st){const k=st.k,n=k.length,W=CW(),H=CH(),br=st.br;if(!LV||LV.st!==st||LV.k!==k||LV.c.width!=W||LV.c.height!=H){const a=document.createElement('canvas');a.width=W;a.height=H;LV={st,k,c:a,i:1,next:0,num:{n:0},b:[1e9,1e9,-1e9,-1e9]};k.slice(0,1).forEach(p=>vDab(a.getContext('2d'),st)(p[0],p[1],p[2]))}
-const t=LV.c.getContext('2d'),dab=vDab(t,st,LV.num),grow=p=>{const r=st.s*vf(st,p[2])/2*vSpread(st)+2,b=LV.b;b[0]=Math.min(b[0],p[0]-r);b[1]=Math.min(b[1],p[1]-r);b[2]=Math.max(b[2],p[0]+r);b[3]=Math.max(b[3],p[1]+r)};t.fillStyle=st.c;if(n)grow(k[0]);
-for(;LV.i<n;LV.i++){const a=k[LV.i-1],b=k[LV.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);grow(b);while(LV.next<=len){const u=len?LV.next/len:0;LV.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);if(!len)break}LV.next=Math.max(0,LV.next-len)}
+function vLive(c,st){const k=st.k,n=k.length,W=CW(),H=CH(),br=st.br;if(!LV||LV.st!==st||LV.k!==k||LV.c.width!=W||LV.c.height!=H){const mk=()=>{const a=document.createElement('canvas');a.width=W;a.height=H;return a};
+LV={st,k,c:mk(),d:br.du?mk():null,tr:{i:1,next:0},tr2:{i:1,next:0},num:{n:0},num2:{n:0},b:[1e9,1e9,-1e9,-1e9]};if(n){const a=LV.c.getContext('2d');a.fillStyle=st.c;vDab(a,st)(...k[0].slice(0,3));if(LV.d)vDualDab(LV.d.getContext('2d'),st)(...k[0].slice(0,3))}}
+const t=LV.c.getContext('2d'),grow=p=>{const r=st.s*vf(st,p[2])/2*vSpread(st)+2,b=LV.b;b[0]=Math.min(b[0],p[0]-r);b[1]=Math.min(b[1],p[1]-r);b[2]=Math.max(b[2],p[0]+r);b[3]=Math.max(b[3],p[1]+r)};t.fillStyle=st.c;if(n)grow(k[0]);for(let i=LV.tr.i;i<n;i++)grow(k[i]);
+vWalk(k,LV.tr,vDab(t,st,LV.num));if(LV.d)vWalk(k,LV.tr2,vDualDab(LV.d.getContext('2d'),st,LV.num2));
 const x=Math.max(0,Math.floor(LV.b[0])),y=Math.max(0,Math.floor(LV.b[1])),w=Math.min(W,Math.ceil(LV.b[2]))-x,h=Math.min(H,Math.ceil(LV.b[3]))-y;if(!(w>0&&h>0))return;
-if(VT.width<w)VT.width=w;if(VT.height<h)VT.height=h;const v=VT.getContext('2d');v.setTransform(1,0,0,1,0,0);v.globalCompositeOperation='source-over';v.globalAlpha=1;v.clearRect(0,0,w,h);v.drawImage(LV.c,x,y,w,h,0,0,w,h);v.setTransform(1,0,0,1,-x,-y);texMask(v,br,x,y,w,h);const g=c.globalAlpha;c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x,y,w,h);c.globalAlpha=g}
+const v=vBuf(VT,w,h,st.c);v.drawImage(LV.c,x,y,w,h,0,0,w,h);v.setTransform(1,0,0,1,-x,-y);texMask(v,br,x,y,w,h);if(LV.d){v.setTransform(1,0,0,1,0,0);v.globalCompositeOperation=dualOp(br);v.drawImage(LV.d,x,y,w,h,0,0,w,h)}const g=c.globalAlpha;c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x,y,w,h);c.globalAlpha=g}
 function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k||!s.k.length)continue;if(s.br&&s.br.sp){vStamp(c,s,g);continue}c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
 /* fit smooth cubic Beziers to raw pen points [{x,y,w}] (Schneider's algorithm); tol = largest allowed gap in canvas px; returns nodes */
 function vFit(P,tol){const q=[];for(const p of P){const l=q[q.length-1];if(l&&Math.hypot(p.x-l.x,p.y-l.y)<.05)l.w=Math.max(l.w,p.w);else q.push({x:p.x,y:p.y,w:p.w})}
