@@ -608,7 +608,19 @@ let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
 BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_ROWS.map(([k,n,lo,hi,st])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}">${boilCP(k,n)}</div>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
 $('#ws').appendChild(BOILP);
-let BOILNEW={...BOIL_DEF,on:0};try{const v=JSON.parse(localStorage.getItem('takure.boilnew'));if(v&&typeof v=='object')for(const k in BOILNEW)if(isFinite(v[k]))BOILNEW[k]=+v[k]}catch(e){}
+let BOILNEW={...BOIL_DEF,on:0};
+/* ---------- Per-project tool settings (S.doc.pf, saved in the .takure file, not part of undo): selected brush, size, hardness, opacity, link buttons, boiling for new strokes. A project without them keeps the current brush settings and starts with boiling off ---------- */
+const PF_NUM={sizeB:[1,5000],sizeE:[1,5000],opB:[.01,1],opE:[.01,1],hardE:[0,100],lkS:[0,1],lkO:[0,1],lkH:[0,1]};
+const pfNow=()=>{const p={brush:BID,hardB:S.hardB,boil:{...BOILNEW}};for(const k in PF_NUM)p[k]=S[k];return p};
+function pfLoad(){const p=S.doc.pf&&typeof S.doc.pf=='object'?S.doc.pf:{};BE=null;S.bo=0;S.vsig=null;
+for(const k in PF_NUM)if(Number.isFinite(p[k]))S[k]=clamp(p[k],...PF_NUM[k]);
+if(BR.some(b=>b.id==p.brush))BID=p.brush;
+if('hardB'in p)S.hardB=Number.isFinite(p.hardB)?clamp(p.hardB,0,100):null;
+BOILNEW={...BOIL_DEF,on:0};if(p.boil&&typeof p.boil=='object')for(const k in BOILNEW)if(Number.isFinite(p.boil[k]))BOILNEW[k]=p.boil[k];
+S.doc.pf=pfNow()/* the starting point: opening a project does not save it */}
+/* copy the settings into the open project; true when something changed */
+function pfStore(){if(!S.doc||APP!='scene')return false;const p=pfNow();if(JSON.stringify(p)==JSON.stringify(S.doc.pf))return false;S.doc.pf=p;return true}
+setInterval(()=>{if(!S.drawing&&!S.play&&pfStore())save()},500);
 const boilNew=()=>!!S.doc&&!S.play&&S.tool=='brush'&&L().type=='vector';
 function boilUI(){const g=vsPick(),nw=!g&&boilNew();BOILP.hidden=!g&&!nw;if(!g&&!nw)return;const sts=g?g.sts:[{boil:BOILNEW}],first=sts[0].boil||BOIL_DEF,on=sts.filter(s=>s.boil&&s.boil.on).length;
 $('.bhd span',BOILP).textContent=g?'Boiling: picked strokes':'Boiling: new strokes';
@@ -622,7 +634,7 @@ function boilPos(){if(BOILP.hidden)return;const r=stage.getBoundingClientRect(),
 addEventListener('resize',boilPos);
 BOILP.addEventListener('pointerdown',e=>e.stopPropagation());
 $('.bhd',BOILP).onclick=e=>{BOILOPEN=BOILOPEN?0:1;try{localStorage.setItem('takure.boilopen',BOILOPEN)}catch(x){}e.currentTarget.blur();boilUI()};
-function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up};try{localStorage.setItem('takure.boilnew',JSON.stringify(BOILNEW))}catch(x){}}}
+function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
 BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;boilSet({[k]:k=='on'?+i.checked:+i.value});boilUI()});
 BOILP.addEventListener('change',e=>{if(e.target.dataset.v!='hide')return;S.vhide=e.target.checked?1:0;render()});
 BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':BOIL_ROWS.find(r=>r[0]==k)[1].toLowerCase();
@@ -827,6 +839,7 @@ if(a.lane)takeImages(fs,{l:S.doc.layers.find(x=>x.id==a.lane.dataset.l),T:Math.m
 addEventListener('keydown',e=>{if(!S.doc||$('#ws').hidden||$('#ds').open||$('#dl').open||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;const k=e.key.toLowerCase(),m=e.ctrlKey||e.metaKey;if(m&&k=='v')S.pvs=e.shiftKey;else if(k==' '){e.preventDefault();S.space=1}});
 $('#dn').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();$('#dn').close('ok')}});
 $('#dn').onclose=async()=>{if($('#dn').returnValue!='ok')return;const d=newDoc({bl:clamp(+$('#nbl').value||0,0,1000),name:$('#nn').value.trim()||'Untitled',w:clamp(+$('#nw_').value||960,16,4096),h:clamp(+$('#nh_').value||540,16,4096),fps:clamp(+$('#nf').value||12,1,60),bg:$('#nbg').checked?$('#nb').value:''});if(!await Store.create(d))return;await list();open(d.id)};
+sizeButtons('#nw_','#nh_',540);
 $('#nw').onclick=()=>$('#dn').showModal();
 Store.init().then(()=>{homeBar();list()});
 
