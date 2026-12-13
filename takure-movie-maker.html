@@ -271,19 +271,24 @@ z.onpointermove=v=>{t.style.height=clamp(h0+y0-v.clientY,70,mx)+'px'};z.onpointe
 $('#mvrz').addEventListener('dblclick',()=>{$('#mvtl').style.height='';nsSet('takure.mvtlh',0)});
 /* movie preview view: zoom 10%-1600% (slider middle = 100% = actual pixels), middle-drag pan, wheel zooms around the mouse */
 function mvApply(){const d=MV.d,c=$('#mvc');if(!d)return;c.style.width=d.w*MV.z+'px';c.style.height=d.h*MV.z+'px';c.style.transform=`translate(-50%,-50%) translate(${MV.vx}px,${MV.vy}px) scaleX(${MV.flip?-1:1})`;c.classList.toggle('px',PXA&&MV.z>1);{const x=$('#mvx');x.style.display=CEN?'':'none';x.style.transform=`translate(${MV.vx}px,${MV.vy}px)`}mvOv();mvVz()}
-function mvVz(){const z=MV.z,v=z<=1?50+50*Math.log10(Math.max(z,.1)):50+50*Math.log(Math.min(z,16))/Math.log(16),s=$('#mvvz'),p=$('#mvvp');if(s)s.value=v;if(p)p.textContent=Math.round(z*100)+'%'}
+function mvVz(force){const z=MV.z,v=zmPos(z),s=$('#mvvz'),p=$('#mvvp'),zs=$('#mvzs'),zn=$('#mvzn');if(s)s.value=v;if(p)p.textContent=Math.round(z*100)+'%';if(zs){zs.value=v;zs.style.setProperty('--v',v/100)}if(zn&&(force||document.activeElement!==zn))zn.value=Math.round(z*100)}
 function mvZ(k,cx,cy){if(!MV.d)return;const z=clamp(MV.z*k,.1,16),r=z/MV.z,s=$('#mvs').getBoundingClientRect(),mx=(cx==null?s.left+s.width/2:cx)-(s.left+s.width/2),my=(cy==null?s.top+s.height/2:cy)-(s.top+s.height/2);MV.vx=mx-(mx-MV.vx)*r;MV.vy=my-(my-MV.vy)*r;MV.z=z;MV.fz=0;mvApply()}
 function mvFlip(){MV.flip=!MV.flip;mvApply();const c=$('#s_flip');if(c)c.checked=!!MV.flip}
 function mvBg(v){const d=MV.d;if(!d||!v)return;d.bg=v;BGL=v;d.mod=Date.now();clearTimeout(MV.st);MV.st=setTimeout(mvSave,900);mvDraw()}
 const mvZset=z=>mvZ(clamp(z,.1,16)/MV.z);
 /* keys: zoom the timeline when the pointer is over it, otherwise the preview (same as the scene editor) */
 function mvKZ(i){if($('#mvtl').matches(':hover'))mvZoom(i?1.4:1/1.4);else mvZ(i?1.25:1/1.25)}
-$('#mvvz').addEventListener('input',e=>{const v=+e.target.value;mvZset(v<=50?Math.pow(10,(v-50)/50):Math.pow(16,(v-50)/50))});
+$('#mvvz').addEventListener('input',e=>mvZset(zmOf(+e.target.value)));
+/* zoom tool options */
+{const p=document.createElement('div');p.id='mvzm';p.className='vxp zmo';p.hidden=true;p.innerHTML='<label>Zoom<input type="range" id="mvzs" min="0" max="100" step="any" aria-label="Zoom"><input type="number" id="mvzn" min="10" max="1600" step="1" aria-label="Zoom percent">%</label>';$('#mvs').appendChild(p);p.addEventListener('pointerdown',e=>e.stopPropagation());p.addEventListener('wheel',e=>e.stopPropagation());
+$('#mvzs').oninput=e=>mvZset(zmOf(+e.target.value));$('#mvzs').onchange=e=>e.target.blur();$('#mvzn').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))mvZset(v/100);mvVz(1)}}
+/* Esc leaves the clean screen */
+addEventListener('keydown',e=>{if(e.key=='Escape'&&MV.on&&$('#mv').classList.contains('clean')){mvClean(0);$('#mcm').hidden=true}});
 $('#mvs').addEventListener('wheel',e=>{if(!MV.on)return;e.preventDefault();const dy=e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1);if(dy)mvZ(Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
 $('#mvs').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#mvs').addEventListener('pointerdown',e=>{if(!MV.on||e.button!=1)return;e.preventDefault();const s=$('#mvs'),x0=e.clientX-MV.vx,y0=e.clientY-MV.vy;s.setPointerCapture(e.pointerId);const mv=ev=>{MV.vx=ev.clientX-x0;MV.vy=ev.clientY-y0;MV.fz=0;mvApply()},up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up)};s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up)});
 /* zoom tool (movie preview): same as the scene. Space + drag pans the preview, like the scene */
-const mvZT=()=>{$('#mvt [data-a=zoom]').classList.toggle('on',!!MV.zt);$('#mvs').classList.toggle('zt',!!MV.zt);$('#mvs').classList.toggle('mt',false)};
+const mvZT=()=>{$('#mvzm').hidden=!MV.zt;$('#mvt [data-a=zoom]').classList.toggle('on',!!MV.zt);$('#mvs').classList.toggle('zt',!!MV.zt);$('#mvs').classList.toggle('mt',false)};
 function mvTool(k){MV[k]=!MV[k];mvZT()}
 $('#mvs').addEventListener('pointerdown',e=>{if(!MV.on||e.button)return;const s=$('#mvs');
 if(TSP.on){e.preventDefault();TSP.used=1;const x0=e.clientX-MV.vx,y0=e.clientY-MV.vy;s.setPointerCapture(e.pointerId);const mv=ev=>{MV.vx=ev.clientX-x0;MV.vy=ev.clientY-y0;MV.fz=0;mvApply()},up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up)};s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);return}
