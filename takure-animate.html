@@ -498,7 +498,7 @@ if(!D.built){D.built=1;for(const k of[DU,DO]){k.width=W;k.height=H}const set=new
 for(const m of S.doc.layers){if(m===l){if(m.vis){onionOf(c,m,S.cur,true);c.globalAlpha=m.op;vec(c,D.f.strokes.slice(0,first));c.globalAlpha=1;c=DO.getContext('2d');c.globalAlpha=m.op;vec(c,D.f.strokes.slice(first).filter(s=>!set.has(s)));c.globalAlpha=1}else c=DO.getContext('2d');continue}if(m.vis){onionOf(c,m,S.cur,true);layerOf(c,m,S.cur,true)}}}
 cx.clearRect(0,0,W,H);cx.drawImage(DU,0,0);if(l.vis){cx.save();cx.globalAlpha=l.op;const a=D.q&&rigid(D.q0,D.q);
 if(a&&D.bm===undefined){const b=D.org.map(vBox),x=Math.floor(Math.min(...b.map(v=>v[0])))-2,y=Math.floor(Math.min(...b.map(v=>v[1])))-2,w=Math.ceil(Math.max(...b.map(v=>v[2])))+2-x,h=Math.ceil(Math.max(...b.map(v=>v[3])))+2-y;D.bm=null;if(w>0&&h>0&&w<=W*2&&h<=H*2){DM.width=w;DM.height=h;const c=DM.getContext('2d');c.translate(-x,-y);vec(c,D.org);D.bm={x,y}}}
-if(a&&D.bm){cx.transform(...a);cx.drawImage(DM,D.bm.x,D.bm.y)}else held(l,S.cur,()=>vec(cx,D.live));cx.restore()}
+if(a&&D.bm){cx.transform(...a);cx.drawImage(DM,D.bm.x,D.bm.y)}else held(l,()=>vec(cx,D.live));cx.restore()}
 cx.drawImage(DO,0,0);return true}
 /* a raster selection being moved or transformed floats above the finished picture: paint that picture once */
 function rdPaint(){const d=(S.mv&&S.fl)||(S.xg&&S.xf&&!S.xf.on&&!S.xf.vec);if(!d||S.play||S.drawing){S.rd=null;return false}const key=[S.lid,S.cur,CW(),CH()].join();
