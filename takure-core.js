@@ -89,8 +89,8 @@ async function saveNow(){const d=S.doc;if(!d)return;commitFloat();clearTimeout(s
 /* ---------- Project model (versioned, id-based) ---------- */
 const mkLayer=(name,type)=>({id:uid(),name,type,vis:true,op:1,onion:false,clips:[],...(type=='audio'||type=='video'?{vol:1,mute:false,aclips:[]}:{})});
 const newDoc=o=>({v:2,id:uid(),bl:o.bl,pal:PAL0.map(x=>x[1]),name:o.name,w:o.w,h:o.h,fps:o.fps,bg:o.bg,n:12,start:0,end:11,mod:Date.now(),thumb:'',layers:[mkLayer('Layer 1','raster')],aud:{}});
-/* New-project dialogs: ratio and orientation buttons that fill the two Size boxes. `base` is the short side of 1:1, 4:3 and 16:9; A4 is at 150 dpi. Typing a size by hand still works and updates the highlight */
-function sizeButtons(wi,hi,base){const W=$(wi),H=$(hi),lab=W.parentNode.previousElementSibling,R={'1:1':[base,base],'4:3':[Math.round(base*4/3),base],'16:9':[Math.round(base*16/9),base],A4:[1754,1240]};let port=false;
+/* New-project dialogs: ratio and orientation buttons that fill the two Size boxes. Every preset is Full HD: its short side is 1080. Typing a size by hand still works and updates the highlight */
+function sizeButtons(wi,hi){const W=$(wi),H=$(hi),lab=W.parentNode.previousElementSibling,R={'1:1':[1080,1080],'4:3':[1440,1080],'16:9':[1920,1080],A4:[1528,1080]};let port=false;
 const row=(title,keys)=>{const l=document.createElement('label'),s=document.createElement('span');l.textContent=title;s.style.cssText='display:flex;gap:4px';s.innerHTML=keys.map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join('');lab.before(l,s);return[...s.children]};
 const rs=row('Preset',Object.keys(R).map(k=>[k,k])),os=row('Orientation',[['l','Landscape'],['p','Portrait']]);
 const sync=()=>{const w=+W.value,h=+H.value;if(w!=h)port=h>w;for(const b of rs){const[a,c]=R[b.dataset.k];b.classList.toggle('on',Math.max(w,h)==a&&Math.min(w,h)==c)}for(const b of os)b.classList.toggle('on',(b.dataset.k=='p')==port)};
