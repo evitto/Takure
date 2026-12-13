@@ -677,7 +677,10 @@ function xfHit(p,Q,Z){Z=Z||S.z;const hs=xfHandles(Q,Z),r=11/Z,H=[hs[8],...hs.sli
 const q=Q||S.xf.q;cx.beginPath();q.forEach((a,i)=>i?cx.lineTo(a[0],a[1]):cx.moveTo(a[0],a[1]));cx.closePath();if(cx.isPointInPath(p.x,p.y))return{k:'mv'};
 if(q.some(a=>Math.hypot(a[0]-p.x,a[1]-p.y)<=34/Z))return{k:'rot',H:{t:'rot',c:hs[8].c}};return null}
 const ROTCUR=`url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M20 12a8 8 0 11-2.5-5.8M20 4v5h-5' stroke='#fff' stroke-width='4.5'/><path d='M20 12a8 8 0 11-2.5-5.8M20 4v5h-5' stroke='#000' stroke-width='2'/></svg>")}") 12 12, crosshair`;
-const xfCur=p=>{const h=xfHit(p);return !h?'':h.k=='rot'?ROTCUR:h.k=='mv'?'move':'pointer'};
+/* TRANSFORM BOX RULE (see Takure.md): everything that can be moved / scaled / rotated on a canvas uses xfHandles (where the
+   handles are), drawXf (how they look), xfHit (what is under the pointer) and xfCursor (which cursor). No tool draws its own */
+const xfCursor=h=>!h?'':h.k=='rot'?ROTCUR:h.k=='mv'?'move':'pointer';
+const xfCur=(p,Q,Z)=>xfCursor(xfHit(p,Q,Z));
 function xfHandles(Q,Z){Z=Z||S.z;const q=Q||S.xf.q,m=j=>[(q[j][0]+q[(j+1)%4][0])/2,(q[j][1]+q[(j+1)%4][1])/2],c=[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4],m0=m(0);let nx=q[1][1]-q[0][1],ny=q[0][0]-q[1][0];const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if((m0[0]-c[0])*nx+(m0[1]-c[1])*ny<0){nx=-nx;ny=-ny}const d=26/Z;
 return[...q.map((p,i)=>({t:'c',i,p})),...[0,1,2,3].map(j=>({t:'e',i:j,p:m(j)})),{t:'rot',p:[m0[0]+nx*d,m0[1]+ny*d],c}]}
 function drawXf(cx,Q,Z){Z=Z||S.z;const q=Q||S.xf.q,r=5/Z;cx.save();cx.setLineDash([]);cx.lineWidth=1.5/Z;cx.strokeStyle='#4af';cx.fillStyle='#fff';cx.beginPath();q.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.stroke();
@@ -707,8 +710,8 @@ function vxGroup(it){if(!it.length)return null;if(it.length==1)return it[0].q;co
 const VXE_S={ox:()=>CW()/2,oy:()=>CH()/2,z:()=>S.z,P:e=>P(e),push:()=>snap(),live:()=>render(),done:()=>change(),
 items(){const d=S.doc,l=d&&L();if(!l||l.type!='video'||S.play)return[];const o=[];for(const ly of d.layers){if(ly.type!='video'||ly.locked||!ly.vis||!ly.aclips)continue;const c=vclipAt(ly,S.cur/d.fps);if(c&&S.asel.has(c.id)){const[w,h]=vxDims(d,c);o.push({c,w,h,q:vxQ(c,w,h,CW()/2,CH()/2)})}}return o}};
 const vxQS=()=>{const it=VXE_S.items();return it.length?vxGroup(it):null};
-function vxCur(env,p){const it=env.items();if(!it.length)return'';const h=xfHit(p,vxGroup(it),env.z());return!h?'':h.k=='rot'?ROTCUR:h.k=='mv'?'move':'pointer'}
-function vxDrag(env,e,el){const it=env.items();if(!it.length)return false;const p=env.P(e),q0=vxGroup(it),h=xfHit(p,q0,env.z());if(!h)return false;e.preventDefault();el.setPointerCapture(e.pointerId);
+function vxCur(env,p){const it=env.items();return it.length?xfCur(p,vxGroup(it),env.z()):''}
+function vxDrag(env,e,el){const it=env.items();if(!it.length)return false;const p=env.P(e),q0=vxGroup(it),h=xfHit(p,q0,env.z());if(!h)return false;e.preventDefault();el.setPointerCapture(e.pointerId);el.style.cursor=xfCursor(h);
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,ox=env.ox(),oy=env.oy(),multi=it.length>1,gc=[q0.reduce((a,b)=>a+b[0],0)/4,q0.reduce((a,b)=>a+b[1],0)/4],
 ini=it.map(i=>({c:i.c,w:i.w,h:i.h,px:i.c.px||0,py:i.c.py||0,rot:i.c.rot||0,sc:i.c.sc||1,sy:i.c.sy||1})),g=h.k=='mv'?{t:'mv'}:{t:h.H.t,i:h.H.i,c:h.H.c,a0:h.H.c?Math.atan2(p.y-h.H.c[1],p.x-h.H.c[0]):0};let m=0;
 const mv=ev=>{const pp=env.P(ev),dx=Math.round(pp.x-p.x),dy=Math.round(pp.y-p.y);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;env.push()}

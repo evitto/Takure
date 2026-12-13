@@ -584,7 +584,9 @@ e.preventDefault();e.stopImmediatePropagation();if(l.locked)return note('Layer i
 const p=P(e),Z=S.z,f=fa(l,S.cur),tol=6/Z,node=S.tool=='node',dbl=vDbl(e);let g=vsGet();
 if(node&&g){const h=vNodeHit(g,p,Z);if(h){if(cyBlock())return;if(dbl&&h.kind=='a'){S.vdc=null;snap();if(vToggle(g.sts[h.gi],h.ni))change();return}
 if(h.kind=='a'&&e.shiftKey){const k=vnk(h.si,h.ni);S.vn=S.vn||new Set();S.vn.has(k)?S.vn.delete(k):S.vn.add(k);render();return}return vNodeDrag(e,g,h)}}
-if(!node&&g){const b=vBoxT(g.sts),h=b&&xfHit(p,vQ(b),Z);if(h&&h.k!='mv'){if(!cyBlock())vXform(e,g,vQ(b),h);return}}
+if(!node&&g){const b=vBoxT(g.sts),h=b&&xfHit(p,vQ(b),Z);if(h&&h.k!='mv'){stage.style.cursor=xfCursor(h);if(!cyBlock())vXform(e,g,vQ(b),h);return}
+/* as with every transform box, dragging inside it moves what is in it (a stroke under the pointer is picked first) */
+if(h&&!node&&vMode(e)=='new'&&!(f&&vHit(f,p,tol)>=0)){stage.style.cursor='move';if(!cyBlock())vMove(e,g);return}}
 const hi=f?vHit(f,p,tol):-1;
 if(hi>=0){if(node){if(g&&g.idx.includes(hi)&&dbl){S.vdc=null;if(cyBlock())return;const gi=g.idx.indexOf(hi),st=g.sts[gi];if(vAddNode({...st,k:st.k.map(a=>a.slice())},p,tol)>=0){snap();const ni=vAddNode(st,p,tol);S.vn=new Set([vnk(hi,ni)]);change()}return}
 const md=vMode(e);S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};if(!S.vs.idx.length)S.vs=null;S.vn=null;render();return}
@@ -670,7 +672,7 @@ if(S.tool=='zoom')return zoomDown(e);if(vxDrag(VXE_S,e,stage))return;const p=P(e
 if(t=='pick'){const c=tmp.getContext('2d',{willReadFrequently:true});tmp.width=CW();tmp.height=CH();paint(c,S.cur,0,'p');const d=c.getImageData(clamp(p.x|0,0,CW()-1),clamp(p.y|0,0,CH()-1),1,1).data;if(d[3]){S.a=+(d[3]/255).toFixed(2);setColor(hex([d[0],d[1],d[2]]));recent()}return}
 if(t!='pick'&&t!='select'&&cyBlock())return;
 if(t=='select'){if(l.type!='raster')return note('This tool only works on raster layers');const md=e.altKey?'sub':e.shiftKey?'add':S.sx;if(md=='new'&&S.sel&&S.sel.w>2&&inSel(p)){if(!cyBlock())S.mv=p;return}commitFloat();S.pre=hent();S.selBase=md!='new'?S.sel:null;S.selMode=md;S.sel=S.sm=='lasso'?{m:'lasso',pts:[[p.x,p.y]],x:p.x,y:p.y,w:0,h:0}:{m:S.sm,x:p.x,y:p.y,w:0,h:0,ox:p.x,oy:p.y};S.mkm={sh:e.shiftKey,al:e.altKey};S.mkLast=null;S.mk=1;render();return}
-if(t=='xf'){if(!xfBegin())return note('Nothing to transform on this frame');if(S.xf.vec)vxfApply();const h=xfHit(p),q0=S.xf.q.map(a=>[...a]);
+if(t=='xf'){if(!xfBegin())return note('Nothing to transform on this frame');if(S.xf.vec)vxfApply();const h=xfHit(p),q0=S.xf.q.map(a=>[...a]);stage.style.cursor=xfCursor(h);
 if(h){if(h.k=='mv')S.xg={t:'mv',p,q0};else{const H=h.H;S.xg={t:H.t,i:H.i,p,q0,c:H.c,a0:H.c?Math.atan2(p.y-H.c[1],p.x-H.c[0]):0}}if(S.xf.vec){vdStart(S.xf.vec.f,S.xf.vec.ini.map(t=>t.st),q0);S.vd.q=q0}}return}
 if(t=='fill'){if(l.type!='raster')return note('This tool only works on raster layers');snap();const f=ensure();floodSel(p.x,p.y);f.img=work.toDataURL();img(f.img);recent();change();return}
 /* every brush / eraser press made during one continuous Shift hold shares a single undo step (S.sg = that history entry; any other history change ends the group) */
@@ -679,8 +681,11 @@ if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work
 /* with a start point (same layer and frame) a Shift press draws the line to here at once; dragging on continues as a hor/ver stroke from here */
 const lp=e.shiftKey&&(t=='brush'||t=='eraser')&&S.lp&&S.lp.lid==l.id&&S.lp.at==S.cur?S.lp:null;
 if((t=='brush'||t=='eraser')&&S.shape!='free')S.shp={a:{x:p.x,y:p.y},last:p,moved:0};else{S.shp=null;if(lp)shiftLine(lp,p);else seg(p,p)}});
+/* the cursor for whichever transform box is on the canvas: transform / onion out-of-peg, video clips, or picked vector strokes */
+function boxCur(p){if(S.tool=='zoom'||S.tool=='rot'||S.space||S.play)return'';if(S.xf)return xfCur(p);const v=vxCur(VXE_S,p);if(v)return v;const g=S.tool=='select'&&vsPick(),b=g&&vBoxT(g.sts);return b?xfCur(p,vQ(b),S.z):''}
 stage.addEventListener('pointermove',e=>{if(S.pan){S.px=e.clientX-S.pan.x;S.py=e.clientY-S.pan.y;view();return}if(S.rg){const r=stage.getBoundingClientRect(),raw=S.rg.r+(Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))-S.rg.a)*180/Math.PI,dl=((e.shiftKey?Math.round(raw/15)*15:raw)-S.rg.r)*Math.PI/180,co=Math.cos(dl),si=Math.sin(dl);S.rot=S.rg.r+dl*180/Math.PI;S.px=S.rg.px*co-S.rg.py*si;S.py=S.rg.px*si+S.rg.py*co;view();return}const p=P(e);
-if(S.tool=='xf'){if(!S.xg)stage.style.cursor=S.xf?xfCur(p):''}else{const vc=S.tool=='zoom'||S.space?'':vxCur(VXE_S,p);if(vc||stage.style.cursor)stage.style.cursor=vc}
+/* the cursor is left alone while a button is held, so it does not change in the middle of a drag */
+if(!e.buttons){const c=boxCur(p);if(c||stage.style.cursor)stage.style.cursor=c}
 if(S.drawing){if(!S.mvd&&Math.hypot(e.clientX-S.dq.x,e.clientY-S.dq.y)>=3)S.mvd=1;if(S.shp){if(S.mvd){S.shp.moved=1;S.shp.last=p;shapeDraw(e,p)}}else{const all=(S.st||L().type=='raster')&&!e.shiftKey&&!drawBr().sm&&e.getCoalescedEvents?e.getCoalescedEvents():[];if(all.length>1){S.sn=null;for(const c of all){S.raw=P(c);strokeTo(S.raw)}}else{const q=snapShift(e,p);S.raw=q;strokeTo(q)}}}else if(S.mk){const s=S.sel;if(s.m=='lasso'){const q=s.pts[s.pts.length-1];if(Math.hypot(p.x-q[0],p.y-q[1])>1.5){s.pts.push([p.x,p.y]);const xs=s.pts.map(a=>a[0]),ys=s.pts.map(a=>a[1]);s.x=Math.min(...xs);s.y=Math.min(...ys);s.w=Math.max(...xs)-s.x;s.h=Math.max(...ys)-s.y}}else{S.mkLast=p;selDrag(s,p,e)}render()}
 else if(S.mv){if(!S.fl){const more=multiTargets();if(more.some(f=>!img(f.img)))return;const r=lift();if(!r){S.mv=null;return}snap();if(more.length){S.fl=r;r.multi=multiCut(more,S.sel,r)}else{const t=fitContent(r);S.fl=t?t.fl:r;if(t)S.sel=t.sel}}const s=S.sel;const dx=Math.round(p.x-S.mv.x),dy=Math.round(p.y-S.mv.y);S.mv={x:S.mv.x+dx,y:S.mv.y+dy};S.fl.x+=dx;S.fl.y+=dy;s.x+=dx;s.y+=dy;if(s.pts)s.pts=s.pts.map(q=>[q[0]+dx,q[1]+dy]);if(s.inv){s.bx=(s.bx||0)+dx;s.by=(s.by||0)+dy}render()}
 else if(S.xg){const g=S.xg,q0=g.q0,dx=p.x-g.p.x,dy=p.y-g.p.y;let q;

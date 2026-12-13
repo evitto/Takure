@@ -53,6 +53,7 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **Clean screen** (`F`): turning it on always shows a notice with the key(s) to go back (`cleanHint`: the Clean screen shortcut(s) + Esc). Esc leaves it in the scene editor too.
 - **Project cards** show the type icon plus a letter label on its right: **S** = scene, **M** = movie (also in list view). The badge is a light chip (`#f1efe8`, black icon and letter) so it stays readable on dark thumbnails, in both themes.
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
+- **Every transform box is the same** (raster Transform, vector Transform, vector selection, video clips in the scene, video / scene clips in the movie, onion out-of-peg): same handles (`xfHandles` + `drawXf`), same hit areas (`xfHit`), same cursors (`xfCursor`: rotate icon in the ring outside a corner and on the top handle, pointer on corner / edge handles, move inside), and dragging inside the box moves. A new movable or scalable thing must use these four functions, never its own handles or cursor, and its cursor must be checked with every tool that can show the box.
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
 - Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
 - Dark and light themes both supported (Settings > Appearance).
