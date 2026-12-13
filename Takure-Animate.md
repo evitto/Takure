@@ -1,6 +1,6 @@
 # Takure Animate — notes (scene app)
 
-Read `Takure.md` first (shared rules, file layout, navigation rule). This file holds what is specific to the scene app. Files: `takure-animate.html` (scene code + New scene dialog), shared `takure-core.js` / `takure-core.css`.
+Read `Takure.md` first (shared rules, file layout, navigation rule). This file holds what is specific to the scene app. Files: `takure-animate.html` (scene code + New scene dialog, with size preset and orientation buttons from `sizeButtons`, short side 540), shared `takure-core.js` / `takure-core.css`.
 
 ## What is in `takure-animate.html`
 Sections of its inline script, in order: Timeline UI (layers, frames, clips, cycles UI, audio clip dragging, rectangle select, zoom, layer reorder, opacity widget), Workspace toolbars (`#top`, `#sub`, `#tb`, `tool(name)`, `act(name)`, `ui()`), Drawing + selection + input (brush engine and brush panel, brush export / import, fill, selection masks, Transform, stage pointer events, zoom tool, paste / drop images), then the New scene dialog wiring, the home `+` button and `Store.init()`.

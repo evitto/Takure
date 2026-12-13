@@ -304,6 +304,7 @@ rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const fin=new Promise
 try{for(let i=0;i<T;i++){chk();await mvVidPrep(d,i/fps);mvFrame(x,d,i/fps,W,H);req();say(`Recording ${Math.round(i/T*100)}%`);await wait(t0+(i+1)*1000/fps)}req()}finally{if(rec.state!='inactive')rec.stop();audioStop()}
 await fin;chk();dlBlob(new Blob(parts,{type:'video/webm'}),name+'.webm');say('Exported')}
 
+sizeButtons('#mw','#mh',720);
 $('#nw').onclick=()=>$('#dmv').showModal();
 Store.init().then(()=>{homeBar();list()});
 

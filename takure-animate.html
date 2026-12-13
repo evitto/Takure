@@ -788,6 +788,7 @@ if(a.lane)takeImages(fs,{l:S.doc.layers.find(x=>x.id==a.lane.dataset.l),T:Math.m
 addEventListener('keydown',e=>{if(!S.doc||$('#ws').hidden||$('#ds').open||$('#dl').open||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;const k=e.key.toLowerCase(),m=e.ctrlKey||e.metaKey;if(m&&k=='v')S.pvs=e.shiftKey;else if(k==' '){e.preventDefault();S.space=1}});
 $('#dn').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();$('#dn').close('ok')}});
 $('#dn').onclose=async()=>{if($('#dn').returnValue!='ok')return;const d=newDoc({bl:clamp(+$('#nbl').value||0,0,1000),name:$('#nn').value.trim()||'Untitled',w:clamp(+$('#nw_').value||960,16,4096),h:clamp(+$('#nh_').value||540,16,4096),fps:clamp(+$('#nf').value||12,1,60),bg:$('#nbg').checked?$('#nb').value:''});if(!await Store.create(d))return;await list();open(d.id)};
+sizeButtons('#nw_','#nh_',540);
 $('#nw').onclick=()=>$('#dn').showModal();
 Store.init().then(()=>{homeBar();list()});
 

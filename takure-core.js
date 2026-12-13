@@ -89,6 +89,15 @@ async function saveNow(){const d=S.doc;if(!d)return;commitFloat();clearTimeout(s
 /* ---------- Project model (versioned, id-based) ---------- */
 const mkLayer=(name,type)=>({id:uid(),name,type,vis:true,op:1,onion:false,clips:[],...(type=='audio'||type=='video'?{vol:1,mute:false,aclips:[]}:{})});
 const newDoc=o=>({v:2,id:uid(),bl:o.bl,pal:PAL0.map(x=>x[1]),name:o.name,w:o.w,h:o.h,fps:o.fps,bg:o.bg,n:12,start:0,end:11,mod:Date.now(),thumb:'',layers:[mkLayer('Layer 1','raster')],aud:{}});
+/* New-project dialogs: ratio and orientation buttons that fill the two Size boxes. `base` is the short side of 1:1, 4:3 and 16:9; A4 is at 150 dpi. Typing a size by hand still works and updates the highlight */
+function sizeButtons(wi,hi,base){const W=$(wi),H=$(hi),lab=W.parentNode.previousElementSibling,R={'1:1':[base,base],'4:3':[Math.round(base*4/3),base],'16:9':[Math.round(base*16/9),base],A4:[1754,1240]};let port=false;
+const row=(title,keys)=>{const l=document.createElement('label'),s=document.createElement('span');l.textContent=title;s.style.cssText='display:flex;gap:4px';s.innerHTML=keys.map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join('');lab.before(l,s);return[...s.children]};
+const rs=row('Preset',Object.keys(R).map(k=>[k,k])),os=row('Orientation',[['l','Landscape'],['p','Portrait']]);
+const sync=()=>{const w=+W.value,h=+H.value;if(w!=h)port=h>w;for(const b of rs){const[a,c]=R[b.dataset.k];b.classList.toggle('on',Math.max(w,h)==a&&Math.min(w,h)==c)}for(const b of os)b.classList.toggle('on',(b.dataset.k=='p')==port)};
+const set=(a,b)=>{if(!a||!b)return;W.value=port?Math.min(a,b):Math.max(a,b);H.value=port?Math.max(a,b):Math.min(a,b)};
+for(const b of rs)b.onclick=()=>{set(...R[b.dataset.k]);sync()};
+for(const b of os)b.onclick=()=>{port=b.dataset.k=='p';set(+W.value,+H.value);sync()};
+W.oninput=H.oninput=sync;sync()}
 const migrate=d=>{texLoad(d);if(!d.aud)d.aud={};for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
 /* ---------- State ---------- */
 const S={doc:null,cur:0,lid:null,tool:'brush',color:'#111111',a:1,sizeB:8,sizeE:8,hardB:null,hardE:100,lkH:0,opB:1,opE:1,lkS:0,lkO:0,z:1,px:0,py:0,flip:0,play:0,loop:1,hist:[],redo:[],recent:[],on:onLoad(),wf:null,sel:null,fl:null,drawing:0,sm:'rect',sx:'new',xf:null,xp:0,fr:1,xo:'n',at:null,xg:null,hsv:[0,0,.07]};S.cw=22;S.csel=new Set();opRender();
