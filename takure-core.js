@@ -273,6 +273,21 @@ else if(br.aa){c.beginPath();if(q<1)c.ellipse(x,y,r,r*q,th,0,7);else c.arc(x,y,r
    d = the main tip's size here; returns the step to the next dab */
 function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);if(+br.dc){const o=sct(++num.n,seed^0x6c8e9cf5,s*br.dc/100);x+=o[0];y+=o[1]}if(br.aa){c.beginPath();c.arc(x,y,s/2,0,7);c.fill()}else hardDab(c,x,y,s/2);return Math.max(.5,s*(+br.dp||80)/100)}
 const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
+/* ---------- Boiling lines ----------
+stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
+The time is the frame's when playing or exporting (same result every time) and the clock in the editor, so lines boil while paused too */
+const BOIL_DEF={on:1,a:2,s:30,r:8,n:3};
+const boilOf=st=>{const b=st.boil;if(!b||!b.on)return null;const c=(k,lo,hi)=>Math.max(lo,Math.min(hi,+b[k]||BOIL_DEF[k]));return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8))}};
+let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
+const boilNow=()=>BOILAT!=null?BOILAT:S.drawing?BOILHOLD:(BOILHOLD=performance.now()/1000);
+const boilPhase=b=>Math.floor(boilNow()*b.r+1e-6)%b.n;
+const boilSig=strokes=>{let o='';for(const s of strokes){const b=boilOf(s);if(b)o+=boilPhase(b)}return o};
+const bhash=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k+1,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/2147483647.5-1};
+/* smooth noise over the canvas, so strokes that touch stay joined */
+const bnoise=(x,y,k)=>{const i=Math.floor(x),j=Math.floor(y),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j);return(bhash(i,j,k)*(1-u)+bhash(i+1,j,k)*u)*(1-v)+(bhash(i,j+1,k)*(1-u)+bhash(i+1,j+1,k)*u)*v};
+function boilPts(f,b){const k=boilPhase(b)*2;for(const p of f){const x=p.x/b.s,y=p.y/b.s;p.x+=b.a*bnoise(x,y,k);p.y+=b.a*bnoise(x,y,k+1)}return f}
+/* a boiling stroke is always stamped; strokes without full brush settings get a plain round brush */
+const boilStroke=st=>st.br&&st.br.sp?st:{...st,br:{aa:true,sp:8,mo:100,...(st.br||{ps:true,pmin:0,pmax:100})}};
 const vSpread=st=>1+(st.br&&+st.br.sc||0)/50;
 const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
 const vDualDab=(t,st,num={n:0})=>(x,y,pr)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)),st.br,num,st.br.seed);
@@ -280,7 +295,7 @@ const vDualDab=(t,st,num={n:0})=>(x,y,pr)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,
 function vWalk(k,tr,dab){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
 const VT2=document.createElement('canvas');
 const vBuf=(cv,w,h,col)=>{if(cv.width<w)cv.width=w;if(cv.height<h)cv.height=h;const t=cv.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,w,h);t.fillStyle=col;return t};
-function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,f=vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k;x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
+function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,bo=boilOf(st),f=bo?boilPts(vFlat(st,2),bo):vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k;x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
 x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
 const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const pts=f.map(p=>[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab)};
 run(vDab(t,st));t.globalAlpha=1;texMask(t,br,x0,y0,w,h);
@@ -294,7 +309,7 @@ const t=LV.c.getContext('2d'),grow=p=>{const r=st.s*vf(st,p[2])/2*vSpread(st)+2,
 vWalk(k,LV.tr,vDab(t,st,LV.num));if(LV.d)vWalk(k,LV.tr2,vDualDab(LV.d.getContext('2d'),st,LV.num2));
 const x=Math.max(0,Math.floor(LV.b[0])),y=Math.max(0,Math.floor(LV.b[1])),w=Math.min(W,Math.ceil(LV.b[2]))-x,h=Math.min(H,Math.ceil(LV.b[3]))-y;if(!(w>0&&h>0))return;
 const v=vBuf(VT,w,h,st.c);v.drawImage(LV.c,x,y,w,h,0,0,w,h);v.setTransform(1,0,0,1,-x,-y);texMask(v,br,x,y,w,h);if(LV.d){v.setTransform(1,0,0,1,0,0);v.globalCompositeOperation=dualOp(br);v.drawImage(LV.d,x,y,w,h,0,0,w,h)}const g=c.globalAlpha;c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x,y,w,h);c.globalAlpha=g}
-function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k||!s.k.length)continue;if(s.br&&s.br.sp){vStamp(c,s,g);continue}c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
+function vec(c,ss){const g=c.globalAlpha;c.lineCap=c.lineJoin='round';for(const s of ss){if(!s.k||!s.k.length)continue;if(boilOf(s)){vStamp(c,boilStroke(s),g);continue}if(s.br&&s.br.sp){vStamp(c,s,g);continue}c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}c.globalAlpha=g}
 /* fit smooth cubic Beziers to raw pen points [{x,y,w}] (Schneider's algorithm); tol = largest allowed gap in canvas px; returns nodes */
 function vFit(P,tol){const q=[];for(const p of P){const l=q[q.length-1];if(l&&Math.hypot(p.x-l.x,p.y-l.y)<.05)l.w=Math.max(l.w,p.w);else q.push({x:p.x,y:p.y,w:p.w})}
 if(q.length==1){const p=q[0];return[vnode(p.x,p.y,p.w,p.x,p.y,p.x,p.y)]}
@@ -324,11 +339,11 @@ function bezSplit(c,t){const[a,b,d,e]=c,L=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-
 function bezSub(c,t0,t1){let r=c;if(t0>0)r=bezSplit(r,t0)[1];if(t1<1){const u=t0<1?(t1-t0)/(1-t0):1;r=bezSplit(r,u)[0]}return r}
 const vdist=(p,path)=>{let m=1e9;if(path.length==1)return Math.hypot(p.x-path[0][0],p.y-path[0][1]);for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p.x-a[0])*dx+(p.y-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const e=Math.hypot(p.x-a[0]-dx*t,p.y-a[1]-dy*t);if(e<m)m=e}return m};
 /* the part of an (open) stroke between samples p0 and p1, or null when it is only a sliver */
-function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,s:st.s,br:st.br,k:[k[0]]};
+function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,s:st.s,br:st.br,boil:st.boil,k:[k[0]]};
 for(let i=p0.i;i<=p1.i&&i<k.length-1;i++){const A=k[i],B=k[i+1],t0=i==p0.i?p0.t:0,t1=i==p1.i?p1.t:1;if(t1-t0<1e-6)continue;pcs.push({c:bezSub([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t0,t1),w0:A[2]+(B[2]-A[2])*t0,w1:A[2]+(B[2]-A[2])*t1})}
 if(!pcs.length)return null;const nd=[],f=pcs[0].c;nd.push(vnode(f[0][0],f[0][1],pcs[0].w0,f[0][0],f[0][1],f[1][0],f[1][1]));
-pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,br:st.br,k:nd}}
-function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const p=st.s*w/2*vSpread(st);return[x0-p,y0-p,x1+p,y1+p]}
+pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,br:st.br,boil:st.boil,k:nd}}
+function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const bo=boilOf(st),p=st.s*w/2*vSpread(st)+(bo?bo.a:0);return[x0-p,y0-p,x1+p,y1+p]}
 /* erase along a path (polyline, radius r): strokes it crosses are cut where it passes; returns true when anything changed */
 function vecErase(f,path,r){let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;for(const p of path){X0=Math.min(X0,p[0]);X1=Math.max(X1,p[0]);Y0=Math.min(Y0,p[1]);Y1=Math.max(Y1,p[1])}
 const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.push(st);continue}const b=vBox(st);if(b[2]<X0-r||b[0]>X1+r||b[3]<Y0-r||b[1]>Y1+r){res.push(st);continue}
@@ -338,23 +353,27 @@ if(hit)f.strokes=res;return hit}
 function body(c,l,f,ed){if(l.type=='raster'){const s=ed&&f.id==S.wf?work:img(f.img);s&&dr(c,s)}else vecFrame(c,f)}
 /* render cache: each vector drawing is painted once into its own canvas (cropped to the ink) and reused until a stroke changes. The stroke being drawn is painted live on top */
 const VFC=new Map(),VFMAX=48e6;
-const vItem=s=>({k:s.k,sig:[s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br],box:s.k&&s.k.length?vBox(s):null});
+const vItem=s=>({k:s.k,sig:[s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br,s.boil],box:s.k&&s.k.length?vBox(s):null});
 /* strokes changed in a cached frame (the eraser cuts a few at a time): repaint only the areas of the strokes that went or came; false when that is not enough */
 function vPatch(e,list){const at=new Map(e.items.map((it,i)=>[it.k,i])),kept=new Set(),dirty=[],items=[];let last=-1;
 for(const s of list){const i=at.get(s.k),it=e.items[i],n=vItem(s);items.push(n);if(it&&it.sig.every((v,j)=>v===n.sig[j])){if(i<last)return false;last=i;kept.add(i)}else if(n.box){const b=n.box;if(b[0]<e.x||b[1]<e.y||b[2]>e.x+e.c.width||b[3]>e.y+e.c.height)return false;dirty.push(b)}}
 e.items.forEach((it,i)=>{if(!kept.has(i)&&it.box)dirty.push(it.box)});e.items=items;if(!dirty.length)return true;
 const rs=dirty.map(b=>[Math.floor(b[0])-2,Math.floor(b[1])-2,Math.ceil(b[2])+2,Math.ceil(b[3])+2]),hit=b=>b&&rs.some(r=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1]),q=e.c.getContext('2d');
 q.save();q.beginPath();for(const r of rs)q.rect(r[0],r[1],r[2]-r[0],r[3]-r[1]);q.clip();q.clearRect(e.x,e.y,e.c.width,e.c.height);vec(q,list.filter((s,i)=>hit(items[i].box)));q.restore();return true}
-function vecFrame(c,f){const live=S.drawing&&S.st&&f.strokes[f.strokes.length-1]===S.st?S.st:null,list=live?f.strokes.slice(0,-1):f.strokes;
-if(list.length){const W=CW(),H=CH(),key=[W,H];for(const s of list)key.push(s.k,s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br);let e=VFC.get(f);VFC.delete(f);
-if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){const old=e&&e.c&&e.key.length<key.length&&e.key.every((v,i)=>v===key[i])?e:null,add=old?list.slice((old.key.length-2)/7):list;
+/* a drawing with boiling strokes is cached once per phase */
+const BOILKEYS=new WeakMap();
+function boilKey(f,list){const sig=boilSig(list);if(!sig)return f;let m=BOILKEYS.get(f);if(!m)BOILKEYS.set(f,m=new Map());let k=m.get(sig);if(!k)m.set(sig,k={});return k}
+function vecFrame(c,f){const at=BOILAT;BOILAT=boilNow();try{vecDraw(c,f)}finally{BOILAT=at}}
+function vecDraw(c,f){const live=S.drawing&&S.st&&f.strokes[f.strokes.length-1]===S.st?S.st:null,list=live?f.strokes.slice(0,-1):f.strokes;
+if(list.length){const W=CW(),H=CH(),key=[W,H];for(const s of list)key.push(s.k,s.k&&s.k.length,s.c,s.o,s.s,s.z,s.br,s.boil);const id=boilKey(f,list);let e=VFC.get(id);VFC.delete(id);
+if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){const old=e&&e.c&&e.key.length<key.length&&e.key.every((v,i)=>v===key[i])?e:null,add=old?list.slice((old.key.length-2)/8):list;
 if(!old&&e&&e.c&&e.key[0]===W&&e.key[1]===H&&vPatch(e,list))e.key=key;else{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of add)if(s.k&&s.k.length){const b=vBox(s);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
 x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;if(old){x0=Math.min(x0,old.x);y0=Math.min(y0,old.y);x1=Math.max(x1,old.x+old.c.width);y1=Math.max(y1,old.y+old.c.height)}x0=Math.max(0,x0);y0=Math.max(0,y0);const w=Math.min(W,x1)-x0,h=Math.min(H,y1)-y0;e={key,x:x0,y:y0,c:null};if(w>0&&h>0){e.c=document.createElement('canvas');e.c.width=w;e.c.height=h;const q=e.c.getContext('2d');if(old)q.drawImage(old.c,old.x-x0,old.y-y0);q.translate(-x0,-y0);vec(q,add)}e.items=list.map(vItem)}}
-VFC.set(f,e);if(e.c)c.drawImage(e.c,e.x,e.y);let n=0;for(const v of VFC.values())n+=v.c?v.c.width*v.c.height:0;for(const[k,v]of VFC){if(n<=VFMAX||k===f)break;n-=v.c?v.c.width*v.c.height:0;VFC.delete(k)}}
+VFC.set(id,e);if(e.c)c.drawImage(e.c,e.x,e.y);let n=0;for(const v of VFC.values())n+=v.c?v.c.width*v.c.height:0;for(const[k,v]of VFC){if(n<=VFMAX||k===id)break;n-=v.c?v.c.width*v.c.height:0;VFC.delete(k)}}
 if(live){if(live.br&&live.br.sp&&S.sraw&&!S.shp)vLive(c,live);else{const g=c.globalAlpha;vec(c,[live]);c.globalAlpha=g}}else LV=null}
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
 let OEC=new WeakMap();
-function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
+function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes)+boilSig(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
 function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||oeSrc(l,f,e.b),e.q)}finally{S.saa=a}}else body(t,l,f,0);t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
 function onionOf(c,l,t,ed){if(l.type=='video'||!ed||!l.onion)return;const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}
 function layerOf(c,l,t,ed){const d=S.doc;if(l.type=='video'){vdraw(c,l,t/d.fps,d,BL());return}const f=fa(l,t);if(f){c.globalAlpha=l.op;body(c,l,f,ed);c.globalAlpha=1}}
@@ -366,11 +385,15 @@ if(F.key!=key){F.key=key;for(const k of[SKU,SKO]){k.width=W;k.height=H}let c=SKU
 else if(F.r){cx.save();clipTo(cx,F.r);frame();cx.restore()}
 F.r=null;return true}
 function clipTo(c,r){const x=Math.floor(r[0]),y=Math.floor(r[1]);c.beginPath();c.rect(x,y,Math.ceil(r[2])-x,Math.ceil(r[3])-y);c.clip()}
-function paint(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
+function paint(c,t,ed,m){const at=BOILAT;if(!ed)BOILAT=t/(S.doc.fps||12);try{paintAll(c,t,ed,m)}finally{BOILAT=at}}
+function paintAll(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
 for(const l of d.layers){if(!l.vis)continue;onionOf(c,l,t,ed);layerOf(c,l,t,ed)}c.restore()}
 /* render() asks for a repaint, at most one per animation frame (a pen sends many events per frame); render.now() paints at once. While playing, the loop already runs once per frame */
 let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimationFrame(()=>{RQ=0;renderNow()}))}render.now=()=>{cancelAnimationFrame(RQ);RQ=0;renderNow()};
 function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}paint(cx,S.cur,!S.play);if(S.play){overlay();return}if(S.xf&&!S.xf.on){if(!S.xf.vec)warp(cx,S.xf.c,S.xf.q);overlay();return}if(S.fl)cx.drawImage(S.fl.c,S.fl.x,S.fl.y);overlay()}
+/* editor only, while not playing: repaint when a boiling stroke in view moves on to its next phase */
+let BOILSEEN='';
+setInterval(()=>{if(APP!='scene'||!S.doc||S.play||S.drawing||S.vd||S.mv||S.xg||X.busy||document.hidden||$('#ws').hidden)return;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector')continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(f.strokes)}if(k!==BOILSEEN){BOILSEEN=k;render()}},30);
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
 const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);

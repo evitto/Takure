@@ -131,10 +131,11 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
+- Boiling lines on vector strokes (`stroke.boil`), with a panel at the right of the canvas.
 - Security: project files are cleaned while parsing (`safeJSON`); use it for any new place that reads a `.takure` file.
 - Brush textures; vector strokes are painted with their full brush; per-frame vector render cache; history shares stroke node lists (`cl`), so never edit a node list in place.
 - Vector strokes: apply a brush and set thickness on picked strokes; scaling no longer changes thickness; strokes store raw pen pressure plus their brush (`br`).
