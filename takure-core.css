@@ -203,5 +203,6 @@ input[type=color]:disabled{opacity:.35}
 #bp .hint{margin:0;font-size:11px;opacity:.6;white-space:normal}
 #bp .hint[hidden]{display:none}
 .tpk{position:fixed;z-index:30;pointer-events:none;border:1px dashed #fff;outline:1px dashed #000;box-sizing:border-box}
+/* touch screens: the lock buttons at the bottom of the canvas / preview */#tn{position:absolute;left:8px;bottom:8px;z-index:5;display:flex;gap:4px;padding:4px;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:6px}#tn button{width:auto;height:32px;padding:0 10px;font-size:12px}#ws.clean #tn,#mv.clean #tn{display:none}#stage,#mvs{-webkit-touch-callout:none}
 
 #sub .zmo label,.vxp.zmo label{display:flex;align-items:center;gap:6px;font-size:12px}#sub .zmo input[type=range],.vxp.zmo input[type=range]{width:130px;padding:0;background:none;border:0}#sub .zmo input[type=number],.vxp.zmo input[type=number]{width:54px;-moz-appearance:textfield;appearance:textfield}.zmo input::-webkit-inner-spin-button{-webkit-appearance:none}.vxp.zmo{left:auto;right:8px}

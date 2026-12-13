@@ -1,6 +1,6 @@
 # Takure Movie Maker — notes (movie app)
 
-Read `Takure.md` first (shared rules, file layout, navigation rule). This file holds what is specific to the movie app. Files: `takure-movie-maker.html` (movie editor + New movie dialog), shared `takure-core.js` / `takure-core.css`.
+Read `Takure.md` first (shared rules, file layout, navigation rule). This file holds what is specific to the movie app. Files: `takure-movie-maker.html` (movie editor + New movie dialog, with size preset and orientation buttons from `sizeButtons` (Full HD, short side 1080)), shared `takure-core.js` / `takure-core.css`.
 
 ## What is in `takure-movie-maker.html`
 The movie editor script (`MV` state, `mv*` functions: model, save, scene loading, preview drawing, timeline, clips, library, export, settings hooks), the `#mv` / `#tm` / `#mcm` markup, the New movie dialog `#dmv`, the home `+` button and `Store.init()`. The video transform panel and its helpers (`VX`, `vxDrag`, …) live in the core; the movie-only parts (`VXM`, `VXE_M`, `vxDimsM`, `mvOv`) are in this file.

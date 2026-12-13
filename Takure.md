@@ -10,7 +10,7 @@ Notes are split so a chat loads only what it needs. **Always import this file**,
 
 Keep notes up to date: when a feature, shortcut default or convention changes, update the matching notes file in the same turn and give back every file that changed. Ask for exact-string patches, not whole files: the code is dense and compact.
 
-## Apps and files (all in one folder, no subfolder)
+## Apps and files (in one folder; only `brushes/`, `icons/` and `tools/` are subfolders)
 
 | File | What it is |
 |---|---|
@@ -19,6 +19,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 | `takure-movie-maker.html` | **Takure Movie Maker**: the movie app. Its inline script holds the movie editor (`mv*` functions, `MV` state, `#mv` markup, New movie dialog `#dmv`). |
 | `takure-core.js` | Code both apps need: util + icons, Storage, project model, state, clip model, cycles, renderer, history, frame / layer managers, audio + video layers, palette, settings, playback, transform geometry + video transform panel, keyboard shortcut system, project manager (home), export, home helpers. It also injects the shared HTML (home, `#ws`, dialogs). |
 | `takure-core.css` | All styles (one stylesheet for both apps). |
+| `manifest.webmanifest`, `pwa.js`, `sw.js`, `icons/` | Installable app (PWA). `pwa.js` registers `sw.js` over http(s) only; `sw.js` is network first with an offline copy. Add a new app file to its `FILES` list. |
 
 - Load order in each app page: `const APP='scene'|'movie'` (inline) → `takure-core.js` → the app's inline script. The core runs first, so **core code may only call app code at event / call time, never while it loads** (a top-level call to a function that lives in an app file fails).
 - The movie editor draws scenes with the scene renderer, so scene-editing code that the renderer touches stays in the core. Movie Maker therefore carries the scene editor code it does not use; that is by design, so shared code exists once.
@@ -58,7 +59,8 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
 - Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
 - Dark and light themes both supported (Settings > Appearance).
-- Projects are saved as files on the computer, not in browser storage.
+- **Touch gestures** (`touchNav` in core, called once by each app): capture-phase pointer listeners on `window`, so they run before canvas handlers. Keys `takure.finger`, `takure.penseen`, `takure.lockzoom`, `takure.lockrot`.
+- Projects are saved as files on the computer. Only where there is no folder access (`Store.fs` false: Safari, Firefox, some phones) is the project kept in IndexedDB (`takure-fs`, key `d:`+id, via `Store.keep`); Save then also downloads a copy.
 - Layer toggle icons (alpha lock, onion skin) show a **filled** icon when on, not just a highlighted background.
 - **Video layers** are a layer type shared by scene and movie (see the Video layers section); a new clip-layer feature must work for audio **and** video layers (`isAL`).
 - **Notifications** (`note(m,ms)` and `toast(m,ms)`, same path) all appear at the bottom of the canvas, centered, stacked above the onion skin panel so they never overlap it. They wrap when long. The stack (`#sd`) steps aside via `noteAt()` if the brush panel reaches the bottom of the canvas. Only on the project manager page (no canvas) a fixed bottom toast is used.
@@ -132,7 +134,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.boilnew`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
