@@ -281,7 +281,7 @@ const boilOf=st=>{const b=st.boil;if(!b||!b.on)return null;const c=(k,lo,hi)=>Ma
 let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
 const boilNow=()=>BOILAT!=null?BOILAT:S.drawing?BOILHOLD:(BOILHOLD=performance.now()/1000);
 const boilPhase=b=>Math.floor(boilNow()*b.r+1e-6)%b.n;
-const boilSig=strokes=>{let o='';for(const s of strokes){const b=boilOf(s);if(b)o+=boilPhase(b)}return o};
+const boilSig=strokes=>{const o=new Set();for(const s of strokes){const b=boilOf(s);if(b)o.add(b.r+':'+b.n+':'+boilPhase(b))}return[...o].join()};
 const bhash=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k+1,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/2147483647.5-1};
 /* smooth noise over the canvas, so strokes that touch stay joined */
 const bnoise=(x,y,k)=>{const i=Math.floor(x),j=Math.floor(y),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j);return(bhash(i,j,k)*(1-u)+bhash(i+1,j,k)*u)*(1-v)+(bhash(i,j+1,k)*(1-u)+bhash(i+1,j+1,k)*u)*v};
