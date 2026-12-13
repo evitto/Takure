@@ -12,7 +12,7 @@ body{background:var(--bg);color:var(--t);font:13px/1.4 "Inter",system-ui,sans-se
 a.tile{width:240px;display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--b);border-radius:6px;background:var(--p);color:var(--t);text-decoration:none}
 a.tile:hover,a.tile:focus-visible{background:var(--h);outline:0}
 a.tile svg{width:32px;height:32px;color:var(--a)}a.tile b{font-size:15px;font-weight:600;color:var(--a)}
-.by{font-size:11px;opacity:.6}
+.by{font-size:11px;opacity:.6;text-align:center;line-height:1.6}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="tk-mark" viewBox="0 0 64 64"><g fill="currentColor" stroke="none"><path d="M20 27a12 6 0 0 1 24 0z"/><path d="M17 29h30l4.5 17a6 6 0 0 1-6 7.5h-27a6 6 0 0 1-6-7.5z"/><path d="M17.5 46L7 28.5a1.7 1.7 0 0 1 2.9-1.7L21 38z"/><circle cx="32" cy="19.5" r="2.4"/></g><path d="M21 28C19 10 45 10 43 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol></defs></svg>
 
 <div class="top"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f1efe8"/><use href="#tk-mark" width="64" height="64" style="color:#000"/></svg><h1>Takure</h1></div>
@@ -22,6 +22,7 @@ a.tile svg{width:32px;height:32px;color:var(--a)}a.tile b{font-size:15px;font-we
 </div>
 <div class="by">Created by evitto<br><span id="upd"></span></div>
 <script>/* last publish time, as the server reports it for this page */
-{const t=new Date(document.lastModified);if(!isNaN(t))document.getElementById('upd').textContent='Updated '+t.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</script>
+{const t=new Date(document.lastModified);const p=n=>String(n).padStart(2,'0');
+if(!isNaN(t))document.getElementById('upd').textContent=`Updated ${t.getFullYear()}.${p(t.getMonth()+1)}.${p(t.getDate())}-${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`}</script>
 <script>try{if(localStorage.getItem('takure.theme')=='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 </body></html>
