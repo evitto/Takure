@@ -10,7 +10,7 @@ Notes are split so a chat loads only what it needs. **Always import this file**,
 
 Keep notes up to date: when a feature, shortcut default or convention changes, update the matching notes file in the same turn and give back every file that changed. Ask for exact-string patches, not whole files: the code is dense and compact.
 
-## Apps and files (all in one folder, no subfolder)
+## Apps and files (in one folder; only `brushes/`, `icons/` and `tools/` are subfolders)
 
 | File | What it is |
 |---|---|
@@ -19,6 +19,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 | `takure-movie-maker.html` | **Takure Movie Maker**: the movie app. Its inline script holds the movie editor (`mv*` functions, `MV` state, `#mv` markup, New movie dialog `#dmv`). |
 | `takure-core.js` | Code both apps need: util + icons, Storage, project model, state, clip model, cycles, renderer, history, frame / layer managers, audio + video layers, palette, settings, playback, transform geometry + video transform panel, keyboard shortcut system, project manager (home), export, home helpers. It also injects the shared HTML (home, `#ws`, dialogs). |
 | `takure-core.css` | All styles (one stylesheet for both apps). |
+| `manifest.webmanifest`, `pwa.js`, `sw.js`, `icons/` | Installable app (PWA). `pwa.js` registers `sw.js` over http(s) only; `sw.js` is network first with an offline copy. Add a new app file to its `FILES` list. |
 
 - Load order in each app page: `const APP='scene'|'movie'` (inline) → `takure-core.js` → the app's inline script. The core runs first, so **core code may only call app code at event / call time, never while it loads** (a top-level call to a function that lives in an app file fails).
 - The movie editor draws scenes with the scene renderer, so scene-editing code that the renderer touches stays in the core. Movie Maker therefore carries the scene editor code it does not use; that is by design, so shared code exists once.
