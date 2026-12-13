@@ -17,6 +17,12 @@ Open `index.html` in a browser, or serve the folder with any static file server.
 
 A Chromium-based browser (Chrome, Edge) is recommended. There, projects are saved as files in a folder on your computer. Other browsers, including Safari on iPad and iPhone, keep projects inside the browser; use Save to download a `.takure` copy, because clearing the browser's data erases them. WebM video export needs `MediaRecorder` support.
 
+## Touch screens
+
+- **Pinch** with two fingers to zoom, move them to pan, and twist to rotate the canvas. The buttons at the bottom lock zoom or rotation.
+- **Two-finger tap** undoes, **three-finger tap** redoes.
+- With a pen, fingers only move the view. Change this in Settings, Canvas, Finger drawing.
+
 ## Install as an app
 
 Takure is a Progressive Web App. Open it from GitHub Pages (or any `https` address), then:
