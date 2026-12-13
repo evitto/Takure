@@ -158,13 +158,13 @@ let s=0;for(const k of t.clips){const el=k.f&&$(`#tl .clip[data-c="${k.id}"]`);i
 onDoc(ev=>{const v=Math.max(1,d0+Math.round((ev.clientX-x0)/S.cw))-d0;if(v!=dd){dd=v;preview()}},()=>{S.cd=0;if(dd){snap();for(const x of set)setDur(x.l,x.c,x.c.d+dd);fixN();change()}})}
 function ghosts(list){$$('#tl .dp').forEach(x=>x.remove());const inn=$('#tlin');
 for(const x of list){const ln=$(`#tl .lane[data-l="${x.lid}"]`);if(!ln)continue;const e=document.createElement('div');e.className='dp';e.style.cssText=`left:calc(${CTLW}px + ${x.s} * var(--cw,22px));width:calc(${x.d} * var(--cw,22px) - 1px);top:${ln.parentNode.offsetTop}px;height:${ln.offsetHeight}px`;inn.appendChild(e)}}
-function showDrop(p){const o=[];if(p){if(p.res.size){for(const[a,v]of p.res){let s=0;for(const c of v.clips){if(c.f&&S.csel.has(c.id))o.push({lid:S.doc.layers[a].id,s,d:c.d});s+=c.d}}}else for(const x of p.g)o.push({lid:S.doc.layers[x.a].id,s:x.s,d:x.c.d})}ghosts(o)}
-function drag(e,ce,cl){const x0=e.clientX,y0=e.clientY,off=e.clientX-ce.getBoundingClientRect().left;let moved=0,drop=null;S.cd=1;
-onDoc(ev=>{if(!moved){if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<5)return;moved=1;$$('#tl .clip.sel').forEach(c=>c.style.opacity=.4)}
+function showDrop(p){const o=[];if(p){if(p.res.size){for(const[a,v]of p.res){let s=0;for(const c of v.clips){if(c.f&&p.put.has(c.id))o.push({lid:S.doc.layers[a].id,s,d:c.d});s+=c.d}}}else for(const x of p.g)o.push({lid:S.doc.layers[x.a].id,s:x.s,d:x.c.d})}ghosts(o)}
+function drag(e,ce,cl){const x0=e.clientX,y0=e.clientY,off=e.clientX-ce.getBoundingClientRect().left;let moved=0,drop=null,dup=e.altKey;S.cd=1;
+onDoc(ev=>{if(!moved){if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<5)return;moved=1}dup=e.altKey||ev.altKey;$$('#tl .clip.sel').forEach(c=>c.style.opacity=dup?'':.4);
 const ln=laneUnder(ev.clientY),k=S.doc.layers.find(x=>x.id==ln.dataset.l),T=Math.round((ev.clientX-off-$('#tl .lane').getBoundingClientRect().left)/S.cw);
-drop={k,T};showDrop(plan(cl.id,S.doc.layers.indexOf(k),T));
+drop={k,T};showDrop(plan(cl.id,S.doc.layers.indexOf(k),T,dup));
 const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24},
-()=>{S.cd=0;showDrop(null);$$('#tl .clip.sel').forEach(c=>c.style.opacity='');if(moved&&drop&&!drop.k.locked){snap();moveClips(cl.id,S.doc.layers.indexOf(drop.k),drop.T)}})}
+()=>{S.cd=0;showDrop(null);$$('#tl .clip.sel').forEach(c=>c.style.opacity='');if(moved&&drop&&!drop.k.locked){snap();moveClips(cl.id,S.doc.layers.indexOf(drop.k),drop.T,dup)}})}
 $('#tl').addEventListener('pointermove',e=>{if(e.buttons&&!S.drawing&&!S.ld&&!S.od&&!S.cd){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('num'))go(+t.dataset.i)}});
 function startRename(n){n.contentEditable=true;n.focus();const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r);n.onblur=()=>{n.contentEditable=false;const l=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l);if(n.textContent.trim()&&n.textContent!=l.name){snap();l.name=n.textContent.trim();change()}};n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}else if(k.key=='Escape'){k.preventDefault();n.textContent=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l).name;n.blur()}}}
 $('#tl').addEventListener('dblclick',e=>{const n=e.target.closest('.nm');if(n&&!n.closest('.lk'))startRename(n)});
@@ -545,12 +545,15 @@ function vxfBegin(){const l=L(),f=fa(l,S.cur);if(!f||l.locked||!l.vis||cyBlock()
 const cur=clipAt(l,S.cur);if(!g&&cur&&S.csel.has(cur.id))sts=[...new Set(S.doc.layers.filter(m=>m.type=='vector'&&m.vis&&!m.locked).flatMap(m=>m.clips.filter(c=>S.csel.has(c.id)&&c.f).flatMap(c=>c.f.strokes)).concat(f.strokes))];
 sts=sts.filter(s=>s.k&&s.k.length);const b=sts.length&&vBoxT(sts);if(!b)return false;const q0=vQ(b);snap();
 S.xf={vec:{f,ini:sts.map(st=>({st,k:st.k})),ent:S.hist[S.hist.length-1]},q0,q:q0.map(p=>[...p]),m:null};render();return true}
+/* Alt-drag with the Transform tool: leave a copy of what is in the box as it is now */
+function xfLeave(q0){const x=S.xf;if(x.vec){vxfApply();const sts=x.vec.ini.map(t=>t.st);vLeaveCopies(sts);x.vec.dup=1;vdStart(x.vec.f,sts,q0)}
+else{warp(work.getContext('2d'),x.c,x.q);for(const m of x.multi||[])warp(m.rest.getContext('2d'),m.c,x.q);S.rd=null}}
 function vxfApply(){const x=S.xf,key=x.q.join();if(x._v===key)return;x._v=key;const same=key==x.q0.join(),fx=!same&&quadMap(x.q0,x.q);for(const t of x.vec.ini)t.st.k=same?t.k:vmap(t.k,fx)}
-function vxfEnd(){vxfApply();const x=S.xf;S.xf=S.xg=S.vd=null;if(x.q.join()==x.q0.join()){if(S.hist[S.hist.length-1]===x.vec.ent)S.hist.pop();ui();render()}else change()}
+function vxfEnd(){vxfApply();const x=S.xf;S.xf=S.xg=S.vd=null;if(x.q.join()==x.q0.join()&&!x.vec.dup){if(S.hist[S.hist.length-1]===x.vec.ent)S.hist.pop();ui();render()}else change()}
 function vxfDelete(){const x=S.xf,gone=new Set(x.vec.ini.map(t=>t.st));S.xf=S.xg=S.vd=null;for(const l of S.doc.layers)if(l.type=='vector')for(const c of l.clips)if(c.f&&c.f.strokes.some(s=>gone.has(s)))c.f.strokes=c.f.strokes.filter(s=>!gone.has(s));S.vs=null;change()}
 /* drag helper: the history snapshot is taken once, on the first real movement, and the change is committed on release */
 function vDrag(e,mv,done,pre){const p0=P(e);let m=0;stage.setPointerCapture(e.pointerId);
-const mm=ev=>{const pp=P(ev);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;snap();pre&&pre()}mv(pp,p0,ev);render()},
+const mm=ev=>{const pp=P(ev);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;snap();pre&&pre(ev)}mv(pp,p0,ev);render()},
 up=()=>{stage.removeEventListener('pointermove',mm);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);try{stage.releasePointerCapture(e.pointerId)}catch(x){}S.vd=null;if(done)done(m);if(m)change()};
 stage.addEventListener('pointermove',mm);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up)}
 const vmap=(k,fx)=>k.map(n=>{const a=fx(n[0],n[1]),b=fx(n[3],n[4]),c=fx(n[5],n[6]);return[vr(a[0]),vr(a[1]),n[2],vr(b[0]),vr(b[1]),vr(c[0]),vr(c[1])]});
@@ -562,7 +565,12 @@ const fit=(i,s)=>{const a=cb[i],b=cb[i+2],d=b-a,pad=Math.abs(q0[i?3:1][i]-q0[0][
 if(ev.shiftKey||S.xp){const m=cb[2]-cb[0]>=cb[3]-cb[1]?Math.abs(kx):Math.abs(ky);kx=Math.sign(sx)*m;ky=Math.sign(sy)*m}
 const mid=i=>(q[0][i]+q[i?3:1][i])/2,off=(i,s)=>((cb[i]+cb[i+2])/2-(q0[0][i]+q0[i?3:1][i])/2)*Math.sign(s),nx=mid(0)+off(0,sx),ny=mid(1)+off(1,sy);
 for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[nx+(x-(cb[0]+cb[2])/2)*kx,ny+(y-(cb[1]+cb[3])/2)*ky])},null,()=>vdStart(g.f,g.sts,q0))}
-function vMove(e,g){const ini=g.sts.map(st=>({st,k:st.k.map(n=>n.slice())}));const q0=vQ(vBoxT(g.sts));vDrag(e,(pp,p0)=>{const dx=Math.round(pp.x-p0.x),dy=Math.round(pp.y-p0.y);for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[x+dx,y+dy]);if(S.vd)S.vd.q=q0.map(a=>[a[0]+dx,a[1]+dy])},null,()=>vdStart(g.f,g.sts,q0))}
+/* Alt-drag: a copy of each stroke stays where it is now, underneath, and the picked one moves on */
+function vLeaveCopies(sts){const set=new Set(sts),seen=new Set(),cur=fa(L(),S.cur),g=vsGet(),picked=g?g.sts:[];
+for(const l of S.doc.layers)if(l.type=='vector')for(const c of l.clips){const f=c.f;if(!f||seen.has(f)||!f.strokes.some(s=>set.has(s)))continue;seen.add(f);f.strokes=f.strokes.flatMap(s=>set.has(s)?[{...s,...(s.boil?{boil:{...s.boil,sd:boilRand()}}:{})},s]:[s])}
+if(S.vs&&cur&&S.vs.fid==cur.id&&picked.length)S.vs={fid:cur.id,idx:picked.map(s=>cur.strokes.indexOf(s))}}
+/* click: what a press without a drag does */
+function vMove(e,g,click){const ini=g.sts.map(st=>({st,k:st.k.map(n=>n.slice())}));const q0=vQ(vBoxT(g.sts));vDrag(e,(pp,p0,ev)=>{const[dx,dy]=axisLock(Math.round(pp.x-p0.x),Math.round(pp.y-p0.y),ev.shiftKey);for(const t of ini)t.st.k=vmap(t.k,(x,y)=>[x+dx,y+dy]);if(S.vd)S.vd.q=q0.map(a=>[a[0]+dx,a[1]+dy])},m=>{if(!m&&click)click()},ev=>{if(e.altKey||ev.altKey)vLeaveCopies(g.sts);vdStart(g.f,g.sts,q0)})}
 /* nodes */
 const vnk=(i,n)=>i+':'+n;
 /* pointerdown events carry no click count, so a double click is two presses close in time and place */
@@ -571,7 +579,7 @@ function vNodeHit(g,p,Z){const r=9/Z;for(let gi=0;gi<g.sts.length;gi++){const k=
 for(let gi=0;gi<g.sts.length;gi++){const k=g.sts[gi].k;for(let ni=0;ni<k.length;ni++)if(Math.hypot(k[ni][0]-p.x,k[ni][1]-p.y)<=r)return{gi,si:g.idx[gi],ni,kind:'a'}}return null}
 function vNodeDrag(e,g,h){const byS=new Map();
 if(h.kind=='a'){if(!S.vn||!S.vn.has(vnk(h.si,h.ni))){S.vn=new Set([vnk(h.si,h.ni)])}render();for(const[s,n]of[...S.vn].map(x=>x.split(':').map(Number))){const gi=g.idx.indexOf(s);if(gi<0)continue;if(!byS.has(gi))byS.set(gi,{st:g.sts[gi],k:g.sts[gi].k.map(a=>a.slice()),ns:[]});byS.get(gi).ns.push(n)}
-vDrag(e,(pp,p0)=>{const dx=pp.x-p0.x,dy=pp.y-p0.y;for(const t of byS.values()){const nk=t.k.map(a=>a.slice());for(const n of t.ns){const a=t.k[n];nk[n]=[vr(a[0]+dx),vr(a[1]+dy),a[2],vr(a[3]+dx),vr(a[4]+dy),vr(a[5]+dx),vr(a[6]+dy)]}t.st.k=nk}},null,()=>vdStart(g.f,[...byS.values()].map(t=>t.st),vQ([0,0,1,1])));return}
+vDrag(e,(pp,p0,ev)=>{const[dx,dy]=axisLock(pp.x-p0.x,pp.y-p0.y,ev.shiftKey);for(const t of byS.values()){const nk=t.k.map(a=>a.slice());for(const n of t.ns){const a=t.k[n];nk[n]=[vr(a[0]+dx),vr(a[1]+dy),a[2],vr(a[3]+dx),vr(a[4]+dy),vr(a[5]+dx),vr(a[6]+dy)]}t.st.k=nk}},null,()=>vdStart(g.f,[...byS.values()].map(t=>t.st),vQ([0,0,1,1])));return}
 const st=g.sts[h.gi],k0=st.k.map(a=>a.slice()),a=k0[h.ni],io=h.kind=='o'?[5,6,3,4]:[3,4,5,6],ux=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l]},v1=ux(a[io[0]]-a[0],a[io[1]]-a[1]),v2=ux(a[io[2]]-a[0],a[io[3]]-a[1]),l1=Math.hypot(a[io[0]]-a[0],a[io[1]]-a[1]),l2=Math.hypot(a[io[2]]-a[0],a[io[3]]-a[1]),smooth=l1>.5&&l2>.5&&Math.abs(v1[0]*v2[1]-v1[1]*v2[0])<.06&&v1[0]*v2[0]+v1[1]*v2[1]<0,hx=a[io[0]],hy=a[io[1]];
 vDrag(e,(pp,p0,ev)=>{const n=a.slice(),nx=hx+pp.x-p0.x,ny=hy+pp.y-p0.y;n[io[0]]=vr(nx);n[io[1]]=vr(ny);if(smooth&&!ev.altKey){const d=ux(a[0]-nx,a[1]-ny);n[io[2]]=vr(a[0]+d[0]*l2);n[io[3]]=vr(a[1]+d[1]*l2)}const nk=k0.map(x=>x.slice());nk[h.ni]=n;st.k=nk},null,()=>vdStart(g.f,[st],vQ([0,0,1,1])))}
 function vAddNode(st,p,tol){const fl=vFlat(st,1.5);let b=null,bd=1e9;for(const q of fl){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b=q}}if(!b||bd>b.r+tol||b.t<.001||b.t>.999||st.k.length<2)return-1;const k=st.k,n=k.length,i=b.i,A=k[i],B=k[(i+1)%n],t=b.t,[l,r]=bezSplit([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t),nk=k.map(a=>a.slice());
@@ -675,11 +683,13 @@ if(node&&g){const h=vNodeHit(g,p,Z);if(h){if(cyBlock())return;if(dbl&&h.kind=='a
 if(h.kind=='a'&&e.shiftKey){const k=vnk(h.si,h.ni);S.vn=S.vn||new Set();S.vn.has(k)?S.vn.delete(k):S.vn.add(k);render();return}return vNodeDrag(e,g,h)}}
 if(!node&&g){const b=vBoxT(g.sts),h=b&&xfHit(p,vQ(b),Z);if(h&&h.k!='mv'){stage.style.cursor=xfCursor(h);if(!cyBlock())vXform(e,g,vQ(b),h);return}
 /* as with every transform box, dragging inside it moves what is in it (a stroke under the pointer is picked first) */
-if(h&&!node&&vMode(e)=='new'&&!(f&&vHit(f,p,tol)>=0)){stage.style.cursor='move';if(!cyBlock())vMove(e,g);return}}
+const altMove=e.altKey&&!e.shiftKey&&(S.sx||'new')=='new';
+if(h&&!node&&(vMode(e)=='new'||altMove)&&!(f&&vHit(f,p,tol)>=0)){stage.style.cursor='move';if(!cyBlock())vMove(e,g);return}}
 const hi=f?vHit(f,p,tol):-1;
 if(hi>=0){if(node){if(g&&g.idx.includes(hi)&&dbl){S.vdc=null;if(cyBlock())return;const gi=g.idx.indexOf(hi),st=g.sts[gi];if(vAddNode({...st,k:st.k.map(a=>a.slice())},p,tol)>=0){snap();const ni=vAddNode(st,p,tol);S.vn=new Set([vnk(hi,ni)]);change()}return}
 const md=vMode(e);S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};if(!S.vs.idx.length)S.vs=null;S.vn=null;render();return}
-const md=vMode(e);if(g&&g.idx.includes(hi)){if(md=='add'||md=='sub'){S.vs={fid:f.id,idx:g.idx.filter(i=>i!=hi)};if(!S.vs.idx.length)S.vs=null;render();return}}else S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};
+const md=vMode(e);if(g&&g.idx.includes(hi)&&e.altKey&&!e.shiftKey&&(S.sx||'new')=='new'){if(!cyBlock())vMove(e,g,()=>{S.vs={fid:f.id,idx:g.idx.filter(i=>i!=hi)};if(!S.vs.idx.length)S.vs=null;render()});return}
+if(g&&g.idx.includes(hi)){if(md=='add'||md=='sub'){S.vs={fid:f.id,idx:g.idx.filter(i=>i!=hi)};if(!S.vs.idx.length)S.vs=null;render();return}}else S.vs={fid:f.id,idx:vMix(g?g.idx:[],[hi],md=='new'?'new':md)};
 const g2=vsGet();if(g2&&!cyBlock())vMove(e,g2);render();return}
 vMarq(e,node,g)},true);
 /* cursor type (Settings > Cursor): 'sys' the system draws the ring as the mouse cursor, 'pred' an element drawn ahead of the pointer by S.clead ms, 'std' an element at the last pointer position.
@@ -760,9 +770,9 @@ if(S.tool=='rot'){const r=stage.getBoundingClientRect();S.rg={a:Math.atan2(e.cli
 if(S.tool=='zoom')return zoomDown(e);if(vxDrag(VXE_S,e,stage))return;const p=P(e),t=S.tool,l=L();if(isAL(l)&&t!='pick')return note((l.type=='video'?'Video':'Audio')+' layers have nothing to draw on. Pick a raster or vector layer');if(l.locked&&t!='pick')return note('Layer is locked');if(!l.vis&&t!='pick')return note('Layer is hidden');if(t=='eraser'&&l.lock&&l.type=='raster')return note('Alpha lock is on for this layer');stage.setPointerCapture(e.pointerId);
 if(t=='pick'){const c=tmp.getContext('2d',{willReadFrequently:true});tmp.width=CW();tmp.height=CH();paint(c,S.cur,0,'p');const d=c.getImageData(clamp(p.x|0,0,CW()-1),clamp(p.y|0,0,CH()-1),1,1).data;if(d[3]){S.a=+(d[3]/255).toFixed(2);setColor(hex([d[0],d[1],d[2]]));recent()}return}
 if(t!='pick'&&t!='select'&&cyBlock())return;
-if(t=='select'){if(l.type!='raster')return note('This tool only works on raster layers');const md=e.altKey?'sub':e.shiftKey?'add':S.sx;if(md=='new'&&S.sel&&S.sel.w>2&&inSel(p)){if(!cyBlock())S.mv=p;return}commitFloat();S.pre=hent();S.selBase=md!='new'?S.sel:null;S.selMode=md;S.sel=S.sm=='lasso'?{m:'lasso',pts:[[p.x,p.y]],x:p.x,y:p.y,w:0,h:0}:{m:S.sm,x:p.x,y:p.y,w:0,h:0,ox:p.x,oy:p.y};S.mkm={sh:e.shiftKey,al:e.altKey};S.mkLast=null;S.mk=1;render();return}
+if(t=='select'){if(l.type!='raster')return note('This tool only works on raster layers');const md=e.altKey?'sub':e.shiftKey?'add':S.sx;if((md=='new'||e.altKey&&!e.shiftKey&&S.sx=='new')&&S.sel&&S.sel.w>2&&inSel(p)){if(!cyBlock())S.mv={x:p.x,y:p.y,ox:p.x,oy:p.y,tx:0,ty:0,alt:e.altKey};return}commitFloat();S.pre=hent();S.selBase=md!='new'?S.sel:null;S.selMode=md;S.sel=S.sm=='lasso'?{m:'lasso',pts:[[p.x,p.y]],x:p.x,y:p.y,w:0,h:0}:{m:S.sm,x:p.x,y:p.y,w:0,h:0,ox:p.x,oy:p.y};S.mkm={sh:e.shiftKey,al:e.altKey};S.mkLast=null;S.mk=1;render();return}
 if(t=='xf'){if(!xfBegin())return note('Nothing to transform on this frame');if(S.xf.vec)vxfApply();const h=xfHit(p),q0=S.xf.q.map(a=>[...a]);stage.style.cursor=xfCursor(h);
-if(h){if(h.k=='mv')S.xg={t:'mv',p,q0};else{const H=h.H;S.xg={t:H.t,i:H.i,p,q0,c:H.c,a0:H.c?Math.atan2(p.y-H.c[1],p.x-H.c[0]):0}}if(S.xf.vec){vdStart(S.xf.vec.f,S.xf.vec.ini.map(t=>t.st),q0);S.vd.q=q0}}return}
+if(h){if(h.k=='mv')S.xg={t:'mv',p,q0,alt:e.altKey};else{const H=h.H;S.xg={t:H.t,i:H.i,p,q0,c:H.c,a0:H.c?Math.atan2(p.y-H.c[1],p.x-H.c[0]):0}}if(S.xf.vec){vdStart(S.xf.vec.f,S.xf.vec.ini.map(t=>t.st),q0);S.vd.q=q0}}return}
 if(t=='fill'){if(l.type!='raster')return note('This tool only works on raster layers');snap();const f=ensure();floodSel(p.x,p.y);f.img=work.toDataURL();img(f.img);recent();change();return}
 /* every brush / eraser press made during one continuous Shift hold shares a single undo step (S.sg = that history entry; any other history change ends the group) */
 {const sh=e.shiftKey&&(t=='brush'||t=='eraser')&&!((t=='brush'||t=='eraser')&&S.shape!='free');if(!(sh&&S.sg&&S.sg===S.hist[S.hist.length-1]))snap();S.sg=sh?S.hist[S.hist.length-1]:null}const f=ensure();S.sc=l.type=='raster'&&S.sel&&(t=='brush'||t=='eraser')?selRuns(S.sel):null;S.drawing=1;S.fast=t=='brush'||t=='eraser'?{}:null;S.sn=e.shiftKey&&(t=='brush'||t=='eraser')?{x:e.clientX,y:e.clientY,ax:null}:null;S.shu=0;S.mvd=0;S.dq={x:e.clientX,y:e.clientY};S.last=p;S.sp={...p};S.raw=p;S.bs={next:0,seed:Math.random()*1e9|0};recent();
@@ -776,9 +786,12 @@ stage.addEventListener('pointermove',e=>{if(S.pan){S.px=e.clientX-S.pan.x;S.py=e
 /* the cursor is left alone while a button is held, so it does not change in the middle of a drag */
 if(!e.buttons){const c=boxCur(p);if(c||stage.style.cursor)stage.style.cursor=c}
 if(S.drawing){if(!S.mvd&&Math.hypot(e.clientX-S.dq.x,e.clientY-S.dq.y)>=3)S.mvd=1;if(S.shp){if(S.mvd){S.shp.moved=1;S.shp.last=p;shapeDraw(e,p)}}else{const all=(S.st||L().type=='raster')&&!e.shiftKey&&!drawBr().sm&&e.getCoalescedEvents?e.getCoalescedEvents():[];if(all.length>1){S.sn=null;for(const c of all){S.raw=P(c);strokeTo(S.raw)}}else{const q=snapShift(e,p);S.raw=q;strokeTo(q)}}}else if(S.mk){const s=S.sel;if(s.m=='lasso'){const q=s.pts[s.pts.length-1];if(Math.hypot(p.x-q[0],p.y-q[1])>1.5){s.pts.push([p.x,p.y]);const xs=s.pts.map(a=>a[0]),ys=s.pts.map(a=>a[1]);s.x=Math.min(...xs);s.y=Math.min(...ys);s.w=Math.max(...xs)-s.x;s.h=Math.max(...ys)-s.y}}else{S.mkLast=p;selDrag(s,p,e)}render()}
-else if(S.mv){if(!S.fl){const more=multiTargets();if(more.some(f=>!img(f.img)))return;const r=lift();if(!r){S.mv=null;return}snap();if(more.length){S.fl=r;r.multi=multiCut(more,S.sel,r)}else{const t=fitContent(r);S.fl=t?t.fl:r;if(t)S.sel=t.sel}}const s=S.sel;const dx=Math.round(p.x-S.mv.x),dy=Math.round(p.y-S.mv.y);S.mv={x:S.mv.x+dx,y:S.mv.y+dy};S.fl.x+=dx;S.fl.y+=dy;s.x+=dx;s.y+=dy;if(s.pts)s.pts=s.pts.map(q=>[q[0]+dx,q[1]+dy]);if(s.inv){s.bx=(s.bx||0)+dx;s.by=(s.by||0)+dy}render()}
+else if(S.mv){if(!S.fl){const more=multiTargets();if(more.some(f=>!img(f.img)))return;const r=lift();if(!r){S.mv=null;return}snap();if(more.length){S.fl=r;r.multi=multiCut(more,S.sel,r)}else{const t=fitContent(r);S.fl=t?t.fl:r;if(t)S.sel=t.sel}}const s=S.sel,M=S.mv,[tx,ty]=axisLock(Math.round(p.x-M.ox),Math.round(p.y-M.oy),e.shiftKey),dx=tx-M.tx,dy=ty-M.ty;
+/* Alt-drag: stamp a copy where the piece is before it moves on */
+if((dx||dy)&&!M.dup&&(M.alt||e.altKey)){M.dup=1;work.getContext('2d').drawImage(S.fl.c,S.fl.x,S.fl.y);for(const m of S.fl.multi||[])m.rest.getContext('2d').drawImage(m.c,S.fl.x,S.fl.y);S.rd=null}
+M.tx=tx;M.ty=ty;S.fl.x+=dx;S.fl.y+=dy;s.x+=dx;s.y+=dy;if(s.pts)s.pts=s.pts.map(q=>[q[0]+dx,q[1]+dy]);if(s.inv){s.bx=(s.bx||0)+dx;s.by=(s.by||0)+dy}render()}
 else if(S.xg){const g=S.xg,q0=g.q0,dx=p.x-g.p.x,dy=p.y-g.p.y;let q;
-if(g.t=='mv')q=q0.map(a=>[a[0]+Math.round(dx),a[1]+Math.round(dy)]);
+if(g.t=='mv'){const[lx,ly]=axisLock(Math.round(dx),Math.round(dy),e.shiftKey);q=q0.map(a=>[a[0]+lx,a[1]+ly]);if((lx||ly)&&!g.dup&&!S.xf.on&&(g.alt||e.altKey)){g.dup=1;xfLeave(q0)}}
 else if(g.t=='rot'){const an=Math.atan2(p.y-g.c[1],p.x-g.c[0])-g.a0,co=Math.cos(an),si=Math.sin(an);q=q0.map(a=>{const x=a[0]-g.c[0],y=a[1]-g.c[1];return[g.c[0]+x*co-y*si,g.c[1]+x*si+y*co]})}
 else if(g.t=='c')q=S.xo=='p'?q0.map((a,i)=>i==g.i?[p.x,p.y]:a):scaleC(q0,g.i,[p.x,p.y],S.xp||e.shiftKey);
 else q=S.xo=='s'?shear(q0,g.i,dx,dy):scaleE(q0,g.i,[p.x,p.y],S.xp||e.shiftKey);

@@ -12,7 +12,10 @@
 "use strict";
 const VXM=VX.mk($('#mvs'),()=>{const d=MV.d;if(!d)return[];const o=[];for(const t of d.tracks)if((t.type=='video'||t.type=='scene')&&!t.locked)for(const c of t.clips)if(MV.sel.has(c.id))o.push(c);return o},()=>mvPush(),k=>{if(k)mvChange();else mvDraw()});
 function vxDimsM(d,tr,c){if(tr.type=='scene'){const sd=MVS.get(c.sid);if(!sd)return null;const s=Math.min(d.w/sd.w,d.h/sd.h);return[sd.w*s,sd.h*s]}return vxDims(d,c)}
-const VXE_M={ox:()=>MV.d.w/2,oy:()=>MV.d.h/2,z:()=>MV.z,P:e=>{const r=$('#mvc').getBoundingClientRect(),d=MV.d;return{x:(e.clientX-(r.left+r.width/2))/MV.z*(MV.flip?-1:1)+d.w/2,y:(e.clientY-(r.top+r.height/2))/MV.z+d.h/2}},push:()=>mvPush(),live:()=>{mvDraw();vxUpd()},done:()=>mvChange(),
+const VXE_M={ox:()=>MV.d.w/2,oy:()=>MV.d.h/2,z:()=>MV.z,
+/* Alt-drag: a copy of each clip stays behind, on the layer just underneath (a new one when there is no room there) */
+dup(list){const A=MV.d.tracks;for(const tr of[...A]){const mine=list.filter(c=>tr.clips.includes(c));if(!mine.length)continue;const cp=mine.map(c=>({...c,id:uid()})),i=A.indexOf(tr),u=A[i+1];
+if(u&&u.type==tr.type&&!u.locked&&u.vis&&cp.every(k=>u.clips.every(o=>o.t>=k.t+k.d-1e-6||o.t+o.d<=k.t+1e-6)))u.clips.push(...cp);else{const n=mkTrack(tr.name+' copy',tr.type);n.op=tr.op;n.vol=tr.vol;n.clips=cp;A.splice(i+1,0,n)}}mvTL();mvPH()},P:e=>{const r=$('#mvc').getBoundingClientRect(),d=MV.d;return{x:(e.clientX-(r.left+r.width/2))/MV.z*(MV.flip?-1:1)+d.w/2,y:(e.clientY-(r.top+r.height/2))/MV.z+d.h/2}},push:()=>mvPush(),live:()=>{mvDraw();vxUpd()},done:()=>mvChange(),
 items(){const d=MV.d;if(!d||!MV.on||MV.play)return[];const T=MV.T,o=[];for(const t of d.tracks){if((t.type!='video'&&t.type!='scene')||t.locked||!t.vis)continue;for(const c of t.clips)if(MV.sel.has(c.id)&&T>=c.t-1e-6&&T<c.t+c.d-1e-6){const z=vxDimsM(d,t,c);if(!z)continue;const[w,h]=z;o.push({c,w,h,q:vxQ(c,w,h,d.w/2,d.h/2)})}}return o}};
 {const o=document.createElement('canvas');o.id='mvo';o.style.cssText='position:absolute;left:0;top:0;pointer-events:none';$('#mvs').appendChild(o)}
 function mvOv(){const c=$('#mvo'),d=MV.d,s=$('#mvs');if(!c||!d)return;const dpr=devicePixelRatio||1,w=s.clientWidth,h=s.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
@@ -203,7 +206,9 @@ MV.dr={k:k=='l'?'tl':k=='r'?'tr':'mv',x0:e.clientX,y0:e.clientY,ids,pid:cl.id,s,
 const ln=x.closest('.ml')||(x.id=='mvin'?x:null);if(ln){const r=$('#mvin').getBoundingClientRect(),add=e.shiftKey||e.ctrlKey||e.metaKey;MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add,base:new Set(add?MV.sel:[]),tr:ln.dataset.t||null};e.preventDefault()}});
 addEventListener('pointermove',e=>{const D=MV.dr;if(!D||!MV.on)return;if(D.k=='ph')return mvScrub(e);if(D.k=='rg')return mvRgMove(e,D);if(D.k=='mq')return mvMq(e,D);
 if(D.k=='tk'){if(!D.moved){if(Math.abs(e.clientY-D.y0)<4)return;mvPush();D.moved=1}const el=$(`#mvin .mr[data-t="${D.id}"]`);let bf=null;for(const r of $$('#mvin .mr[data-t]')){if(r===el)continue;const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){bf=r;break}}el.parentNode.insertBefore(el,bf||$('#mph'));return}
-const dx=e.clientX-D.x0;if(!D.moved){if(Math.abs(dx)<3&&Math.abs(e.clientY-D.y0)<3)return;mvPush();D.moved=1}
+const dx=e.clientX-D.x0;if(!D.moved){if(Math.abs(dx)<3&&Math.abs(e.clientY-D.y0)<3)return;mvPush();D.moved=1;
+/* Alt-drag: copies stay where the clips were, the dragged ones move on */
+if(D.k=='mv'&&e.altKey){D.dup=D.ids.map(id=>{const[t,c]=mvFind(id),k={...c,id:uid()};t.clips.push(k);return k});mvTL();mvPH()}}
 const fps=MV.d.fps,q=v=>Math.round(v*fps)/fps,ign=new Set(D.ids),dt=q(dx/MV.pps),s=D.s[D.pid],pps=MV.pps,[tr,c]=mvFind(D.pid);
 if(D.k=='mv'){const mn=Math.min(...D.ids.map(id=>D.s[id].t));let nt=Math.max(-mn,dt);nt=Math.max(-mn,q(mvSn(s.t+nt,s.d,ign)-s.t));for(const id of D.ids){const k=mvFind(id)[1];k.t=D.s[id].t+nt;$(`#mvin [data-c="${id}"]`).style.left=k.t*pps+'px'}
 {const ln=document.elementFromPoint(e.clientX,e.clientY),l=ln&&ln.closest('.ml:not(.rul)'),t2=l&&mvTr(l.dataset.t),A=MV.d.tracks;
@@ -220,8 +225,11 @@ if(D.k=='mq'){if(D.el)D.el.remove();if(!D.moved){if(!D.add){MV.sel.clear();mvSel
 if(D.k=='tk'){if(D.moved){MV.d.tracks=$$('#mvin .mr[data-t]').map(r=>mvTr(r.dataset.t));mvChange()}return}
 if(!D.moved||D.k=='ph')return;
 if(D.k=='mv')mvGhostOff();
+const drop=()=>{for(const t of MV.d.tracks)t.clips=t.clips.filter(c=>!D.dup.includes(c))};
+/* brought back to where it started: no copy */
+if(D.dup&&D.ids.every(id=>{const[t,c]=mvFind(id);return t.id==D.s[id].tr&&Math.abs(c.t-D.s[id].t)<1e-6})){drop();return mvChange()}
 if(D.k=='mv'&&D.ids.length==1){const[tr,c]=mvFind(D.pid),r=mvPlace(tr,c.t,c.d,c);r.push.forEach(([k,t])=>k.t=t);c.t=r.t}else if(D.k=='mv'){const bad=D.ids.some(id=>{const[tr,c]=mvFind(id);return tr.clips.some(x=>x!==c&&!D.ids.includes(x.id)&&c.t<x.t+x.d-1e-6&&x.t<c.t+c.d-1e-6)});
-if(bad){if(D.ids.length==1){const[tr,c]=mvFind(D.pid);c.t=mvFree(tr,c.t,c.d,new Set([c.id]))}else{for(const id of D.ids){const f=mvFind(id),k=f[1],o=mvTr(D.s[id].tr);if(f[0]!==o){f[0].clips=f[0].clips.filter(x=>x!==k);o.clips.push(k)}k.t=D.s[id].t}toast('Not enough room there')}}}
+if(bad){if(D.ids.length==1){const[tr,c]=mvFind(D.pid);c.t=mvFree(tr,c.t,c.d,new Set([c.id]))}else{for(const id of D.ids){const f=mvFind(id),k=f[1],o=mvTr(D.s[id].tr);if(f[0]!==o){f[0].clips=f[0].clips.filter(x=>x!==k);o.clips.push(k)}k.t=D.s[id].t}if(D.dup)drop();toast('Not enough room there')}}}
 mvChange()});
 /* wheel over the clips zooms around the pointer; Shift+wheel (or sideways wheel) scrolls; wheel over the layer column scrolls up/down (same as the scene) */
 $('#mvtl').addEventListener('wheel',e=>{if(!MV.on||e.shiftKey||e.target.closest('.mh')||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;e.preventDefault();mvZoom(Math.exp(-e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1)*(e.ctrlKey?.01:.0015)),e.clientX)},{passive:false});

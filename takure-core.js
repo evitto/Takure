@@ -505,17 +505,21 @@ d.n=Math.max(1,d.n-(need?0:1));fixN();syncWork();change()}
 function placeBlock(l,at,items){const block=[];let t=0;for(const x of [...items].sort((p,q)=>p.off-q.off)){if(x.off>t)block.push(mkClip(null,x.off-t));block.push(x.c);t=x.off+x.c.d}
 const i=splitAt(l,at);l.clips.splice(i,0,...block);absorb(l,i+block.length,t);norm(l)}
 /* where the selected clips would land: grabbed clip on layer k at time T, the rest keep their offsets. Works on copies, so the ghost and the real move always agree */
-function plan(grab,k,T){const d=S.doc,ids=S.csel,g=[];d.layers.forEach((l,a)=>{let s=0;for(const c of l.clips){if(c.f&&ids.has(c.id))g.push({c,s,a});s+=c.d}});
+function plan(grab,k,T,dup){const d=S.doc,ids=S.csel,g=[];d.layers.forEach((l,a)=>{let s=0;for(const c of l.clips){if(c.f&&ids.has(c.id))g.push({c,s,a});s+=c.d}});
 const gr=g.find(x=>x.c.id==grab);if(!gr)return null;const t0=Math.min(...g.map(x=>x.s));
 let dk=clamp(k-gr.a,-Math.min(...g.map(x=>x.a)),d.layers.length-1-Math.max(...g.map(x=>x.a)));if(g.some(x=>isAL(d.layers[x.a+dk])))dk=0;
-let B=Math.max(0,T-(gr.s-t0));{const off=Math.min(...g.filter(x=>x.a==gr.a).map(x=>x.s))-t0;B=Math.max(0,snapT(d.layers[gr.a+dk],B+off,ids)-off)}
-const res=new Map(),work_=a=>{if(!res.has(a))res.set(a,{clips:d.layers[a].clips.map(c=>c.f&&ids.has(c.id)?mkClip(null,c.d):{...c})});return res.get(a)};
-if(B!=t0||dk){for(const x of g)work_(x.a);for(const a of new Set(g.map(x=>x.a))){const it=g.filter(x=>x.a==a),first=Math.min(...it.map(x=>x.s));placeBlock(work_(a+dk),B+first-t0,it.map(x=>({c:x.c,off:x.s-first})))}}
-return{g,gr,dk,res}}
+let B=Math.max(0,T-(gr.s-t0));{const off=Math.min(...g.filter(x=>x.a==gr.a).map(x=>x.s))-t0;B=Math.max(0,snapT(d.layers[gr.a+dk],B+off,dup?new Set():ids)-off)}
+/* Alt-drag places copies and leaves the originals */
+const put=new Set(),copy=x=>{const n=dup?{...x.c,id:uid()}:x.c;put.add(n.id);if(x===gr)grab=n.id;return n};
+const res=new Map(),work_=a=>{if(!res.has(a))res.set(a,{clips:d.layers[a].clips.map(c=>!dup&&c.f&&ids.has(c.id)?mkClip(null,c.d):{...c})});return res.get(a)};
+if(B!=t0||dk){if(!dup)for(const x of g)work_(x.a);for(const a of new Set(g.map(x=>x.a))){const it=g.filter(x=>x.a==a),first=Math.min(...it.map(x=>x.s));placeBlock(work_(a+dk),B+first-t0,it.map(x=>({c:copy(x),off:x.s-first})))}}
+return{g,gr,dk,res,put,grab}}
 /* move the selected clips. They are inserted (pushing later ones), never overwritten */
-function moveClips(grab,k,T){commitFloat();const p=plan(grab,k,T);if(!p||!p.res.size)return;const d=S.doc,{gr,dk,res}=p;
+function moveClips(grab,k,T,dup){commitFloat();const p=plan(grab,k,T,dup);if(!p||!p.res.size)return;const d=S.doc,{gr,dk,res}=p;
 for(const[a,v]of res){d.layers[a].clips=v.clips;norm(d.layers[a])}
-const to=d.layers[gr.a+dk];S.lid=to.id;let s=0;for(const c of to.clips){if(c.id==gr.c.id)break;s+=c.d}S.cur=s;fixN();syncWork();change()}
+if(dup){/* the copies get drawings of their own */
+for(const a of res.keys())for(const c of d.layers[a].clips)if(p.put.has(c.id)){c.f={...JSON.parse(JSON.stringify(c.f)),id:uid()};if(c.f.img)img(c.f.img);if(c.cy){c.cy=cyCopy(c.cy);c.cy.forEach(y=>y.f.img&&img(y.f.img))}}S.csel=new Set(p.put)}
+const to=d.layers[gr.a+dk];S.lid=to.id;let s=0;for(const c of to.clips){if(c.id==p.grab)break;s+=c.d}S.cur=s;fixN();syncWork();change()}
 /* new layers go just above the selected one, unless a position is given */
 function addLayer(type,at){cyDone();cfKeep();snap();const l=mkLayer(type=='raster'?'Raster':type=='audio'?'Audio':type=='video'?'Video':'Vector',type);S.doc.layers.splice(at??S.doc.layers.indexOf(L())+1,0,l);S.lid=l.id;syncWork();change();const n=$(`#tl .ctl[data-l="${l.id}"] .nm`);n&&startRename(n)}
 function dupLayer(content){cyDone();commitFloat();snap();const o=L(),n=JSON.parse(JSON.stringify(o));n.id=uid();n.name+=' copy';if(n.aclips)n.aclips=content?n.aclips.map(c=>({...c,id:uid()})):[];n.clips=content?n.clips.map(c=>({...c,id:uid(),f:c.f&&{...c.f,id:uid()},...(c.cy?{cy:cyCopy(c.cy)}:{})})):[];S.doc.layers.splice(S.doc.layers.indexOf(o)+1,0,n);S.lid=n.id;syncWork();change()}
@@ -606,9 +610,10 @@ if(!hit.length)return note('Put the playhead over an audio or video clip to slic
 function audDown(e,l,lane,tg){const fps=S.doc.fps,fx=Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/S.cw),ae=tg.closest('.aclip'),multi=e.ctrlKey||e.metaKey||e.shiftKey;S.lid=l.id;if(!multi)S.csel.clear();
 if(!ae){if(!multi)S.asel.clear();go(Math.floor(fx));return}
 const c=l.aclips.find(x=>x.id==ae.dataset.ac);if(!c)return;const mode=tg.classList.contains('ah')?(tg.classList.contains('l')?'L':'R'):'M';
-if(e.altKey&&mode=='M'){e.preventDefault();const T=aq(fx/fps);if(T>c.t+1e-6&&T<c.t+c.d-1e-6){snap();S.asel=new Set([cutClip(l,c,T).id]);change()}return}
+/* Alt: a click splits the clip here, a drag duplicates it */
+const split=e.altKey&&mode=='M'?()=>{const T=aq(fx/fps);if(T>c.t+1e-6&&T<c.t+c.d-1e-6){snap();S.asel=new Set([cutClip(l,c,T).id]);change()}}:null;
 let can=1;if(multi){if(S.asel.has(c.id)){S.asel.delete(c.id);can=0}else S.asel.add(c.id)}else if(!S.asel.has(c.id)){S.asel.clear();S.asel.add(c.id)}
-go(Math.floor(fx));if(!can)return;e.preventDefault();audDrag(e,l,c,ae,mode)}
+if(!split)go(Math.floor(fx));if(!can)return;e.preventDefault();audDrag(e,l,c,ae,mode,split)}
 /* insert sounds [{c,i,off}] (i = audio layer index, off = seconds after base). Sounds in the way are pushed later; "skip" are the ones being moved */
 function audPlan(al,en,base,skip){const eps=1e-6,rows=[...new Set(en.map(x=>x.i))].map(i=>{const it=en.filter(x=>x.i==i);return{l:al[i],it,a:Math.min(...it.map(x=>x.off)),b:Math.max(...it.map(x=>x.off+x.c.d)),old:al[i].aclips.filter(k=>!skip.has(k.id)).sort((p,q)=>p.t-q.t)}});
 const lo=-Math.min(...rows.map(r=>r.a));base=Math.max(lo,base);
@@ -623,14 +628,16 @@ const cand=[0,S.cur/fps];for(const x of all)for(const k of x.aclips)if(!skip.has
 return{start(){return{x:sc.scrollLeft}},plan(dt,y){const ln=laneUnder(y),j=all.findIndex(x=>x.id==ln.dataset.l);if(j>=0)this.dk=clamp(j-gi,-i0,all.length-1-i1);
 let r=Math.round((c.t+dt)/step)*step,best=thr;for(const q of cand)for(const v of [q,q-c.d])if(Math.abs(v-(c.t+dt))<best){best=Math.abs(v-(c.t+dt));r=v}
 const base=Math.max(0,t0+r-c.t);if(!this.dk&&Math.abs(base-t0)<1e-6)return null;
-return audPlan(all,items.map(x=>({c:x.c,i:x.i+this.dk,off:x.c.t-t0})),base,skip)},dk:0,items,skip}}
-function audDragMove(e,l,c){const d=S.doc,fps=d.fps,sc=$('#tl'),x0=e.clientX,y0=e.clientY,sl0=sc.scrollLeft,m=audMove(l,c);let moved=0,p=null;
-onDoc(ev=>{if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<3)return;moved=1;S.cd=1;for(const x of m.items){const el=$(`#tl .aclip[data-ac="${x.c.id}"]`);if(el)el.style.opacity=.4}}
+/* Alt-drag places copies, so nothing is taken out first */
+if(this.dup&&!this.cp)this.cp=items.map(x=>({c:{...x.c,id:uid()},i:x.i}));
+return audPlan(all,items.map((x,j)=>({c:this.dup?this.cp[j].c:x.c,i:x.i+this.dk,off:x.c.t-t0})),base,this.dup?new Set():skip)},dk:0,items,skip}}
+function audDragMove(e,l,c,click){const d=S.doc,fps=d.fps,sc=$('#tl'),x0=e.clientX,y0=e.clientY,sl0=sc.scrollLeft,m=audMove(l,c);let moved=0,p=null;
+onDoc(ev=>{if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<3)return;moved=1;S.cd=1}m.dup=e.altKey||ev.altKey;for(const x of m.items){const el=$(`#tl .aclip[data-ac="${x.c.id}"]`);if(el)el.style.opacity=m.dup?'':.4}
 const r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;grow();
 p=m.plan((ev.clientX-x0+sc.scrollLeft-sl0)/(S.cw*fps),ev.clientY);
 ghosts(p?p.place.map(x=>({lid:x.l.id,s:x.t*fps,d:x.c.d*fps})):m.items.map(x=>({lid:d.layers.find(y=>y.aclips&&y.aclips.includes(x.c)).id,s:x.c.t*fps,d:x.c.d*fps})))},
-()=>{S.cd=0;ghosts([]);$$('#tl .aclip').forEach(el=>el.style.opacity='');if(!moved||!p)return;snap();audApply(p,m.skip);const g=p.place.find(x=>x.c===c);if(g)S.lid=g.l.id;change()})}
-function audDrag(e,l,c,el,mode){if(mode=='M')return audDragMove(e,l,c);const d=S.doc,fps=d.fps,pxs=S.cw*fps,x0=e.clientX,y0=e.clientY,step=1/(fps*4),thr=6/pxs,all=d.layers.filter(x=>x.type==l.type),sd=(d.aud[c.src]||{}).dur;
+()=>{S.cd=0;ghosts([]);$$('#tl .aclip').forEach(el=>el.style.opacity='');if(!moved){if(click)click();return}if(!p)return;snap();audApply(p,m.dup?new Set():m.skip);if(m.dup)S.asel=new Set(p.place.map(x=>x.c.id));const g=p.place.find(x=>x.c===(m.dup?m.cp[m.items.findIndex(y=>y.c===c)].c:c));if(g)S.lid=g.l.id;change()})}
+function audDrag(e,l,c,el,mode,click){if(mode=='M')return audDragMove(e,l,c,click);const d=S.doc,fps=d.fps,pxs=S.cw*fps,x0=e.clientX,y0=e.clientY,step=1/(fps*4),thr=6/pxs,all=d.layers.filter(x=>x.type==l.type),sd=(d.aud[c.src]||{}).dur;
 const t0=c.t,o0=c.o,d0=c.d;
 const cand=[0,S.cur/fps];for(const x of all)for(const k of x.aclips)if(k!==c)cand.push(k.t,k.t+k.d);
 const sn=v=>{let r=Math.round(v/step)*step,b=thr;for(const q of cand)if(Math.abs(q-v)<b){b=Math.abs(q-v);r=q}return r};
@@ -811,13 +818,18 @@ function vxDims(d,c){const a=(d.aud&&d.aud[c.src])||{},vw=a.w||d.w,vh=a.h||d.h,s
 function vxQ(c,w,h,ox,oy){const z=c.sc||1,hw=w*z/2,hh=h*z*(c.sy||1)/2,r=(c.rot||0)*Math.PI/180,co=Math.cos(r),si=Math.sin(r),cx=ox+(c.px||0),cy=oy+(c.py||0);return[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[cx+x*co-y*si,cy+x*si+y*co])}
 function vxGroup(it){if(!it.length)return null;if(it.length==1)return it[0].q;const X=it.flatMap(i=>i.q.map(p=>p[0])),Y=it.flatMap(i=>i.q.map(p=>p[1])),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
 const VXE_S={ox:()=>CW()/2,oy:()=>CH()/2,z:()=>S.z,P:e=>P(e),push:()=>snap(),live:()=>render(),done:()=>change(),
+/* Alt-drag: a copy of each clip stays behind, on the video layer just underneath (a new one when there is no room there) */
+dup(list){const d=S.doc;for(const ly of[...d.layers]){const mine=list.filter(c=>ly.aclips&&ly.aclips.includes(c));if(!mine.length)continue;const cp=mine.map(c=>({...c,id:uid()})),i=d.layers.indexOf(ly),u=d.layers[i-1];
+if(u&&u.type=='video'&&!u.locked&&u.vis&&cp.every(k=>u.aclips.every(o=>o.t>=k.t+k.d-1e-6||o.t+o.d<=k.t+1e-6)))u.aclips.push(...cp);else{const n=mkLayer(ly.name+' copy','video');n.op=ly.op;n.aclips=cp;d.layers.splice(i,0,n)}}tl()},
 items(){const d=S.doc,l=d&&L();if(!l||l.type!='video'||S.play)return[];const o=[];for(const ly of d.layers){if(ly.type!='video'||ly.locked||!ly.vis||!ly.aclips)continue;const c=vclipAt(ly,S.cur/d.fps);if(c&&S.asel.has(c.id)){const[w,h]=vxDims(d,c);o.push({c,w,h,q:vxQ(c,w,h,CW()/2,CH()/2)})}}return o}};
 const vxQS=()=>{const it=VXE_S.items();return it.length?vxGroup(it):null};
 function vxCur(env,p){const it=env.items();return it.length?xfCur(p,vxGroup(it),env.z()):''}
+/* moving with Shift held keeps to one axis: whichever has moved further */
+const axisLock=(dx,dy,on)=>!on?[dx,dy]:Math.abs(dx)>=Math.abs(dy)?[dx,0]:[0,dy];
 function vxDrag(env,e,el){const it=env.items();if(!it.length)return false;const p=env.P(e),q0=vxGroup(it),h=xfHit(p,q0,env.z());if(!h)return false;e.preventDefault();el.setPointerCapture(e.pointerId);el.style.cursor=xfCursor(h);
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,ox=env.ox(),oy=env.oy(),multi=it.length>1,gc=[q0.reduce((a,b)=>a+b[0],0)/4,q0.reduce((a,b)=>a+b[1],0)/4],
 ini=it.map(i=>({c:i.c,w:i.w,h:i.h,px:i.c.px||0,py:i.c.py||0,rot:i.c.rot||0,sc:i.c.sc||1,sy:i.c.sy||1})),g=h.k=='mv'?{t:'mv'}:{t:h.H.t,i:h.H.i,c:h.H.c,a0:h.H.c?Math.atan2(p.y-h.H.c[1],p.x-h.H.c[0]):0};let m=0;
-const mv=ev=>{const pp=env.P(ev),dx=Math.round(pp.x-p.x),dy=Math.round(pp.y-p.y);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;env.push()}
+const mv=ev=>{const pp=env.P(ev),[dx,dy]=axisLock(Math.round(pp.x-p.x),Math.round(pp.y-p.y),g.t=='mv'&&ev.shiftKey);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;env.push();if(g.t=='mv'&&(e.altKey||ev.altKey))env.dup(it.map(i=>i.c))}
 if(g.t=='mv')for(const t of ini){t.c.px=t.px+dx;t.c.py=t.py+dy}
 else if(g.t=='rot'){const an=Math.atan2(pp.y-g.c[1],pp.x-g.c[0])-g.a0,co=Math.cos(an),si=Math.sin(an);for(const t of ini){const x=ox+t.px-g.c[0],y=oy+t.py-g.c[1];t.c.px=r1(g.c[0]+x*co-y*si-ox);t.c.py=r1(g.c[1]+x*si+y*co-oy);let r=t.rot+an*180/Math.PI;r=((r+180)%360+360)%360-180;t.c.rot=r1(r)}}
 else{const pr=multi||ev.shiftKey,q=g.t=='c'?scaleC(q0,g.i,[pp.x,pp.y],pr):scaleE(q0,g.i,[pp.x,pp.y],pr);
