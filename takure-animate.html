@@ -635,8 +635,13 @@ function vSync(){const g=vsPick(),k=g?S.tool+'|'+g.sts.map(s=>s.s+':'+(s.br?s.br
 function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||S.vak!=k||k=='b'||Date.now()-S.vap>1200)snap();S.vap=Date.now();S.vak=k;for(const st of g.sts){if(k=='boil'){st.boil={...(st.boil||{...BOIL_DEF,on:0}),...up};if(!st.boil.sd)st.boil.sd=boilRand()}else if(k=='c')st.c=S.color;else if(k=='b')st.br=vBr(up);else if(k=='w')st.s=up;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
 function vecApply(){vApply('c')}
 /* ---------- Boiling panel: right side of the canvas, collapsible. With picked vector strokes it edits them; with the brush on a vector layer it sets up the strokes drawn next ---------- */
-const BOIL_ROWS=[['a','Strength',.5,20,.5],['s','Wave size',8,150,1],['r','Speed',1,24,1],['n','Drawings',2,8,1],['bl','Line blob',0,100,1],['bx','Blob random',0,100,1],['rd','Randomness',0,100,1]];
-const BOIL_TIP={bl:'Boils the thickness of the line',bx:'0 is an even wave, 100 is fully uneven',rd:'How much each stroke boils its own way'};
+/* [group, [key, label, min, max, step, full name]] */
+const BOIL_GROUPS=[['Boiling',[['a','Strength',.5,20,.5],['s','Wave size',8,150,1],['wr','Wave random',0,100,1],['ox','Offset X',0,30,.5],['oy','Offset Y',0,30,.5]]],
+['Blob',[['bl','Amount',0,100,1,'Blob amount'],['bsp','Spacing',6,300,1,'Blob spacing'],['bsr','Spacing random',0,100,1,'Blob spacing random'],['bx','Size random',0,100,1,'Blob size random']]],
+['Animation',[['r','Speed',1,24,1],['n','Drawings',2,8,1],['rd','Stroke random',0,100,1]]]];
+const BOIL_ROWS=BOIL_GROUPS.flatMap(g=>g[1]);
+const BOIL_TIP={wr:'0 gives even waves, 100 very uneven ones',ox:'How far the whole line jumps sideways between drawings',oy:'How far the whole line jumps up and down between drawings',bl:'How much the thickness swells and thins',bsp:'Distance along the line from one blob to the next',bsr:'0 spaces the blobs evenly',bx:'0 makes every blob the same size',rd:'How much each stroke boils its own way'};
+const boilRow=([k,n,lo,hi,st,full=n])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}">${boilCP(k,full)}</div>`;
 const boilRand=()=>1+Math.floor(Math.random()*1e9);
 /* copied boiling settings: all of them, or just the one that was copied */
 let BOILCB={};
@@ -644,7 +649,7 @@ const BOIL_ICO={cp:'<svg viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v
 const boilCP=(k,n)=>`<button data-cp="${k}" title="Copy ${n.toLowerCase()}" aria-label="Copy ${n.toLowerCase()}">${BOIL_ICO.cp}</button><button data-ps="${k}" title="Paste ${n.toLowerCase()}" aria-label="Paste ${n.toLowerCase()}">${BOIL_ICO.ps}</button>`;
 let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(e){}
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
-BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_ROWS.map(([k,n,lo,hi,st])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}">${boilCP(k,n)}</div>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
+BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<div class="bgr">${g}</div>${rows.map(boilRow).join('')}`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
 $('#ws').appendChild(BOILP);
 let BOILNEW={...BOIL_DEF,on:0};
 /* ---------- Per-project tool settings (S.doc.pf, saved in the .takure file, not part of undo): selected brush, size, hardness, opacity, link buttons, boiling for new strokes. A project without them keeps the current brush settings and starts with boiling off ---------- */
@@ -675,7 +680,7 @@ $('.bhd',BOILP).onclick=e=>{BOILOPEN=BOILOPEN?0:1;try{localStorage.setItem('taku
 function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
 BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;boilSet({[k]:k=='on'?+i.checked:+i.value});boilUI()});
 BOILP.addEventListener('change',e=>{if(e.target.dataset.v!='hide')return;S.vhide=e.target.checked?1:0;render()});
-BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':BOIL_ROWS.find(r=>r[0]==k)[1].toLowerCase();
+BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':(r=>r[5]||r[1])(BOIL_ROWS.find(r=>r[0]==k)).toLowerCase();
 if(b.dataset.cp){const g=vsPick(),src=g?{...BOIL_DEF,on:0,...g.sts[0].boil}:BOILNEW;BOILCB=Object.fromEntries(keys.map(x=>[x,+src[x]]));note('Copied '+name)}
 else{S.vap=0;boilSet(Object.fromEntries(keys.filter(x=>x in BOILCB).map(x=>[x,BOILCB[x]])));note('Pasted '+name)}boilUI()});
 /* "Hide path & handles" lasts only while you look: any edit brings the paths back */

@@ -298,13 +298,14 @@ function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);co
 const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
 /* ---------- Boiling lines ----------
 stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through,
-bl: line blob in % (how much the thickness changes), bx: how random the blob is in % (0 = an even wave), rd: how much this stroke boils its own way in %, sd: the stroke's own seed}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
+wr: how uneven the wave size is in %, ox / oy: how far the whole line jumps in px from drawing to drawing, rd: how much this stroke boils its own way in %, sd: the stroke's own seed,
+bl: blob amount in % (how much the thickness changes), bsp: px along the line from one blob to the next, bsr: how uneven that spacing is in %, bx: how uneven the blobs' size is in %}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
 The time is the frame's when playing or exporting (same result every time) and the clock in the editor, so lines boil while paused too */
-const BOIL_DEF={on:1,a:2,s:30,r:8,n:3,bl:0,bx:50,rd:0};
+const BOIL_DEF={on:1,a:2,s:30,wr:0,ox:0,oy:0,bl:0,bsp:60,bsr:30,bx:50,r:8,n:3,rd:0};
 let NOBOIL=0;/* >0 while onion skins are painted: they show the strokes as drawn */
 const still=fn=>{NOBOIL++;try{return fn()}finally{NOBOIL--}};
 const boilOf=st=>{const b=st.boil;if(NOBOIL||!b||!b.on)return null;const c=(k,lo,hi)=>{const v=b[k]==null||b[k]===''?NaN:+b[k];return Math.max(lo,Math.min(hi,isFinite(v)?v:BOIL_DEF[k]))},rd=c('rd',0,100)/100;
-return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8)),bl:c('bl',0,100)/100,bx:c('bx',0,100)/100,rd,sd:rd?b.sd>>>0||boilSeed(st):0}};
+return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8)),wr:c('wr',0,100)/100,ox:c('ox',0,100),oy:c('oy',0,100),bl:c('bl',0,100)/100,bsp:c('bsp',4,1000),bsr:c('bsr',0,100)/100,bx:c('bx',0,100)/100,rd,sd:rd?b.sd>>>0||boilSeed(st):0}};
 /* for strokes saved without a seed: one from the pen widths, so it stays the same when the stroke is moved */
 const boilSeed=st=>{let h=(st.k||[]).length;for(const n of st.k||[])h=Math.imul(h^Math.round(n[2]*1000),16777619);return h>>>0||1};
 let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
@@ -317,26 +318,32 @@ const boilSig=strokes=>{const o=new Set();for(const s of strokes){const b=boilOf
 const bhash=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k+1,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/2147483647.5-1};
 /* smooth noise over the canvas, so strokes that touch stay joined */
 const bnoise=(x,y,k)=>{const i=Math.floor(x),j=Math.floor(y),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j);return(bhash(i,j,k)*(1-u)+bhash(i+1,j,k)*u)*(1-v)+(bhash(i,j+1,k)*(1-u)+bhash(i+1,j+1,k)*u)*v};
-/* moves the sampled points, and with line blob sets p.m, the thickness multiplier */
-function boilPts(f,b){const ph=boilPhase(b),k=ph*2,{a,s,n,rd,bl,bx,sd}=b,am=rd?a*(1+rd*.6*bhash(sd,1,0)):a,own=rd?k+(sd%9973+1)*32:0,shift=rd?rd*bhash(sd,2,0)*Math.PI:0;let len=0,px,py;
-for(const p of f){const x=p.x/s,y=p.y/s;
-if(bl){if(px!==undefined)len+=Math.hypot(p.x-px,p.y-py);px=p.x;py=p.y;const wave=Math.sin(len/s*Math.PI+ph*2*Math.PI/n+shift),ran=Math.max(-1,Math.min(1,bnoise(x+.5,y+.5,(rd>.5?own:k)+1000)*1.8));p.m=Math.max(.1,1+bl*((1-bx)*wave+bx*ran))}
+/* moves the sampled points. The noise comes from the canvas position; p.l keeps the length along the path as drawn, for the blobs */
+function boilPts(f,b){const ph=boilPhase(b),k=ph*2,{a,s,wr,ox,oy,rd,sd}=b,am=rd?a*(1+rd*.6*bhash(sd,1,0)):a,own=rd?k+(sd%9973+1)*32:0;
+/* the whole line's jump: shared, so joined strokes stay joined, unless the stroke boils its own way */
+const jump=(o,i)=>{if(!o)return 0;let v=bhash(ph,i,7);if(rd)v+=(bhash(ph,i,own+7)-v)*rd;return o*v},jx=jump(ox,1),jy=jump(oy,2);let len=0,px,py;
+for(const p of f){let x=p.x/s,y=p.y/s;if(px!==undefined)len+=Math.hypot(p.x-px,p.y-py);px=p.x;py=p.y;p.l=len;
+if(wr){const u=x/2.5,v=y/2.5;x+=wr*.9*bnoise(u,v,k+2000);y+=wr*.9*bnoise(u,v,k+2001)}/* stretches and squeezes the waves */
 let dx=bnoise(x,y,k),dy=bnoise(x,y,k+1);if(rd){dx+=(bnoise(x,y,own)-dx)*rd;dy+=(bnoise(x,y,own+1)-dy)*rd}
-p.x+=am*dx;p.y+=am*dy}return f}
+p.x+=am*dx+jx;p.y+=am*dy+jy}return f}
+/* thickness multiplier at a length along the line: one swell per blob, the blobs moving along from drawing to drawing */
+function boilBlob(b){const{bl,bsp,bsr,bx,rd,sd,n}=b;if(!bl)return null;const ph=boilPhase(b),k=ph*2+(rd>.5?(sd%9973+1)*32:0),shift=ph/n+(rd?rd*bhash(sd,2,0)*.5:0);
+const at=i=>i+bsr*.45*bhash(i,k,3000),size=i=>1-bx*(bhash(i,k,3001)+1)/2;
+return l=>{const t=l/bsp+shift;let i=Math.floor(t);if(t<at(i))i--;else if(t>=at(i+1))i++;const a=at(i),u=(t-a)/(at(i+1)-a),h=size(i)+(size(i+1)-size(i))*u;return Math.max(.1,1+bl*h*Math.cos(u*2*Math.PI))}}
 /* a boiling stroke is always stamped; strokes without full brush settings get a plain round brush */
 const boilStroke=st=>st.br&&st.br.sp?st:{...st,br:{aa:true,sp:8,mo:100,...(st.br||{ps:true,pmin:0,pmax:100})}};
 const vSpread=st=>(st.br&&st.br.tip?1.42:1)+(st.br&&+st.br.sc||0)/50;
-const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr,m=1)=>{const d=Math.max(.5,st.s*vf(st,pr)*m),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
-const vDualDab=(t,st,num={n:0})=>(x,y,pr,m=1)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)*m),st.br,num,st.br.seed);
-/* stamp along points [x,y,pressure] from where the track left off; blob: the points carry a thickness multiplier as a 4th value */
-function vWalk(k,tr,dab,blob){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,blob?a[3]+(b[3]-a[3])*u:1);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
+const vDab=(t,st,num={n:0},blob)=>{const br=st.br,rand=brRand(br);return(x,y,pr,l=0)=>{const d=Math.max(.5,st.s*vf(st,pr)*(blob?blob(l):1)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
+const vDualDab=(t,st,num={n:0},blob)=>(x,y,pr,l=0)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)*(blob?blob(l):1)),st.br,num,st.br.seed);
+/* stamp along points [x,y,pressure] from where the track left off; along: the points carry their length along the line as a 4th value, for the blobs */
+function vWalk(k,tr,dab,along){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,along?a[3]+(b[3]-a[3])*u:0);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
 const VT2=document.createElement('canvas');
 const vBuf=(cv,w,h,col)=>{if(cv.width<w)cv.width=w;if(cv.height<h)cv.height=h;const t=cv.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,w,h);t.fillStyle=col;return t};
-function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,bo=boilOf(st),f=bo?boilPts(vFlat(st,2),bo):vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k*(p.m||1);x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
+function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,bo=boilOf(st),f=bo?boilPts(vFlat(st,2),bo):vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k*(bo?1+bo.bl:1);x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
 x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
-const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const blob=!!(bo&&bo.bl),pts=f.map(p=>blob?[p.x,p.y,p.p,p.m]:[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab,blob)};
-run(vDab(t,st));t.globalAlpha=1;texMask(t,br,x0,y0,w,h);
-if(br.du){const u=vBuf(VT2,w,h,'#000');u.setTransform(1,0,0,1,-x0,-y0);run(vDualDab(u,st));t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation=dualOp(br);t.drawImage(VT2,0,0,w,h,0,0,w,h)}
+const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const blob=bo?boilBlob(bo):null,pts=f.map(p=>blob?[p.x,p.y,p.p,p.l]:[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab,!!blob)};
+run(vDab(t,st,undefined,blob));t.globalAlpha=1;texMask(t,br,x0,y0,w,h);
+if(br.du){const u=vBuf(VT2,w,h,'#000');u.setTransform(1,0,0,1,-x0,-y0);run(vDualDab(u,st,undefined,blob));t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation=dualOp(br);t.drawImage(VT2,0,0,w,h,0,0,w,h)}
 c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x0,y0,w,h)}
 /* the freehand stroke being drawn is stamped once: each frame only adds the dabs of the new points, so a long stroke stays as quick as a short one */
 let LV=null;
@@ -380,7 +387,7 @@ function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,
 for(let i=p0.i;i<=p1.i&&i<k.length-1;i++){const A=k[i],B=k[i+1],t0=i==p0.i?p0.t:0,t1=i==p1.i?p1.t:1;if(t1-t0<1e-6)continue;pcs.push({c:bezSub([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t0,t1),w0:A[2]+(B[2]-A[2])*t0,w1:A[2]+(B[2]-A[2])*t1})}
 if(!pcs.length)return null;const nd=[],f=pcs[0].c;nd.push(vnode(f[0][0],f[0][1],pcs[0].w0,f[0][0],f[0][1],f[1][0],f[1][1]));
 pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,br:st.br,boil:st.boil,k:nd}}
-function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const bo=boilOf(st),p=st.s*w/2*vSpread(st)*(bo?1+bo.bl:1)+(bo?bo.a*(1+.6*bo.rd):0);return[x0-p,y0-p,x1+p,y1+p]}
+function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const bo=boilOf(st),p=st.s*w/2*vSpread(st)*(bo?1+bo.bl:1)+(bo?bo.a*(1+.6*bo.rd)+Math.max(bo.ox,bo.oy):0);return[x0-p,y0-p,x1+p,y1+p]}
 /* erase along a path (polyline, radius r): strokes it crosses are cut where it passes; returns true when anything changed */
 function vecErase(f,path,r){let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;for(const p of path){X0=Math.min(X0,p[0]);X1=Math.max(X1,p[0]);Y0=Math.min(Y0,p[1]);Y1=Math.max(Y1,p[1])}
 const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.push(st);continue}const b=vBox(st);if(b[2]<X0-r||b[0]>X1+r||b[3]<Y0-r||b[1]>Y1+r){res.push(st);continue}
