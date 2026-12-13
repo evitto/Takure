@@ -699,6 +699,11 @@ const tlcBtn=`<button class="tlfold" data-tlc title="Collapse timeline" aria-lab
 function tlFold(root,key,changed){const b=document.createElement('button');b.className='tlx';b.title='Expand timeline';b.setAttribute('aria-label',b.title);b.innerHTML=TL_CHEV.up;root.appendChild(b);
 const set=v=>{root.classList.toggle('tlc',!!v);try{localStorage.setItem(key,v?1:0)}catch(e){}changed(!!v)};b.onclick=()=>{b.blur();set(0)};
 let v=0;try{v=+localStorage.getItem(key)}catch(e){}root.classList.toggle('tlc',!!v);return set}
+/* folded layer column (scenes and movies share it, remembered): only handle, type icon and first letter stay. root gets class lyc */
+let LYC=0;const LYC_W=64;try{LYC=+localStorage.getItem('takure.lyfold')||0}catch(e){}
+const lycBtn=()=>{const t=LYC?'Expand layers':'Collapse layers';return`<button class="tlfold lyfold" data-lyc title="${t}" aria-label="${t}"><svg viewBox="0 0 16 16"><path d="${LYC?'M6 3.5 10.5 8 6 12.5':'M10 3.5 5.5 8 10 12.5'}"/></svg></button>`};
+const chOf=n=>(Array.from(n||'')[0]||'').replace(/</g,'&lt;');
+function lyFoldSave(v){LYC=v?1:0;try{localStorage.setItem('takure.lyfold',LYC)}catch(e){}}
 /* ---------- Touch screens: gestures on the drawing canvas and the movie preview. Two fingers pinch, pan and rotate; a two-finger tap is undo, three fingers redo. While a pen is down touches are ignored (palm). When fingers may not draw, one finger pans ---------- */
 const tnGet=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},tnPut=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* takure.finger: 'auto' (fingers draw until a pen has been used), 'on' or 'off' */

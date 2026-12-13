@@ -137,7 +137,7 @@ button.tx{width:auto;height:28px;padding:0 10px;border:1px solid var(--b)}#hopen
 #mvtl{height:270px;flex:none;border-top:1px solid var(--b);overflow:auto;position:relative}#mvin{position:relative;width:max-content;min-width:100%;min-height:100%}
 .mr{display:flex;height:34px;border-bottom:1px solid var(--b);width:max-content;min-width:100%}.mr.rl{height:24px;position:sticky;top:0;z-index:5;background:var(--p)}.mr.act .mh{background:var(--h)}
 .mh{position:sticky;left:0;z-index:4;width:var(--mhw,290px);flex:none;background:var(--p);border-right:1px solid var(--b);padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:2px}.mh .l1,.mh .l2{display:flex;align-items:center;gap:2px}.mh button{width:22px;height:22px;padding:3px}.mh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a);outline:0}.mh .ty{width:16px;height:16px;flex:none}.mh .ty svg{width:100%;height:100%}.mh input[type=range]{flex:1;min-width:30px}
-.mr.lk .mh .l1>:not(.grip):not(.ty):not(.nm):not([data-a=llock]):not(.rz){display:none}.mh .l1{gap:1px}.mh .rz{position:absolute;top:0;bottom:0;right:-3px;width:7px;cursor:col-resize;z-index:3;touch-action:none}.mh .rz:hover{background:#4af6}.mh .grip{width:16px;padding:3px 0;opacity:.6;cursor:grab}.mh .grip:hover{opacity:1;background:none}.mr.lk .ml::after{content:'';position:absolute;inset:0;z-index:3;cursor:not-allowed;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent) 0 5px,transparent 5px 12px)}.mr.lk .mc b{display:none}
+.mr.lk .mh .l1>:not(.grip):not(.ty):not(.nm):not(.ch):not([data-a=llock]):not(.rz){display:none}.mh .l1{gap:1px}.mh .rz{position:absolute;top:0;bottom:0;right:-3px;width:7px;cursor:col-resize;z-index:3;touch-action:none}.mh .rz:hover{background:#4af6}.mh .grip{width:16px;padding:3px 0;opacity:.6;cursor:grab}.mh .grip:hover{opacity:1;background:none}.mr.lk .ml::after{content:'';position:absolute;inset:0;z-index:3;cursor:not-allowed;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent) 0 5px,transparent 5px 12px)}.mr.lk .mc b{display:none}
 .ml{position:relative;flex:none}.ml.rul{cursor:text}.rul .tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--b);padding-left:3px;font-size:10px;line-height:24px;opacity:.7;user-select:none;pointer-events:none}
 .mc{position:absolute;top:4px;bottom:4px;border-radius:4px;overflow:hidden;cursor:grab;border:1px solid #0006;color:#fff;font-size:11px;background-size:auto 100%;background-repeat:repeat-x}.mc.sc{background-color:#3b6ea8}.mc.au{background-color:#3f8f6b}.mc.miss{background-color:#7a3b3b}.mc.sel{outline:2px solid #fff;outline-offset:-2px;z-index:1}.mc .an{position:absolute;left:8px;top:2px;right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 2px #000b}.mc canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.mc b{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:2}.mc b.l{left:0}.mc b.r{right:0}
 #mph{position:absolute;top:0;bottom:0;width:0;border-left:1px solid #f55;z-index:3;pointer-events:none}#mph::before{content:"";position:absolute;top:0;left:-5px;border:5px solid transparent;border-top:8px solid #f55;border-bottom:0}
@@ -224,9 +224,12 @@ input[type=color]:disabled{opacity:.35}
 #ws.tlc #sd{bottom:46px}
 /* folded layer column: handle, type icon, first letter; the header keeps both fold buttons */
 .ctl .lyfold{margin-left:auto}.ctl .lyfold+.tlfold{margin-left:0}
-.ctl .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
+.ctl .ch,.mh .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
 #ws.lyc .ctl>*:not(.grip):not(.ty):not(.ch):not([data-lyc]):not([data-tlc]){display:none!important}
 #ws.lyc .ctl .ch{display:block}#ws.lyc .ctl{padding:0 2px}
+.mh .hb{justify-content:flex-end}
+#mv.lyc .mh .l1>*:not(.grip):not(.ty):not(.ch):not([data-lyc]):not([data-tlc]){display:none!important}
+#mv.lyc .mh .ch{display:block}#mv.lyc .mh{padding:3px 2px}
 #tlw.going,#mvtl.going{opacity:.35}
 #hdl{position:relative;touch-action:none}
 @media (any-pointer:coarse){#hdl::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:6}}
