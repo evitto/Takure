@@ -210,3 +210,5 @@ input[type=color]:disabled{opacity:.35}
 #sub .zmo label,.vxp.zmo label{display:flex;align-items:center;gap:6px;font-size:12px}#sub .zmo input[type=range],.vxp.zmo input[type=range]{width:130px;padding:0;background:none;border:0}#sub .zmo input[type=number],.vxp.zmo input[type=number]{width:54px;-moz-appearance:textfield;appearance:textfield}.zmo input::-webkit-inner-spin-button{-webkit-appearance:none}.vxp.zmo{left:auto;right:8px}
 
 /* layers picked together */.ctl.ms,.mr.ms .mh{box-shadow:inset 3px 0 0 #4af;background-image:linear-gradient(#44aaff30,#44aaff30)}
+/* brush editor rows never grow past their section: long texture names and button pairs shrink or wrap */
+#bp .f{grid-template-columns:118px minmax(0,1fr) 92px}#bp .f>*{min-width:0}#bp .f select,#bp .f>input[type=text]{width:100%;box-sizing:border-box}#bp .f button.tx{margin:0}#bp .f.tip{grid-template-columns:64px 44px minmax(0,1fr)}#bp .f.tip>span:last-child{flex-wrap:wrap}
