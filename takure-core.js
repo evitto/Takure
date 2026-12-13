@@ -685,6 +685,20 @@ addEventListener('keydown',e=>{if(e.key==' '&&!TSP.on&&tspOk(e)){TSP.on=1;TSP.us
 addEventListener('keyup',e=>{if(e.key!=' ')return;const was=TSP.on;tspOff();if(was&&!TSP.used&&MV.on&&$('#mv')&&!$('#mv').hidden)mvPlay()},true);
 addEventListener('blur',tspOff);
 for(const el of [$('#tl'),$('#mvtl')].filter(Boolean))el.addEventListener('pointerdown',e=>{if(!TSP.on||e.button)return;e.preventDefault();e.stopPropagation();TSP.used=1;const x0=e.clientX,y0=e.clientY,l0=el.scrollLeft,t0=el.scrollTop;S.cd=1;onDoc(ev=>{el.scrollLeft=l0-(ev.clientX-x0);el.scrollTop=t0-(ev.clientY-y0)},()=>{S.cd=0})},true);
+/* ---------- Small screens: one toolbar button (class grp) that opens a short menu in place of several. groups: {button's data-a: [[action, icon, label]]} ---------- */
+Object.assign(I,{addm:'<path d="M3 8l8-4 8 4-8 4zM3 13l8 4 2-1"/><path d="M18 14v7M14.5 17.5h7"/>',impm:'M12 4v10M8 10l4 4 4-4M5 16v4h14v-4'});
+function tbGroups(bar,groups,run){const m=document.createElement('div');m.className='tbm';m.hidden=true;document.body.appendChild(m);let at='';const hide=()=>{m.hidden=true;at=''};
+bar.addEventListener('click',e=>{const b=e.target.closest('[data-a]'),g=b&&groups[b.dataset.a];if(!g)return;e.stopPropagation();b.blur();if(at==b.dataset.a)return hide();at=b.dataset.a;
+m.innerHTML=g.map(([a,i,n])=>`<button data-do="${a}">${ic(i)}<span>${n}</span></button>`).join('');m.hidden=false;const r=b.getBoundingClientRect();m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(4,r.top-m.offsetHeight-4)+'px'},true);
+m.onclick=e=>{const b=e.target.closest('[data-do]');if(!b)return;hide();run(b.dataset.do)};
+document.addEventListener('pointerdown',e=>{if(!m.contains(e.target)&&!(bar.contains(e.target)&&e.target.closest('.grp')))hide()},true);
+addEventListener('keydown',e=>{if(e.key=='Escape')hide()});addEventListener('resize',hide)}
+/* ---------- A timeline dragged too low (or its collapse button) folds away; a button at the bottom centre brings it back. root gets class tlc ---------- */
+const TL_CHEV={down:'<svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6"/></svg>',up:'<svg viewBox="0 0 16 16"><path d="M3.5 10 8 5.5l4.5 4.5"/></svg>'};
+const tlcBtn=`<button class="tlfold" data-tlc title="Collapse timeline" aria-label="Collapse timeline">${TL_CHEV.down}</button>`;
+function tlFold(root,key,changed){const b=document.createElement('button');b.className='tlx';b.title='Expand timeline';b.setAttribute('aria-label',b.title);b.innerHTML=TL_CHEV.up;root.appendChild(b);
+const set=v=>{root.classList.toggle('tlc',!!v);try{localStorage.setItem(key,v?1:0)}catch(e){}changed(!!v)};b.onclick=()=>{b.blur();set(0)};
+let v=0;try{v=+localStorage.getItem(key)}catch(e){}root.classList.toggle('tlc',!!v);return set}
 /* ---------- Touch screens: gestures on the drawing canvas and the movie preview. Two fingers pinch, pan and rotate; a two-finger tap is undo, three fingers redo. While a pen is down touches are ignored (palm). When fingers may not draw, one finger pans ---------- */
 const tnGet=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},tnPut=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* takure.finger: 'auto' (fingers draw until a pen has been used), 'on' or 'off' */
@@ -692,7 +706,8 @@ const fingerDraws=()=>{const m=tnGet('takure.finger','auto');return m=='on'||m==
 $('#s_fd').value=tnGet('takure.finger','auto');$('#s_fd').onchange=e=>tnPut('takure.finger',e.target.value);
 /* o: el, on(), draws() = may one finger reach the app, mark() = returns a function that takes back what that finger did, get() / set() the view {z,x,y,r}, rot, undo(), redo() */
 function touchNav(o){const F=new Map(),LK={zoom:+tnGet('takure.lockzoom',0),rot:+tnGet('takure.lockrot',0)};let g=null,solo=null,pen=null,penAt=-1e9,fake=0;
-const bar=document.createElement('div');bar.id='tn';bar.innerHTML='<button data-l="zoom">Lock zoom</button>'+(o.rot?'<button data-l="rot">Lock rotation</button>':'');o.el.appendChild(bar);
+const bar=document.createElement('div');bar.id='tn';const lk=(k,n,d)=>`<button data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${d}<rect x="13.5" y="16" width="8.5" height="6" rx="1"/><path d="M15.5 16v-1.5a2.25 2.25 0 014.5 0V16"/></svg></button>`;
+bar.innerHTML=lk('zoom','Lock zoom','<circle cx="9" cy="9" r="6"/><path d="M6.5 9h5M9 6.5v5"/>')+(o.rot?lk('rot','Lock rotation','<path d="M15 7.5A6.5 6.5 0 1 0 10 15.5M15.5 3v5h-5"/>'):'');o.el.appendChild(bar);
 const barUI=()=>{for(const b of bar.querySelectorAll('button')){b.classList.toggle('on',!!LK[b.dataset.l]);b.setAttribute('aria-pressed',!!LK[b.dataset.l])}};barUI();
 bar.hidden=!(window.matchMedia&&matchMedia('(any-pointer:coarse)').matches);
 for(const t of['pointerdown','dblclick','wheel','contextmenu'])bar.addEventListener(t,e=>e.stopPropagation());
@@ -968,7 +983,10 @@ $('#ds').addEventListener('cancel',e=>{if(SCREC)e.preventDefault()});$('#ds').ad
 $('#ds nav').addEventListener('click',()=>{if(SCREC||SCPEND){scCancel();scRender()}});
 
 addEventListener('keyup',e=>{if(e.key==' ')S.space=0});
-let rs=0;$('#hdl').onpointerdown=e=>{rs=1;$('#hdl').setPointerCapture(e.pointerId)};$('#hdl').onpointermove=e=>{if(rs){$('#tlw').style.height=clamp(innerHeight-e.clientY,60,innerHeight-160)+'px'}};$('#hdl').onpointerup=()=>{rs=0;fit()};
+const tlSet=tlFold($('#ws'),'takure.tlfold',v=>{if(!S.doc)return;if(v)selBarHide();else{tl();paintTL(1)}fit()});
+let rs=null;$('#hdl').onpointerdown=e=>{rs={h:$('#tlw').offsetHeight,low:0};$('#hdl').setPointerCapture(e.pointerId)};
+$('#hdl').onpointermove=e=>{if(!rs)return;const h=innerHeight-e.clientY;rs.low=h<48;$('#tlw').classList.toggle('going',rs.low);$('#tlw').style.height=clamp(h,60,innerHeight-160)+'px'};
+$('#hdl').onpointerup=$('#hdl').onpointercancel=e=>{if(!rs)return;const d=rs;rs=null;$('#tlw').classList.remove('going');if(d.low&&e.type=='pointerup'){$('#tlw').style.height=d.h+'px';tlSet(1)}else fit()};
 addEventListener('resize',()=>S.doc&&fit());
 /* ---------- Project manager UI ---------- */
 const fmtSize=b=>b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';

@@ -62,6 +62,9 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **The timeline selection bar always shows** for a selection, even of one frame or clip, with a type filter when it holds more than one kind.
 - **Layers can be picked together** (Ctrl/Cmd or Shift + click, both editors): reorder, visibility, locks, onion skin, mute, boiling preview, opacity / volume, colour and delete apply to all of them (`layerClick`, `layerGroup`). A new layer control must do the same.
 - **"Hide path & handles"** (boiling panel) is temporary: drawing, erasing, filling, the select / transform / node tools, copy, paste, delete and the timeline turn it off, with a notice. Copying and pasting boiling settings does not.
+- **Both timelines fold away** (`tlFold` in core, class `tlc` on `#ws` / `#mv`): dragged too low or with the button on the ruler row, and a button at the bottom centre brings them back.
+- **Timeline taps** (touch and pen): double tap = new frame / open cycle; tap, then tap and hold = rectangle selection.
+- **Small screens** (`max-width:820px` or `max-height:500px`): group related toolbar buttons behind one button (`tbGroups` in core) and leave out insert / remove time.
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
 - **Every transform box is the same** (raster Transform, vector Transform, vector selection, video clips in the scene, video / scene clips in the movie, onion out-of-peg): same handles (`xfHandles` + `drawXf`), same hit areas (`xfHit`), same cursors (`xfCursor`: rotate icon in the ring outside a corner and on the top handle, pointer on corner / edge handles, move inside), and dragging inside the box moves. A new movable or scalable thing must use these four functions, never its own handles or cursor, and its cursor must be checked with every tool that can show the box.
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
@@ -144,7 +147,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.tlfold`, `takure.mvtlfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
