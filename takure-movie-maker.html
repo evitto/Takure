@@ -205,7 +205,7 @@ const c=x.closest('.mc');
 if(c){const[t,cl]=mvFind(c.dataset.c);if(!cl)return;MV.act=t.id;if(e.shiftKey||e.ctrlKey||e.metaKey){MV.sel.has(cl.id)?MV.sel.delete(cl.id):MV.sel.add(cl.id)}else if(!MV.sel.has(cl.id))MV.sel=new Set([cl.id]);mvSel();if(t.locked||!MV.sel.has(cl.id))return;
 const b=x.closest('b'),k=b?b.className:'mv',ids=k=='mv'?[...MV.sel].filter(id=>{const o=mvFind(id)[0];return o&&!o.locked}):[cl.id],s={};for(const id of ids){const f=mvFind(id),q=f[1];s[id]={t:q.t,o:q.o,d:q.d,tr:f[0].id}}
 MV.dr={k:k=='l'?'tl':k=='r'?'tr':'mv',x0:e.clientX,y0:e.clientY,ids,pid:cl.id,s,dk:0};e.preventDefault();return}
-const ln=x.closest('.ml')||(x.id=='mvin'?x:null);if(ln){const r=$('#mvin').getBoundingClientRect(),add=e.shiftKey||e.ctrlKey||e.metaKey;MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add,base:new Set(add?MV.sel:[]),tr:ln.dataset.t||null};e.preventDefault()}});
+const ln=x.closest('.ml')||(x.id=='mvin'?x:null);if(ln){const r=$('#mvin').getBoundingClientRect(),add=e.shiftKey||e.ctrlKey||e.metaKey;MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add,base:new Set(add?MV.sel:[]),tr:ln.dataset.t||null,touch:e.pointerType=='touch'};e.preventDefault()}});
 addEventListener('pointermove',e=>{const D=MV.dr;if(!D||!MV.on)return;if(D.k=='ph')return mvScrub(e);if(D.k=='rg')return mvRgMove(e,D);if(D.k=='mq')return mvMq(e,D);
 if(D.k=='tk'){if(!D.moved){if(Math.abs(e.clientY-D.y0)<4)return;mvPush();D.moved=1}const ids=mvGroup(mvTr(D.id)).map(t=>t.id),rows=$$('#mvin .mr[data-t]'),els=rows.filter(r=>ids.includes(r.dataset.t));let bf=null;for(const r of rows){if(els.includes(r))continue;const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){bf=r;break}}for(const el of els)el.parentNode.insertBefore(el,bf||$('#mph'));return}
 const dx=e.clientX-D.x0;if(!D.moved){if(Math.abs(dx)<3&&Math.abs(e.clientY-D.y0)<3)return;mvPush();D.moved=1;
@@ -221,9 +221,9 @@ if(D.ids.length==1){const f=mvFind(D.pid);mvDragGhost(f[0],f[1])}}return}
 if(D.k=='tl'){const prev=Math.max(0,...tr.clips.filter(x=>x!==c&&x.t+x.d<=s.t+1e-4).map(x=>x.t+x.d));let nt=mvSn(s.t+dt,0,ign);nt=q(clamp(nt,Math.max(prev,s.t-s.o),s.t+s.d-1/fps));c.t=nt;c.o=s.o+(nt-s.t);c.d=s.d-(nt-s.t)}
 else{const nx=Math.min(Infinity,...tr.clips.filter(x=>x!==c&&x.t>=s.t+s.d-1e-4).map(x=>x.t)),mx=mvSrc(tr,c)-s.o,raw=s.t+s.d+dt,lim=Math.max(1/fps,nx-s.t);let ne=mvSn(raw,0,ign);if(Math.abs(raw-(s.t+mx))<6/pps)c.d=Math.min(mx,lim);else c.d=clamp(q(ne-s.t),1/fps,lim)}
 const el=$(`#mvin [data-c="${c.id}"]`);el.style.left=c.t*pps+'px';el.style.width=Math.max(2,c.d*pps-1)+'px';$$('.lpm',el).forEach(x=>x.remove());el.insertAdjacentHTML('beforeend',mvLpm(tr,c,pps,MV.d));if(tr.type=='audio'||tr.type=='video')paintWave(el,c,mvLoops(tr,c,MV.d))});
-addEventListener('pointerup',()=>{const D=MV.dr;MV.dr=null;if(!D||!MV.on)return;
+const mvUp=e=>{const D=MV.dr;MV.dr=null;if(!D||!MV.on)return;
 if(D.k=='rg'){if(D.moved)mvChange(1);return}
-if(D.k=='mq'){if(D.el)D.el.remove();if(!D.moved){if(!D.add){MV.sel.clear();mvSel()}if(D.tr){MV.act=D.tr;$$('#mvin .mr').forEach(r=>r.classList.toggle('act',r.dataset.t==MV.act))}if(MV.play)mvStop();mvScrub({clientX:D.cx})}return}
+if(D.k=='mq'){if(D.el)D.el.remove();if(!D.moved&&!(e&&e.type=='pointercancel')){if(!D.add){MV.sel.clear();mvSel()}if(D.tr){MV.act=D.tr;$$('#mvin .mr').forEach(r=>r.classList.toggle('act',r.dataset.t==MV.act))}if(MV.play)mvStop();mvScrub({clientX:D.cx})}return}
 if(D.k=='tk'){if(D.moved){MV.d.tracks=$$('#mvin .mr[data-t]').map(r=>mvTr(r.dataset.t));mvChange()}return}
 if(!D.moved||D.k=='ph')return;
 if(D.k=='mv')mvGhostOff();
@@ -232,9 +232,25 @@ const drop=()=>{for(const t of MV.d.tracks)t.clips=t.clips.filter(c=>!D.dup.incl
 if(D.dup&&D.ids.every(id=>{const[t,c]=mvFind(id);return t.id==D.s[id].tr&&Math.abs(c.t-D.s[id].t)<1e-6})){drop();return mvChange()}
 if(D.k=='mv'&&D.ids.length==1){const[tr,c]=mvFind(D.pid),r=mvPlace(tr,c.t,c.d,c);r.push.forEach(([k,t])=>k.t=t);c.t=r.t}else if(D.k=='mv'){const bad=D.ids.some(id=>{const[tr,c]=mvFind(id);return tr.clips.some(x=>x!==c&&!D.ids.includes(x.id)&&c.t<x.t+x.d-1e-6&&x.t<c.t+c.d-1e-6)});
 if(bad){if(D.ids.length==1){const[tr,c]=mvFind(D.pid);c.t=mvFree(tr,c.t,c.d,new Set([c.id]))}else{for(const id of D.ids){const f=mvFind(id),k=f[1],o=mvTr(D.s[id].tr);if(f[0]!==o){f[0].clips=f[0].clips.filter(x=>x!==k);o.clips.push(k)}k.t=D.s[id].t}if(D.dup)drop();toast('Not enough room there')}}}
-mvChange()});
+mvChange()};addEventListener('pointerup',mvUp);addEventListener('pointercancel',mvUp);
 /* wheel over the clips zooms around the pointer; Shift+wheel (or sideways wheel) scrolls; wheel over the layer column scrolls up/down (same as the scene) */
 $('#mvtl').addEventListener('wheel',e=>{if(!MV.on||e.shiftKey||e.target.closest('.mh')||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;e.preventDefault();mvZoom(Math.exp(-e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1)*(e.ctrlKey?.01:.0015)),e.clientX)},{passive:false});
+/* two fingers pinch the time scale, keeping the moment under their midpoint (same as the scene) */
+tlPinch($('#mvtl'),{lane:e=>MV.d&&e.clientX-$('#mvtl').getBoundingClientRect().left>=HW,get:()=>MV.pps,at:x=>{const tl=$('#mvtl');return(tl.scrollLeft+x-tl.getBoundingClientRect().left-HW)/MV.pps},
+zoom:(s,T,x)=>{const tl=$('#mvtl'),r=tl.getBoundingClientRect();MV.pps=clamp(s,8,800);mvTL();mvPH();tl.scrollLeft=T*MV.pps+HW-(x-r.left)}});
+/* touch and pen: a tap, then tapping again and holding (or dragging) draws a selection rectangle, over clips too (same as the scene).
+   One finger on an empty lane only scrolls it */
+{let tap=null,first=null,two=null;const tl=$('#mvtl');
+const inLanes=e=>{const r=tl.getBoundingClientRect();return!e.target.closest('.mh,.rul,.mrg,button,.op,input')&&e.clientX-r.left>=HW&&e.clientX<r.left+tl.clientWidth&&e.clientY<r.top+tl.clientHeight};
+tl.addEventListener('pointerdown',e=>{first=null;if(e.pointerType=='mouse'||e.button||!e.isPrimary||!MV.d||TSP.on||!inLanes(e))return;
+const t=tap;tap=null;if(!t||e.timeStamp-t.t>350||Math.hypot(e.clientX-t.x,e.clientY-t.y)>30){first={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};return}
+e.stopImmediatePropagation();e.preventDefault();two={id:e.pointerId};const r=$('#mvin').getBoundingClientRect();
+MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add:false,base:new Set(),tr:null,touch:1,sel:1}},true);
+addEventListener('pointermove',e=>{if(first&&first.id==e.pointerId)first.far=Math.max(first.far,Math.hypot(e.clientX-first.x,e.clientY-first.y))},true);
+const up=e=>{const f=first;if(f&&f.id==e.pointerId){first=null;if(e.type=='pointerup'&&f.far<10&&e.timeStamp-f.t<300)tap={t:e.timeStamp,x:f.x,y:f.y}}if(two&&two.id==e.pointerId)two=null};
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+/* holding the second tap must not open the right-click menu */
+tl.addEventListener('contextmenu',e=>{if(two){e.preventDefault();e.stopPropagation()}},true)}
 /* middle mouse drag pans the timeline in both directions (same as the scene) */
 $('#mvtl').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#mvtl').addEventListener('pointerdown',e=>{if(e.button!=1||!MV.on)return;e.preventDefault();const sc=$('#mvtl'),x0=e.clientX,y0=e.clientY,l0=sc.scrollLeft,t0=sc.scrollTop;sc.style.cursor='grabbing';onDoc(ev=>{sc.scrollLeft=l0-(ev.clientX-x0);sc.scrollTop=t0-(ev.clientY-y0)},()=>{sc.style.cursor=''})});
@@ -264,7 +280,7 @@ function mvReset(){const tracks=new Set();let n=0;mvPush();for(const id of MV.se
 if(!n){MV.h.pop();return toast('Already at original length',1500)}
 for(const tr of tracks){let end=0;for(const c of[...tr.clips].sort((a,b)=>a.t-b.t)){if(c.t<end-1e-6)c.t=end;end=c.t+c.d}}mvChange()}
 /* rectangle selection on the timeline lanes */
-function mvMq(e,D){const r=$('#mvin').getBoundingClientRect();if(!D.moved){if(Math.abs(e.clientX-D.cx)<4&&Math.abs(e.clientY-D.cy)<4)return;D.moved=1;if(MV.play)mvStop();D.el=document.createElement('div');D.el.id='mq';$('#mvin').appendChild(D.el)}
+function mvMq(e,D){if(D.touch&&!D.sel){if(Math.hypot(e.clientX-D.cx,e.clientY-D.cy)>8)MV.dr=null;return}const r=$('#mvin').getBoundingClientRect();if(!D.moved){if(Math.abs(e.clientX-D.cx)<4&&Math.abs(e.clientY-D.cy)<4)return;D.moved=1;if(MV.play)mvStop();D.el=document.createElement('div');D.el.id='mq';$('#mvin').appendChild(D.el)}
 const x1=e.clientX-r.left,y1=e.clientY-r.top,l=Math.min(D.x0,x1),t=Math.min(D.y0,y1),w=Math.abs(x1-D.x0),h=Math.abs(y1-D.y0);Object.assign(D.el.style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
 const L=r.left+l,R=L+w,Tp=r.top+t,B=Tp+h,s=new Set(D.base);for(const el of $$('#mvin .mc')){const f=mvFind(el.dataset.c);if(!f[1]||f[0].locked)continue;const b=el.getBoundingClientRect();if(b.right>L&&b.left<R&&b.bottom>Tp&&b.top<B)s.add(f[1].id)}MV.sel=s;mvSel()}
 /* right-click menu */
