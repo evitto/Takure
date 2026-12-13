@@ -306,6 +306,10 @@ try{for(let i=0;i<T;i++){chk();await mvVidPrep(d,i/fps);mvFrame(x,d,i/fps,W,H);r
 await fin;chk();dlBlob(new Blob(parts,{type:'video/webm'}),name+'.webm');say('Exported')}
 
 sizeButtons('#mw','#mh');
+touchNav({el:$('#mvs'),rot:0,on:()=>!!MV.on&&!!MV.d,draws:()=>true,
+mark:()=>{const top=MV.h[MV.h.length-1];return()=>{if(MV.h.length&&MV.h[MV.h.length-1]!==top){mvUndo(0);MV.r.pop()}}},
+get:()=>({z:MV.z,x:MV.vx,y:MV.vy,r:0}),set:v=>{MV.z=v.z;MV.vx=v.x;MV.vy=v.y;MV.fz=0;mvApply()},
+undo:()=>mvUndo(0),redo:()=>mvUndo(1)});
 $('#nw').onclick=()=>$('#dmv').showModal();
 Store.init().then(()=>{homeBar();list()});
 
