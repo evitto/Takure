@@ -282,12 +282,16 @@ else if(br.aa){c.beginPath();if(q<1)c.ellipse(x,y,r,r*q,th,0,7);else c.arc(x,y,r
 function dualDab(c,x,y,d,br,num,seed){const s=Math.max(.5,d*(+br.ds||50)/100);const n=+br.dc||+br.daj?++num.n:0;if(+br.dc){const o=sct(n,seed^0x6c8e9cf5,s*br.dc/100);x+=o[0];y+=o[1]}const im=br.dtip&&tipImg(br.dtip,'#000');if(im)tipStamp(c,im,x,y,s,+br.daj?((hr(n,seed^0x1b873593)&65535)/65535*2-1)*Math.PI*br.daj/100:0,1,br.aa!==false);else if(br.aa){c.beginPath();c.arc(x,y,s/2,0,7);c.fill()}else hardDab(c,x,y,s/2);return Math.max(.5,s*(+br.dp||80)/100)}
 const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
 /* ---------- Boiling lines ----------
-stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
+stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through,
+bl: line blob in % (how much the thickness changes), bx: how random the blob is in % (0 = an even wave), rd: how much this stroke boils its own way in %, sd: the stroke's own seed}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
 The time is the frame's when playing or exporting (same result every time) and the clock in the editor, so lines boil while paused too */
-const BOIL_DEF={on:1,a:2,s:30,r:8,n:3};
+const BOIL_DEF={on:1,a:2,s:30,r:8,n:3,bl:0,bx:50,rd:0};
 let NOBOIL=0;/* >0 while onion skins are painted: they show the strokes as drawn */
 const still=fn=>{NOBOIL++;try{return fn()}finally{NOBOIL--}};
-const boilOf=st=>{const b=st.boil;if(NOBOIL||!b||!b.on)return null;const c=(k,lo,hi)=>Math.max(lo,Math.min(hi,+b[k]||BOIL_DEF[k]));return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8))}};
+const boilOf=st=>{const b=st.boil;if(NOBOIL||!b||!b.on)return null;const c=(k,lo,hi)=>{const v=b[k]==null||b[k]===''?NaN:+b[k];return Math.max(lo,Math.min(hi,isFinite(v)?v:BOIL_DEF[k]))},rd=c('rd',0,100)/100;
+return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8)),bl:c('bl',0,100)/100,bx:c('bx',0,100)/100,rd,sd:rd?b.sd>>>0||boilSeed(st):0}};
+/* for strokes saved without a seed: one from the pen widths, so it stays the same when the stroke is moved */
+const boilSeed=st=>{let h=(st.k||[]).length;for(const n of st.k||[])h=Math.imul(h^Math.round(n[2]*1000),16777619);return h>>>0||1};
 let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
 const boilNow=()=>BOILAT!=null?BOILAT:S.drawing?BOILHOLD:(BOILHOLD=performance.now()/1000);
 /* a vector layer with boilStop shows its strokes as drawn in the editor (playback and export still boil) */
@@ -297,19 +301,24 @@ const boilSig=strokes=>{const o=new Set();for(const s of strokes){const b=boilOf
 const bhash=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k+1,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/2147483647.5-1};
 /* smooth noise over the canvas, so strokes that touch stay joined */
 const bnoise=(x,y,k)=>{const i=Math.floor(x),j=Math.floor(y),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j);return(bhash(i,j,k)*(1-u)+bhash(i+1,j,k)*u)*(1-v)+(bhash(i,j+1,k)*(1-u)+bhash(i+1,j+1,k)*u)*v};
-function boilPts(f,b){const k=boilPhase(b)*2;for(const p of f){const x=p.x/b.s,y=p.y/b.s;p.x+=b.a*bnoise(x,y,k);p.y+=b.a*bnoise(x,y,k+1)}return f}
+/* moves the sampled points, and with line blob sets p.m, the thickness multiplier */
+function boilPts(f,b){const ph=boilPhase(b),k=ph*2,{a,s,n,rd,bl,bx,sd}=b,am=rd?a*(1+rd*.6*bhash(sd,1,0)):a,own=rd?k+(sd%9973+1)*32:0,shift=rd?rd*bhash(sd,2,0)*Math.PI:0;let len=0,px,py;
+for(const p of f){const x=p.x/s,y=p.y/s;
+if(bl){if(px!==undefined)len+=Math.hypot(p.x-px,p.y-py);px=p.x;py=p.y;const wave=Math.sin(len/s*Math.PI+ph*2*Math.PI/n+shift),ran=Math.max(-1,Math.min(1,bnoise(x+.5,y+.5,(rd>.5?own:k)+1000)*1.8));p.m=Math.max(.1,1+bl*((1-bx)*wave+bx*ran))}
+let dx=bnoise(x,y,k),dy=bnoise(x,y,k+1);if(rd){dx+=(bnoise(x,y,own)-dx)*rd;dy+=(bnoise(x,y,own+1)-dy)*rd}
+p.x+=am*dx;p.y+=am*dy}return f}
 /* a boiling stroke is always stamped; strokes without full brush settings get a plain round brush */
 const boilStroke=st=>st.br&&st.br.sp?st:{...st,br:{aa:true,sp:8,mo:100,...(st.br||{ps:true,pmin:0,pmax:100})}};
 const vSpread=st=>(st.br&&st.br.tip?1.42:1)+(st.br&&+st.br.sc||0)/50;
-const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr)=>{const d=Math.max(.5,st.s*vf(st,pr)),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
-const vDualDab=(t,st,num={n:0})=>(x,y,pr)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)),st.br,num,st.br.seed);
-/* stamp along points [x,y,pressure] from where the track left off */
-function vWalk(k,tr,dab){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
+const vDab=(t,st,num={n:0})=>{const br=st.br,rand=brRand(br);return(x,y,pr,m=1)=>{const d=Math.max(.5,st.s*vf(st,pr)*m),A=br.os?(+br.omin+(br.omax-br.omin)*pr)/100:1;t.globalAlpha=A<1?1-Math.pow(1-A,Math.min(1,br.sp/100)):1;const n=rand?++num.n:0;if(br.sc){const o=sct(n,br.seed,d*br.sc/100);x+=o[0];y+=o[1]}tipDab(t,x,y,d,br,st.c,+br.hard,n,br.seed);return Math.max(.5,d*br.sp/100)}};
+const vDualDab=(t,st,num={n:0})=>(x,y,pr,m=1)=>dualDab(t,x,y,Math.max(.5,st.s*vf(st,pr)*m),st.br,num,st.br.seed);
+/* stamp along points [x,y,pressure] from where the track left off; blob: the points carry a thickness multiplier as a 4th value */
+function vWalk(k,tr,dab,blob){for(;tr.i<k.length;tr.i++){const a=k[tr.i-1],b=k[tr.i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);while(tr.next<=len){const u=len?tr.next/len:0;tr.next+=dab(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,blob?a[3]+(b[3]-a[3])*u:1);if(!len)break}tr.next=Math.max(0,tr.next-len)}}
 const VT2=document.createElement('canvas');
 const vBuf=(cv,w,h,col)=>{if(cv.width<w)cv.width=w;if(cv.height<h)cv.height=h;const t=cv.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,w,h);t.fillStyle=col;return t};
-function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,bo=boilOf(st),f=bo?boilPts(vFlat(st,2),bo):vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k;x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
+function vStamp(c,st,g,W=CW(),H=CH()){const br=st.br,bo=boilOf(st),f=bo?boilPts(vFlat(st,2),bo):vFlat(st,2);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const k=vSpread(st);for(const p of f){const r=p.r*k*(p.m||1);x0=Math.min(x0,p.x-r);y0=Math.min(y0,p.y-r);x1=Math.max(x1,p.x+r);y1=Math.max(y1,p.y+r)}
 x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);const w=Math.min(W,Math.ceil(x1)+2)-x0,h=Math.min(H,Math.ceil(y1)+2)-y0;if(!(w>0&&h>0))return;
-const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const pts=f.map(p=>[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab)};
+const t=vBuf(VT,w,h,st.c);t.setTransform(1,0,0,1,-x0,-y0);const blob=!!(bo&&bo.bl),pts=f.map(p=>blob?[p.x,p.y,p.p,p.m]:[p.x,p.y,p.p]),run=dab=>{if(pts.length==1)dab(...pts[0]);else vWalk(pts,{i:1,next:0},dab,blob)};
 run(vDab(t,st));t.globalAlpha=1;texMask(t,br,x0,y0,w,h);
 if(br.du){const u=vBuf(VT2,w,h,'#000');u.setTransform(1,0,0,1,-x0,-y0);run(vDualDab(u,st));t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation=dualOp(br);t.drawImage(VT2,0,0,w,h,0,0,w,h)}
 c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x0,y0,w,h)}
@@ -355,7 +364,7 @@ function vSub(st,p0,p1){const k=st.k,pcs=[];if(k.length==1)return{c:st.c,o:st.o,
 for(let i=p0.i;i<=p1.i&&i<k.length-1;i++){const A=k[i],B=k[i+1],t0=i==p0.i?p0.t:0,t1=i==p1.i?p1.t:1;if(t1-t0<1e-6)continue;pcs.push({c:bezSub([[A[0],A[1]],[A[5],A[6]],[B[3],B[4]],[B[0],B[1]]],t0,t1),w0:A[2]+(B[2]-A[2])*t0,w1:A[2]+(B[2]-A[2])*t1})}
 if(!pcs.length)return null;const nd=[],f=pcs[0].c;nd.push(vnode(f[0][0],f[0][1],pcs[0].w0,f[0][0],f[0][1],f[1][0],f[1][1]));
 pcs.forEach((p,i)=>{const e=p.c[3],nx=pcs[i+1];nd.push(vnode(e[0],e[1],p.w1,p.c[2][0],p.c[2][1],nx?nx.c[1][0]:e[0],nx?nx.c[1][1]:e[1]))});return{c:st.c,o:st.o,s:st.s,br:st.br,boil:st.boil,k:nd}}
-function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const bo=boilOf(st),p=st.s*w/2*vSpread(st)+(bo?bo.a:0);return[x0-p,y0-p,x1+p,y1+p]}
+function vBox(st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=0;for(const n of st.k){for(let j=0;j<7;j+=j==2?1:2){if(j==2){const q=vf(st,n[2]);if(q>w)w=q;continue}x0=Math.min(x0,n[j]);x1=Math.max(x1,n[j]);y0=Math.min(y0,n[j+1]);y1=Math.max(y1,n[j+1])}}const bo=boilOf(st),p=st.s*w/2*vSpread(st)*(bo?1+bo.bl:1)+(bo?bo.a*(1+.6*bo.rd):0);return[x0-p,y0-p,x1+p,y1+p]}
 /* erase along a path (polyline, radius r): strokes it crosses are cut where it passes; returns true when anything changed */
 function vecErase(f,path,r){let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;for(const p of path){X0=Math.min(X0,p[0]);X1=Math.max(X1,p[0]);Y0=Math.min(Y0,p[1]);Y1=Math.max(Y1,p[1])}
 const res=[];let hit=0;for(const st of f.strokes){if(!st.k||!st.k.length){res.push(st);continue}const b=vBox(st);if(b[2]<X0-r||b[0]>X1+r||b[3]<Y0-r||b[1]>Y1+r){res.push(st);continue}
@@ -408,14 +417,14 @@ let BOILSEEN='';
 setInterval(()=>{if(APP!='scene'||!S.doc||S.play||S.drawing||S.vd||S.mv||S.xg||X.busy||document.hidden||$('#ws').hidden)return;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector'||l.boilStop)continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(f.strokes)}if(k!==BOILSEEN){BOILSEEN=k;render()}},30);
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
-const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);
+const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);o.setLineDash([]);
 /* canvas center mark: a small crosshair, dark halo under a white line so it shows on any color */if(CEN){o.save();o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.beginPath();o.moveTo(-14,0);o.lineTo(14,0);o.moveTo(0,-14);o.lineTo(0,14);o.lineWidth=3;o.strokeStyle='rgba(0,0,0,.55)';o.stroke();o.lineWidth=1;o.strokeStyle='rgba(255,255,255,.95)';o.stroke();o.restore()}
 {const q=!S.play&&!S.xf&&!S.sel?vxQS():null;if(q){o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);drawXf(o,q,S.z);return}}
 if(window.vecOv&&vecOv(o,dpr,w,h))return;
 if(S.shp&&S.shp.pv&&S.shp.pv.length&&!S.play){o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);o.lineJoin=o.lineCap='round';o.beginPath();S.shp.pv.forEach((q,i)=>i?o.lineTo(q[0],q[1]):o.moveTo(q[0],q[1]));o.strokeStyle='rgba(255,70,70,.35)';o.lineWidth=Math.max(1,S.size);o.stroke();o.strokeStyle='rgba(255,255,255,.9)';o.lineWidth=1/S.z;o.stroke();return}
 const s=S.sel;if(S.play||(!S.xf&&!s))return;
 o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);
-if(S.xf){const m=xfOut();if(m){o.lineWidth=1/S.z;for(const[col,dash]of[['#fff',[]],['#000',[4/S.z,4/S.z]]]){o.strokeStyle=col;o.setLineDash(dash);o.lineDashOffset=-(S.ao||0)/S.z;selStroke(o,m)}}drawXf(o);return}
+if(S.xf){if(S.vhide&&S.xf.vec)return;const m=xfOut();if(m){o.lineWidth=1/S.z;for(const[col,dash]of[['#fff',[]],['#000',[4/S.z,4/S.z]]]){o.strokeStyle=col;o.setLineDash(dash);o.lineDashOffset=-(S.ao||0)/S.z;selStroke(o,m)}}drawXf(o);return}
 const dm=S.mk?S.selBase:s;if(dm){o.save();o.fillStyle='rgba(0,0,0,.4)';o.fillRect(0,0,CW(),CH());o.globalCompositeOperation='destination-out';selFill(o,dm);o.restore()}
 o.lineWidth=1/S.z;for(const[col,dash]of[['#fff',[]],['#000',[4/S.z,4/S.z]]]){o.strokeStyle=col;o.setLineDash(dash);o.lineDashOffset=-(S.ao||0)/S.z;if(S.mk&&S.selBase)selStroke(o,S.selBase);selStroke(o,s)}}
 addEventListener('resize',()=>overlay());
@@ -452,7 +461,7 @@ function dupSel(){if(S.ce)return cyDup();commitFloat();const ids=targets();if(!i
 for(const l of S.doc.layers)for(let i=l.clips.length-1;i>=0;i--){const c=l.clips[i];if(c.f&&ids.has(c.id)){const f=JSON.parse(JSON.stringify(c.f));f.id=uid();const nc=mkClip(f,c.d);if(c.cy)nc.cy=cyCopy(c.cy);l.clips.splice(i+1,0,nc);absorb(l,i+2,c.d);nw.add(nc.id)}}
 S.doc.layers.forEach(norm);S.csel=nw;const l=L();let s=0;for(const c of l.clips){if(nw.has(c.id)){S.cur=s;break}s+=c.d}fixN();syncWork();change()}
 /* delete the selected clips and leave a gap; on an empty gap it closes the gap instead */
-function delSel(){if(S.ce)return cyDel();commitFloat();const l=L(),cc=clipAt(l,S.cur),ids=targets();if(l.locked&&!ids.size)return note('Layer is locked');
+function delSel(){window.vhideOff&&vhideOff();if(S.ce)return cyDel();commitFloat();const l=L(),cc=clipAt(l,S.cur),ids=targets();if(l.locked&&!ids.size)return note('Layer is locked');
 if(!ids.size){if(cc&&!cc.f){snap();l.clips.splice(l.clips.indexOf(cc),1);norm(l);syncWork();change()}return}
 snap();for(const x of S.doc.layers)x.clips=x.clips.map(c=>ids.has(c.id)?mkClip(null,c.d):c);S.doc.layers.forEach(norm);S.csel.clear();syncWork();change()}
 function holdSel(dd){if(S.ce)return cyHold(dd);const ids=targets(),L2=[];for(const l of S.doc.layers)for(const c of l.clips)if(ids.has(c.id)&&c.d+dd>=1)L2.push([l,c]);if(!L2.length)return;commitFloat();snap();for(const[l,c]of L2)setDur(l,c,c.d+dd);fixN();change()}
@@ -566,7 +575,7 @@ let l=at&&at.l&&at.l.type=='audio'?at.l:L().type=='audio'?L():[...S.doc.layers].
 S.lid=l.id;let t=aq(at&&at.T!=null?at.T:S.cur/S.doc.fps);const ids=[];
 for(const o of out){t=fitFree(l,t,o.b.duration);const sid=uid();S.doc.aud[sid]={url:o.url,dur:o.b.duration,name:o.f.name.replace(/\.[^.]+$/,'')};setBuf(sid,o.b);const c={id:uid(),src:sid,t,o:0,d:o.b.duration};l.aclips.push(c);ids.push(c.id);t+=o.b.duration}
 S.asel=new Set(ids);S.csel.clear();change()}
-function audDel(){if(!S.asel.size)return;snap();for(const l of S.doc.layers)if(l.aclips&&!l.locked)l.aclips=l.aclips.filter(c=>!S.asel.has(c.id));S.asel.clear();change()}
+function audDel(){if(!S.asel.size)return;window.vhideOff&&vhideOff();snap();for(const l of S.doc.layers)if(l.aclips&&!l.locked)l.aclips=l.aclips.filter(c=>!S.asel.has(c.id));S.asel.clear();change()}
 const ovl2=(t,d,k)=>t<k.t+k.d-1e-6&&k.t<t+d-1e-6;
 function fitFree(l,t,d,ign){let m=1;while(m){m=0;for(const k of l.aclips){if(ign&&ign.has(k.id))continue;if(ovl2(t,d,k)){t=k.t+k.d;m=1}}}return t}
 function cutClip(l,c,T){if(T<=c.t+1e-6||T>=c.t+c.d-1e-6)return null;const n={...c,id:uid(),t:T,o:c.o+(T-c.t),d:c.t+c.d-T};c.d=T-c.t;l.aclips.splice(l.aclips.indexOf(c)+1,0,n);return n}
@@ -789,7 +798,7 @@ function scFmt(c){const m=c.match(/^((?:Ctrl\+|Alt\+|Shift\+)*)(.+)$/),mods=(m[1
 const scTool=t=>()=>tool(t),scShape=k=>()=>{if(S.tool=='brush'||S.tool=='eraser'){S.shape=k;shpUI()}};
 function scSize(e,up){if(window.vecKey&&vecKey('sz',e,up))return;if(S.tool!='brush'&&S.tool!='eraser')return;e.preventDefault();const v=S.size;S.size=clamp(up?Math.max(v+1,Math.round(v*1.15)):Math.min(v-1,Math.round(v/1.15)),1,5000);renderBP()}
 function scZoom(e,i){e.preventDefault();if($('dialog[open]'))return;const k=i?1.25:1/1.25;if($('#tlw').matches(':hover'))tlZoom(k);else zoomView(k)}
-function scDel(e){if(!S.asel.size&&window.vecKey&&vecKey('del',e))return;if(S.asel.size){e.preventDefault();audDel()}else if(L().locked)note('Layer is locked');else if((S.sel||S.tool=='xf')&&cyBlock())e.preventDefault();else if(S.tool=='xf'){if(S.xf&&S.xf.vec){e.preventDefault();vxfDelete()}else if(L().type=='raster'){e.preventDefault();CMA.del()}}else if(S.fl){S.fl=null;const f=fa(L(),S.cur);f.img=work.toDataURL();img(f.img);S.sel=null;change()}else if(S.sel&&L().type=='raster'){snap();const s=S.sel,f=ensure();clearSel();f.img=work.toDataURL();img(f.img);S.sel=null;change()}}
+function scDel(e){window.vhideOff&&vhideOff();if(!S.asel.size&&window.vecKey&&vecKey('del',e))return;if(S.asel.size){e.preventDefault();audDel()}else if(L().locked)note('Layer is locked');else if((S.sel||S.tool=='xf')&&cyBlock())e.preventDefault();else if(S.tool=='xf'){if(S.xf&&S.xf.vec){e.preventDefault();vxfDelete()}else if(L().type=='raster'){e.preventDefault();CMA.del()}}else if(S.fl){S.fl=null;const f=fa(L(),S.cur);f.img=work.toDataURL();img(f.img);S.sel=null;change()}else if(S.sel&&L().type=='raster'){snap();const s=S.sel,f=ensure();clearSel();f.img=work.toDataURL();img(f.img);S.sel=null;change()}}
 const scA=a=>e=>{e.preventDefault();act(a)},scMode=m=>e=>{e.preventDefault();S.sx=m;if(S.tool!='select')tool('select');ui()},scXf=a=>e=>{if(S.tool!='xf'||L().type!='raster')return;e.preventDefault();act(a)},scXo=m=>e=>{if(S.tool!='xf')return;e.preventDefault();S.xo=m;ui()};
 function layTog(k){if(S.play||S.drawing)return;const l=L();if(!l||l.type=='audio'||(l.type=='video'&&k!='vis')||(k=='lock'&&l.type!='raster'))return;if(l.locked)return note('Layer is locked');commitFloat();snap();if(k=='lock')l.lock=!l.lock;else if(k=='vis')l.vis=!l.vis;else l.onion=!l.onion;syncWork();change()}
 function layGo(d){const ls=S.doc.layers,i=clamp(ls.indexOf(L())+d,0,ls.length-1);if(ls[i].id==S.lid)return;cfKeep();S.lid=ls[i].id;syncWork();render();paintTL()}
