@@ -60,7 +60,7 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
 - Dark and light themes both supported (Settings > Appearance).
 - **Touch gestures** (`touchNav` in core, called once by each app): capture-phase pointer listeners on `window`, so they run before canvas handlers. Keys `takure.finger`, `takure.penseen`, `takure.lockzoom`, `takure.lockrot`.
-- **Two-finger quick menu** (`#qm`): an app passes `menu` (four `[label, action]` pairs) to `touchNav`; two fingers held still for 450 ms open it. Only Animate passes one.
+- **Two-finger quick menu** (`#qm`): an app passes `menu` (four `[label, action]` pairs) to `touchNav`; two fingers held still for 450 ms open it, and only its close button (or leaving the project) closes it. Only Animate passes one.
 - Projects are saved as files on the computer. Only where there is no folder access (`Store.fs` false: Safari, Firefox, some phones) is the project kept in IndexedDB (`takure-fs`, key `d:`+id, via `Store.keep`); Save then also downloads a copy.
 - Layer toggle icons (alpha lock, onion skin) show a **filled** icon when on, not just a highlighted background.
 - **Video layers** are a layer type shared by scene and movie (see the Video layers section); a new clip-layer feature must work for audio **and** video layers (`isAL`).
