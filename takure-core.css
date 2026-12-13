@@ -29,7 +29,7 @@ input[type=range]{padding:0;accent-color:#aaa;height:14px}
 #tlw{height:210px;display:flex;flex-direction:column;background:var(--p);flex:none;min-height:60px}
 #tb{display:flex;align-items:center;gap:2px;padding:2px 8px;border-bottom:1px solid var(--b);flex:none;overflow-x:auto}
 #tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la]{touch-action:none}#tb input[type=number]{width:44px}#tb input[type=range]{width:60px}
-/* toggled layer icons are filled, not just highlighted */.ctl button.on[data-a=lock] rect{fill:currentColor;fill-opacity:.4}.ctl button.on[data-a=llock] rect{fill:currentColor}.ctl.lk>*:not(.grip):not(.ty):not(.nm):not([data-a=llock]):not(.rz){display:none!important}.lkh{position:absolute;inset:0;z-index:3;cursor:not-allowed;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent) 0 5px,transparent 5px 12px)}.ctl button.on[data-a=onion] circle{fill:currentColor;fill-opacity:.55}#tl{flex:1;overflow:auto;-webkit-user-select:none;user-select:none}#tl,#mvtl{touch-action:none}#stage.zt{cursor:zoom-in}#stage.zt.zo{cursor:zoom-out}#mvs.zt{cursor:zoom-in}#mvs.zt.zo{cursor:zoom-out}#mvs{touch-action:none}body.tsp #stage,body.tsp #mvs{cursor:grab}body.tsp #tl,body.tsp #tl *,body.tsp #mvtl,body.tsp #mvtl *{cursor:grab!important}#tl input,#tl [contenteditable=true]{-webkit-user-select:text;user-select:text}
+/* toggled layer icons are filled, not just highlighted */.ctl button.on[data-a=lock] rect{fill:currentColor;fill-opacity:.4}.ctl button.on[data-a=llock] rect{fill:currentColor}.ctl.lk>*:not(.grip):not(.ty):not(.nm):not(.ch):not([data-a=llock]):not(.rz){display:none!important}.lkh{position:absolute;inset:0;z-index:3;cursor:not-allowed;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent) 0 5px,transparent 5px 12px)}.ctl button.on[data-a=onion] circle{fill:currentColor;fill-opacity:.55}#tl{flex:1;overflow:auto;-webkit-user-select:none;user-select:none}#tl,#mvtl{touch-action:none}#stage.zt{cursor:zoom-in}#stage.zt.zo{cursor:zoom-out}#mvs.zt{cursor:zoom-in}#mvs.zt.zo{cursor:zoom-out}#mvs{touch-action:none}body.tsp #stage,body.tsp #mvs{cursor:grab}body.tsp #tl,body.tsp #tl *,body.tsp #mvtl,body.tsp #mvtl *{cursor:grab!important}#tl input,#tl [contenteditable=true]{-webkit-user-select:text;user-select:text}
 .row{display:flex;width:max-content;min-width:100%;border-bottom:1px solid var(--b)}
 .ctl{position:sticky;left:0;width:var(--ctlw,290px);flex:none;background:var(--p);z-index:2;display:flex;align-items:center;gap:1px;padding:0 4px;border-right:1px solid var(--b);height:26px}
 .ctl button{width:22px;height:22px;padding:3px}.ctl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:0;padding:0 4px}
@@ -222,6 +222,11 @@ input[type=color]:disabled{opacity:.35}
 #ws.tlc>.tlx,#mv.tlc>.tlx{display:block}
 #ws.tlc #tlw,#ws.tlc #hdl,#mv.tlc #mvtl,#mv.tlc #mvrz,#ws.clean>.tlx,#mv.clean>.tlx{display:none}
 #ws.tlc #sd{bottom:46px}
+/* folded layer column: handle, type icon, first letter; the header keeps both fold buttons */
+.ctl .lyfold{margin-left:auto}.ctl .lyfold+.tlfold{margin-left:0}
+.ctl .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
+#ws.lyc .ctl>*:not(.grip):not(.ty):not(.ch):not([data-lyc]):not([data-tlc]){display:none!important}
+#ws.lyc .ctl .ch{display:block}#ws.lyc .ctl{padding:0 2px}
 #tlw.going,#mvtl.going{opacity:.35}
 #hdl{position:relative;touch-action:none}
 @media (any-pointer:coarse){#hdl::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:6}}
