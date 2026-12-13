@@ -131,7 +131,7 @@ const dr=(c,s)=>{const w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;c.d
 let PXA=true;try{PXA=localStorage.getItem('takure.pixels')!='0'}catch(e){}
 let CEN=false;try{CEN=localStorage.getItem('takure.center')=='1'}catch(e){}
 let TH='dark',OUTSET='';try{TH=localStorage.getItem('takure.theme')=='light'?'light':'dark';OUTSET=localStorage.getItem('takure.outside')||''}catch(e){}
-const outBg=()=>{stage.style.background=OUT;const m=$('#mvs');if(m)m.style.background=OUT};const outDef=()=>TH=='light'?'#d4d4d8':'#2d2d2d';let OUT=OUTSET||outDef();
+const outBg=()=>{stage.style.background=OUT;stage.style.setProperty('--out',OUT);const m=$('#mvs');if(m)m.style.background=OUT};const outDef=()=>TH=='light'?'#d4d4d8':'#2d2d2d';let OUT=OUTSET||outDef();
 function applyTheme(){document.documentElement.dataset.theme=TH;if(!OUTSET)OUT=outDef();outBg()}applyTheme();
 const shiftVec=(d,k)=>{for(const l of d.layers)if(l.type!='raster')for(const f of framesOf(l))if(f.strokes)f.strokes.forEach(t=>{if(t.k)t.k=t.k.map(n=>[n[0]+k,n[1]+k,n[2],n[3]+k,n[4]+k,n[5]+k,n[6]+k])})};
 function mig2(d){if(d.bl==null){d.bl=BLD;shiftVec(d,BLD)}if(!Array.isArray(d.pal))d.pal=legacyPal();return d}
@@ -422,7 +422,9 @@ else if(F.r){cx.save();clipTo(cx,F.r);frame();cx.restore()}
 F.r=null;return true}
 function clipTo(c,r){const x=Math.floor(r[0]),y=Math.floor(r[1]);c.beginPath();c.rect(x,y,Math.ceil(r[2])-x,Math.ceil(r[3])-y);c.clip()}
 function paint(c,t,ed,m){const at=BOILAT;if(!ed)BOILAT=t/(S.doc.fps||12);try{paintAll(c,t,ed,m)}finally{BOILAT=at}}
-function paintAll(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
+function paintAll(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());
+/* playback shows the frame only; skipping the overscan is about half the pixels at the default width */if(S.play&&c===cx&&b){c.beginPath();c.rect(b,b,d.w,d.h);c.clip()}
+if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
 for(const l of d.layers){if(!l.vis)continue;onionOf(c,l,t,ed);layerOf(c,l,t,ed)}c.restore()}
 /* render() asks for a repaint, at most one per animation frame (a pen sends many events per frame); render.now() paints at once. While playing, the loop already runs once per frame */
 let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimationFrame(()=>{RQ=0;renderNow()}))}render.now=()=>{cancelAnimationFrame(RQ);RQ=0;renderNow()};
@@ -444,7 +446,7 @@ const dm=S.mk?S.selBase:s;if(dm){o.save();o.fillStyle='rgba(0,0,0,.4)';o.fillRec
 o.lineWidth=1/S.z;for(const[col,dash]of[['#fff',[]],['#000',[4/S.z,4/S.z]]]){o.strokeStyle=col;o.setLineDash(dash);o.lineDashOffset=-(S.ao||0)/S.z;if(S.mk&&S.selBase)selStroke(o,S.selBase);selStroke(o,s)}}
 addEventListener('resize',()=>overlay());
 function syncWork(){if(S.drawing||S.fl||S.xf||!S.doc)return;const l=L(),f=l&&fa(l,S.cur);sizeCv();work.width=CW();work.height=CH();S.wf=f?f.id:null;if(f&&l.type=='raster'&&f.img){const i=img(f.img);i&&dr(work.getContext('2d'),i)}}
-function ovl(){if(!S.doc)return;const o=$('#ovl'),w=CW()*S.z,h=CH()*S.z;o.style.width=w+'px';o.style.height=h+'px';o.style.margin=`${-h/2}px 0 0 ${-w/2}px`;o.style.transform=`translate(${S.px}px,${S.py}px) rotate(${S.rot||0}deg)`}
+function ovl(){if(!S.doc)return;const o=$('#ovl'),w=CW()*S.z,h=CH()*S.z;o.style.width=w+'px';o.style.height=h+'px';o.style.margin=`${-h/2}px 0 0 ${-w/2}px`;o.style.boxShadow=BL()?`inset 0 0 0 ${BL()*S.z}px color-mix(in srgb,var(--out) 45%,transparent)`:'';o.style.transform=`translate(${S.px}px,${S.py}px) rotate(${S.rot||0}deg)`}
 const view=()=>{cv.classList.toggle('px',PXA&&S.z>1);ovl();overlay();bgb.style.setProperty('--cs',(16/S.z)+'px');cv.style.transform=bgb.style.transform=`translate(${S.px}px,${S.py}px) rotate(${S.rot||0}deg) scale(${S.flip?-S.z:S.z},${S.z})`;proUpd();curUpd();window.zUI&&zUI()};
 function proUpd(){const n=document.getElementById('pn');if(!n)return;const a=S.rot||0;n.setAttribute('transform',`rotate(${a})`);let d=((a%360)+540)%360-180;document.getElementById('pt').textContent=Math.round(d)+'°'}
 /* zoom slider: 10% .. 1600%, with 100% in the middle */
