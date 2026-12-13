@@ -59,3 +59,7 @@ pip install playwright && playwright install chromium
 python3 tools/func.py    # draw, undo and redo, and both apps load
 python3 tools/bench.py   # timings on a large scene
 ```
+
+---
+
+<sub>Created by <a href="https://github.com/evitto">evitto</a> · <a href="LICENSE">MIT License</a></sub>
