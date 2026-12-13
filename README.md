@@ -15,7 +15,7 @@ There is no build step and no dependencies. It is plain HTML, CSS and JavaScript
 
 Open `index.html` in a browser, or serve the folder with any static file server. It also works on GitHub Pages (deploy from the `main` branch).
 
-A Chromium-based browser (Chrome, Edge) is recommended. There, projects are saved as files in a folder on your computer. Other browsers can still open and save files, but through the normal Open file and download flow. WebM video export needs `MediaRecorder` support.
+A Chromium-based browser (Chrome, Edge) is recommended. There, projects are saved as files in a folder on your computer. Other browsers, including Safari on iPad and iPhone, keep projects inside the browser; use Save to download a `.takure` copy, because clearing the browser's data erases them. WebM video export needs `MediaRecorder` support.
 
 ## Install as an app
 

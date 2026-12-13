@@ -59,7 +59,7 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
 - Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
 - Dark and light themes both supported (Settings > Appearance).
-- Projects are saved as files on the computer, not in browser storage.
+- Projects are saved as files on the computer. Only where there is no folder access (`Store.fs` false: Safari, Firefox, some phones) is the project kept in IndexedDB (`takure-fs`, key `d:`+id, via `Store.keep`); Save then also downloads a copy.
 - Layer toggle icons (alpha lock, onion skin) show a **filled** icon when on, not just a highlighted background.
 - **Video layers** are a layer type shared by scene and movie (see the Video layers section); a new clip-layer feature must work for audio **and** video layers (`isAL`).
 - **Notifications** (`note(m,ms)` and `toast(m,ms)`, same path) all appear at the bottom of the canvas, centered, stacked above the onion skin panel so they never overlap it. They wrap when long. The stack (`#sd`) steps aside via `noteAt()` if the brush panel reaches the bottom of the canvas. Only on the project manager page (no canvas) a fixed bottom toast is used.
