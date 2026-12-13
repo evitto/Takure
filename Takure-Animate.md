@@ -82,4 +82,8 @@ Treat this as the spec. When touching one of these areas, check the code still m
 - Settings > Shortcuts has **Import** and **Export**. Export shows a file-name input (default "Takure shortcuts"), then saves all bindings as `<name>.takureks` (`{takure:'shortcuts',name,keys}`, `scExport`). Import reads such a file (`.takureks`, or `.json`), replaces the bindings it lists and refuses other files (`#sc_f`).
 - The remove control is joined to the shortcut button, not a separate floating ×.
 
+## Brushes and hardness
 
+- 10 starter brushes (`BR_DEF`, fixed `br-` ids). Brushes are global: kept in `localStorage` and in `brushes/brushes.js` (loaded by script tag so it works from `file://`; `brMerge`). Linking that folder from the brush panel (`brLink`) makes the app rewrite it on every change; commit it to keep the brushes in git.
+- Hardness sits next to size and opacity (`S.hard`); it overrides the brush's value until another brush is picked, and the eraser keeps its own unless linked.
+- Vector strokes paste with Ctrl+V (centre) or Ctrl+Shift+V (in place).

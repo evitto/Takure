@@ -238,7 +238,7 @@ desel:()=>{if($('#mv').classList.contains('clean'))mvClean(0);else{MV.sel.clear(
 play:mvPlay,prev:()=>mvSeek(MV.T-1/MV.d.fps),next:()=>mvSeek(MV.T+1/MV.d.fps),first:()=>mvSeek(mvRB()[0]),gss:()=>mvSeek(mvSelSpan()?mvSelSpan()[0]:mvRB()[0]),gse:()=>mvSeek(Math.max(0,(mvSelSpan()?mvSelSpan()[1]:mvRB()[1])-1/MV.d.fps)),last:()=>mvSeek(Math.max(0,mvRB()[1]-1/MV.d.fps)),loop:()=>{MV.loop=!MV.loop;mvBtn()},
 la:()=>mvAddTrack('audio'),lvid:()=>mvAddTrack('video'),impv:mvVidPick,lsc:()=>mvAddTrack('scene'),laup:()=>mvLay(-1),ladn:()=>mvLay(1),lalk:()=>mvTog('lock'),lavis:()=>mvTog('vis'),tzin:()=>mvZoom(1.4),tzout:()=>mvZoom(1/1.4),zall:mvZFit,zsel:mvZSel,zin:()=>mvKZ(1),zout:()=>mvKZ(0),actual:()=>mvZset(1),zoom:()=>mvTool('zt')};
 addEventListener('keydown',e=>{if(!MV.on||SCREC||$('dialog[open]')||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;const k=e.key,c=e.ctrlKey||e.metaKey,K=k.toLowerCase(),cb=scKey(e);if(!cb)return;
-const ids=SC_IDS.filter(i=>MVK[i]&&SCK[i].includes(cb));
+const ids=scPick(cb,i=>MVK[i]);
 if(ids.length){e.preventDefault();ids.forEach(i=>MVK[i]());return}
 /* not rebindable: Ctrl+D, Ctrl+V (browser paste), Space, Shift + arrows (10 frames), Home / End */
 if(c&&K=='d'){e.preventDefault();mvDup()}else if(c&&K=='v')mvPaste();else if(k==' ')e.preventDefault();else if((k=='ArrowLeft'||k=='ArrowRight')&&e.shiftKey){e.preventDefault();mvSeek(MV.T+(k=='ArrowRight'?10:-10)/MV.d.fps)}else if(k=='Home')mvSeek(0);else if(k=='End')mvSeek(mvEnd(MV.d))},true);

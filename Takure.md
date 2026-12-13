@@ -53,6 +53,7 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **Clean screen** (`F`): turning it on always shows a notice with the key(s) to go back (`cleanHint`: the Clean screen shortcut(s) + Esc). Esc leaves it in the scene editor too.
 - **Project cards** show the type icon plus a letter label on its right: **S** = scene, **M** = movie (also in list view). The badge is a light chip (`#f1efe8`, black icon and letter) so it stays readable on dark thumbnails, in both themes.
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
+- **Every transform box is the same** (raster Transform, vector Transform, vector selection, video clips in the scene, video / scene clips in the movie, onion out-of-peg): same handles (`xfHandles` + `drawXf`), same hit areas (`xfHit`), same cursors (`xfCursor`: rotate icon in the ring outside a corner and on the top handle, pointer on corner / edge handles, move inside), and dragging inside the box moves. A new movable or scalable thing must use these four functions, never its own handles or cursor, and its cursor must be checked with every tool that can show the box.
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
 - Every floating panel, dialog (including Settings) and project card follows the **brush panel's look** (rounded corners). New panels must match.
 - Dark and light themes both supported (Settings > Appearance).
@@ -104,6 +105,7 @@ How it works:
 - `SCX` marks actions that also work in text fields and dialogs (save, zoom). Everything else is ignored while an input is focused or Settings is open.
 - Escape is never swallowed, so menus still close on it.
 - Settings UI: `scRender`, `scTry` (clash check), `scAssign`, `scTips` (updates toolbar tooltips). A clash shows a banner with "Use it for X" / "Keep Y" / "Keep for both"; reserved keys are refused (`SC_FIX`). `scRun` runs each action bound to the pressed key.
+- A shortcut can be limited to the canvas or timeline (`SCS`, `takure.keyscope`, `scPick`); a limited one wins over an unlimited one on the same key while hovering its panel.
 - Saved in `localStorage` key `takure.keys`; only actions that differ from the defaults are stored, so changing a default here reaches everyone who hasn't customized that action.
 - To add a shortcut: add a row to `SC_DEF`, a function to `SCF`, and (if it has a toolbar button) a line in `scTips`.
 
@@ -129,7 +131,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.textures`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
