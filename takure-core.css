@@ -179,6 +179,7 @@ input[type=color]:disabled{opacity:.35}
 #selb button:disabled{opacity:.4}
 #selb label{display:flex;align-items:center;gap:4px}
 #selb label[hidden]{display:none}
+#selb .sfl{display:flex;gap:2px;margin-right:8px}#selb .sfl[hidden]{display:none}#selb .sfl button{padding:3px 7px;opacity:.5}#selb .sfl button.on{opacity:1;background:var(--b)}
 #selb input{width:44px}
 .bi .bpr{flex:none;width:130px;height:26px;pointer-events:none}
 #bx{position:absolute;left:0;top:0;width:17px;height:17px;pointer-events:none;mix-blend-mode:difference;will-change:transform;z-index:5}
@@ -205,3 +206,7 @@ input[type=color]:disabled{opacity:.35}
 .tpk{position:fixed;z-index:30;pointer-events:none;border:1px dashed #fff;outline:1px dashed #000;box-sizing:border-box}
 /* touch screens: the lock buttons at the bottom of the canvas / preview */#tn{position:absolute;left:8px;bottom:8px;z-index:5;display:flex;gap:4px;padding:4px;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:6px}#tn button{width:auto;height:32px;padding:0 10px;font-size:12px}#ws.clean #tn,#mv.clean #tn{display:none}#stage,#mvs{-webkit-touch-callout:none}
 /* two-finger quick menu: four actions around a circle, with a floating close button */#qm{position:fixed;z-index:40;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:var(--p);color:var(--t);border:1px solid var(--b);box-shadow:0 8px 28px rgba(0,0,0,.45);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#qm[hidden]{display:none}#qm button{position:absolute;width:72px;height:56px;padding:0;font-size:13px;line-height:1.2;white-space:normal;border-radius:28px}#qm .q0{left:74px;top:12px}#qm .q1{right:10px;top:82px}#qm .q2{left:74px;bottom:12px}#qm .q3{left:10px;top:82px}#qm .x{width:38px;height:38px;right:-4px;top:-4px;border-radius:50%;background:var(--p);border:1px solid var(--b);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+#sub .zmo label,.vxp.zmo label{display:flex;align-items:center;gap:6px;font-size:12px}#sub .zmo input[type=range],.vxp.zmo input[type=range]{width:130px;padding:0;background:none;border:0}#sub .zmo input[type=number],.vxp.zmo input[type=number]{width:54px;-moz-appearance:textfield;appearance:textfield}.zmo input::-webkit-inner-spin-button{-webkit-appearance:none}.vxp.zmo{left:auto;right:8px}
+
+/* layers picked together */.ctl.ms,.mr.ms .mh{box-shadow:inset 3px 0 0 #4af;background-image:linear-gradient(#44aaff30,#44aaff30)}
