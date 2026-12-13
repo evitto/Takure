@@ -102,7 +102,7 @@ om.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#om'))om.hidden=true});addEventListener('keydown',e=>{if(e.key=='Escape')om.hidden=true});
 function opDots(){const o=$('#op');if(!o||o.hidden)return;const l=S.doc&&L(),ed=new Set();if(l&&l.type!='audio'&&l.onion){const q=nb(l,S.cur);q.pv.forEach(x=>x.f&&x.f.oq&&ed.add('b'+x.k));q.nx.forEach(x=>x.f&&x.f.oq&&ed.add('a'+x.k))}o.querySelectorAll('button[data-s]').forEach(b=>b.classList.toggle('ed',ed.has(b.dataset.s+b.dataset.k)))}
 const oeCorners=b=>[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
-function oeStart(l,f){if(l.locked)return note('Layer is locked');commitFloat();if(!S.on.pg){S.on.pg=1;onSave();opRender()}let b=f.oq&&f.oq.b;if(!b){const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);b=inkBox([a]);if(!b)return note('Nothing to edit on this frame')}
+function oeStart(l,f){if(l.locked)return note('Layer is locked');commitFloat();if(!S.on.pg){S.on.pg=1;onSave();opRender()}let b=f.oq&&f.oq.b;if(!b){const a=document.createElement('canvas');a.width=CW();a.height=CH();still(()=>body(a.getContext('2d'),l,f,0));b=inkBox([a]);if(!b)return note('Nothing to edit on this frame')}
 S.oeT=S.tool;S.xf={on:1,f,box:b,c:oeSrc(l,f,b),m:null,q:f.oq?f.oq.q.map(p=>[...p]):oeCorners(b)};S.tool='xf';ui();render()}
 function oeCommit(){const x=S.xf;S.xf=S.xg=null;const c0=oeCorners(x.box),same=x.q.every((p,i)=>Math.abs(p[0]-c0[i][0])<1e-6&&Math.abs(p[1]-c0[i][1])<1e-6),nw=same?null:{b:x.box,q:x.q.map(p=>[...p])};if(JSON.stringify(nw)!=JSON.stringify(x.f.oq||null)){snap();if(nw)x.f.oq=nw;else delete x.f.oq;change()}S.tool=!S.oeT||S.oeT=='xf'?'brush':S.oeT;S.oeT=null;ui();render()}
 $('#op').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const a=S.on[b.dataset.s],k=+b.dataset.k;a[k]=a[k]?0:1;onSave();opRender();render()});
@@ -277,7 +277,9 @@ const dualOp=br=>br.dm=='cut'?'destination-out':'destination-in';
 stroke.boil = {on,a: strength px, s: wave size px, r: redraws per second, n: how many drawings it cycles through}. Only the painting moves; the stroke's nodes (hit test, eraser, editing) stay put.
 The time is the frame's when playing or exporting (same result every time) and the clock in the editor, so lines boil while paused too */
 const BOIL_DEF={on:1,a:2,s:30,r:8,n:3};
-const boilOf=st=>{const b=st.boil;if(!b||!b.on)return null;const c=(k,lo,hi)=>Math.max(lo,Math.min(hi,+b[k]||BOIL_DEF[k]));return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8))}};
+let NOBOIL=0;/* >0 while onion skins are painted: they show the strokes as drawn */
+const still=fn=>{NOBOIL++;try{return fn()}finally{NOBOIL--}};
+const boilOf=st=>{const b=st.boil;if(NOBOIL||!b||!b.on)return null;const c=(k,lo,hi)=>Math.max(lo,Math.min(hi,+b[k]||BOIL_DEF[k]));return{a:c('a',.5,50),s:c('s',4,400),r:c('r',1,30),n:Math.round(c('n',2,8))}};
 let BOILAT=null,BOILHOLD=0;/* BOILAT: fixed time in s while one picture is painted; held still while drawing so partial repaints match */
 const boilNow=()=>BOILAT!=null?BOILAT:S.drawing?BOILHOLD:(BOILHOLD=performance.now()/1000);
 const boilPhase=b=>Math.floor(boilNow()*b.r+1e-6)%b.n;
@@ -374,7 +376,7 @@ if(live){if(live.br&&live.br.sp&&S.sraw&&!S.shp)vLive(c,live);else{const g=c.glo
 /* out-of-peg edit of an onion skin: f.oq={b:box,q:quad} moves how this drawing shows as an onion skin, never the drawing itself. Nearest-pixel warp, no antialiasing */
 let OEC=new WeakMap();
 function oeSrc(l,f,b){const k=(f.img||'')+'|'+(f.strokes?JSON.stringify(f.strokes)+boilSig(f.strokes):'')+'|'+b.x+','+b.y+','+b.w+','+b.h,h=OEC.get(f);if(h&&h.k==k)return h.c;const a=document.createElement('canvas');a.width=CW();a.height=CH();body(a.getContext('2d'),l,f,0);const c=document.createElement('canvas');c.width=b.w;c.height=b.h;c.getContext('2d').drawImage(a,-b.x,-b.y);/* a drawing still loading (right after opening a project) is not cached; img() re-renders when it arrives */if(l.type!='raster'||img(f.img))OEC.set(f,{k,c});return c}
-function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||oeSrc(l,f,e.b),e.q)}finally{S.saa=a}}else body(t,l,f,0);t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
+function ghost(c,l,f,col,al){const d=S.doc;tint.width=CW();tint.height=CH();const t=tint.getContext('2d'),x=S.xf&&S.xf.on&&S.xf.f===f?S.xf:null,e=x?{b:x.box,q:x.q,c:x.c}:S.on.pg?f.oq:null;if(e){const a=S.saa;S.saa=0;try{warp(t,e.c||still(()=>oeSrc(l,f,e.b)),e.q)}finally{S.saa=a}}else still(()=>body(t,l,f,0));t.globalCompositeOperation='source-atop';t.fillStyle=col;t.fillRect(0,0,tint.width,tint.height);c.globalAlpha=al*l.op;c.drawImage(tint,0,0);c.globalAlpha=1}
 function onionOf(c,l,t,ed){if(l.type=='video'||!ed||!l.onion)return;const q=nb(l,t);q.pv.forEach(x=>ghost(c,l,x.f,S.on.cb,S.on.fade?S.on.o/(x.k+1):S.on.o));q.nx.forEach(x=>ghost(c,l,x.f,S.on.ca,S.on.fade?S.on.o/(x.k+1):S.on.o))}
 function layerOf(c,l,t,ed){const d=S.doc;if(l.type=='video'){vdraw(c,l,t/d.fps,d,BL());return}const f=fa(l,t);if(f){c.globalAlpha=l.op;body(c,l,f,ed);c.globalAlpha=1}}
 /* while a brush or eraser stroke is drawn only the active layer changes, and only under the pen: the layers below (with the active layer's onion skin) and above are painted once, then each frame repaints just the area of the new dabs (S.fast.r). The full paint comes back when the pen lifts */
