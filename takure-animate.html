@@ -17,7 +17,7 @@ const numCell=i=>{const z=S.doc.z||0,n=i-z+1;return `<i class="num${i==S.cur?' c
 function grow(){const row=$('#tl .cells');if(!S.doc||!row)return;let i=row.children.length;const n=tlLen();if(n<=i)return;let h='';for(;i<n;i++)h+=numCell(i);row.insertAdjacentHTML('beforeend',h);$$('#tl .lane').forEach(l=>l.style.width=`calc(${n} * var(--cw,22px))`)}
 function marks(){const d=S.doc,a=$('#tl .rg.s'),b=$('#tl .rg.e');if(!a)return;a.style.left=`calc(${CTLW}px + ${d.start} * var(--cw,22px))`;b.style.left=`calc(${CTLW}px + ${d.end+1} * var(--cw,22px))`;const o=$('#tl .out.l'),q=$('#tl .out.r');o.style.left=CTLW+'px';o.style.width=`calc(${d.start} * var(--cw,22px))`;q.style.left=b.style.left;q.style.right='0';
 a.title=`Start: frame ${d.start+1-(d.z||0)}`;b.title=`End: frame ${d.end+1-(d.z||0)}`}
-function tl(){const d=S.doc,n=tlLen();let h=`<div id="tlin"><div class="row"><div class="ctl"><b class="rz" title="Resize"></b></div><div class="cells">`;for(let i=0;i<n;i++)h+=numCell(i);h+='</div></div>';
+function tl(){const d=S.doc,n=tlLen();let h=`<div id="tlin"><div class="row"><div class="ctl">${tlcBtn}<b class="rz" title="Resize"></b></div><div class="cells">`;for(let i=0;i<n;i++)h+=numCell(i);h+='</div></div>';
 for(const l of [...d.layers].reverse()){if(isAL(l)){h+=audRow(l,n);continue}h+=`<div class="row" data-r="${l.id}"><div class="ctl${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'}"><button class="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${l.type=='raster'?'Raster':'Vector'} layer">${ic(l.type=='raster'?'ras':'vec')}</span><span class="nm" title="Rename">${l.name.replace(/</g,'&lt;')}</span><div class="op" title="Opacity" style="--f:${Math.round(l.op*100)}%"><span>${Math.round(l.op*100)}%</span></div>${btn(l.vis?'eye':'eyeoff','Visibility',l.vis?'':'')}${l.type=='raster'?btn('lock','Alpha lock',l.lock?'on':''):''}${btn('onion','Onion skin',l.onion?'on':'')}${l.type=='vector'?btn(...BOIL_BTN[+l.boilStop||0]).replace(/data-a="\w+"/,'data-a="boil"'):''}${lkBtn(l)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div><div class="lane${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'};width:calc(${n} * var(--cw,22px))">`;
 let s=0;for(const c of l.clips){if(c.cy)h+=cyHTML(l,c,s);else if(c.f)h+=`<div class="clip${c.f.img||c.f.strokes.length?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" style="left:calc(${s} * var(--cw,22px));width:calc(${c.d} * var(--cw,22px) - 1px)"><b class="hnd" title="Hold"></b></div>`;s+=c.d}
 h+=(l.locked?'<i class="lkh"></i>':'')+'</div></div>'}
@@ -26,7 +26,7 @@ const sc=$('#tl');const x=sc.scrollLeft,y=sc.scrollTop;sc.innerHTML=h;{const e=!
 function head(auto){const p=$('#ph');if(!p||!S.doc)return;p.style.left=`calc(${CTLW}px + ${S.cur} * var(--cw,22px))`;p.style.width='var(--cw,22px)';$$('#tl .num').forEach((n,i)=>n.classList.toggle('c',i==S.cur));
 if(auto){const sc=$('#tl'),x=CTLW+S.cur*S.cw;if(x<sc.scrollLeft+CTLW)sc.scrollLeft=Math.max(0,x-CTLW);else if(x+S.cw>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=x+S.cw-sc.clientWidth}}
 function paintTL(auto){vxUpd();overlay();selBarSync();lyMark();$$('#tl .ctl[data-l],#tl .lane').forEach(c=>c.classList.toggle('a',c.dataset.l==S.lid));$$('#tl .clip').forEach(c=>c.classList.toggle('sel',S.csel.has(c.dataset.c)));$$('#tl .aclip').forEach(c=>c.classList.toggle('sel',S.asel.has(c.dataset.ac)));head(auto)}
-$('#tl').addEventListener('click',e=>{if(e.target.closest('.rz'))return;const el=e.target.closest('[data-i],[data-a]'),row=e.target.closest('[data-l]');
+$('#tl').addEventListener('click',e=>{if(e.target.closest('[data-tlc]'))return tlSet(1);if(e.target.closest('.rz'))return;const el=e.target.closest('[data-i],[data-a]'),row=e.target.closest('[data-l]');
 if(!el){if(row&&row.classList.contains('ctl')&&!e.target.closest('.op,.grip,input,[contenteditable=true]')){const id=row.dataset.l,n=layerClick(S.lsel,S.doc.layers.map(l=>l.id),S.lid,id,e);if(n!=S.lid){S.lid=n;cfKeep();syncWork();render()}paintTL()}return}
 if(el.dataset.a){const l=S.doc.layers.find(l=>l.id==row.dataset.l),a=el.dataset.a;S.lid=l.id;if(a=='more')return openLM(l.id,el.getBoundingClientRect());if(a=='trash')return delLayer(l.id);if(a=='copy')return dupLayer(1);if(a=='dup0')return dupLayer(0);if(a=='llock'&&!l.locked)commitFloat();snap();lySet(l,a);syncWork();return change()}
 go(+el.dataset.i)});
@@ -92,17 +92,38 @@ if(cl&&cl.f){if(multi){if(S.csel.has(cl.id)){S.csel.delete(cl.id);can=0}else S.c
 S.lid=l.id;go(col);
 if(cl&&cl.f&&can&&ce){e.preventDefault();drag(e,ce,cl)}});
 /* double-clicking a cycle opens Edit cycle */
-$('#tl').addEventListener('dblclick',e=>{const c=e.target.closest('.clip.cyc');if(!c||S.ce||e.ctrlKey||e.metaKey||e.shiftKey||e.target.classList.contains('hnd'))return;const l=S.doc.layers.find(l=>l.id==c.closest('.lane').dataset.l);if(l.locked)return;S.lid=l.id;S.csel=new Set([c.dataset.c]);cyEdit()});
-$('#tl').addEventListener('dblclick',e=>{const lane=e.target.closest('.lane');if(!lane||e.target.closest('.clip,.aclip'))return;const l=S.doc.layers.find(x=>x.id==lane.dataset.l),col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw));if(l.locked||S.ce)return;if(isAL(l)){(l.type=='video'?vidPick:audPick)({l,T:Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/S.cw/S.doc.fps)});return}if(fa(l,col))return;
-commitFloat();snap();S.lid=l.id;makeAt(l,col,{id:uid(),img:null,strokes:[]});norm(l);S.cur=col;S.csel=new Set([clipAt(l,col).id]);fixN();syncWork();change()});
+$('#tl').addEventListener('dblclick',e=>{if(S.ptype!='mouse')return;tlDblCycle(e)});
+$('#tl').addEventListener('dblclick',e=>{if(S.ptype=='mouse')tlDblLane(e)});
+function tlDblCycle(e){const c=e.target.closest('.clip.cyc');if(!c||S.ce||e.ctrlKey||e.metaKey||e.shiftKey||e.target.classList.contains('hnd'))return;const l=S.doc.layers.find(l=>l.id==c.closest('.lane').dataset.l);if(l.locked)return;S.lid=l.id;S.csel=new Set([c.dataset.c]);cyEdit()}
+function tlDblLane(e){const lane=e.target.closest('.lane');if(!lane||e.target.closest('.clip,.aclip'))return;const l=S.doc.layers.find(x=>x.id==lane.dataset.l),col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw));if(l.locked||S.ce)return;if(isAL(l)){(l.type=='video'?vidPick:audPick)({l,T:Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/S.cw/S.doc.fps)});return}if(fa(l,col))return;
+commitFloat();snap();S.lid=l.id;makeAt(l,col,{id:uid(),img:null,strokes:[]});norm(l);S.cur=col;S.csel=new Set([clipAt(l,col).id]);fixN();syncWork();change()}
 /* rectangle select: drag from an empty cell or below the layers (Shift/Ctrl adds). Fingers keep scrolling */
-$('#tl').addEventListener('pointerdown',e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();if(e.button||S.ce||e.pointerType=='touch'||e.target.closest('.ctl,.cells,.clip,.aclip,.rg'))return;if(e.clientX-r.left>=sc.clientWidth||e.clientY-r.top>=sc.clientHeight||e.clientX-r.left<CTLW)return;
-e.preventDefault();const add=e.ctrlKey||e.metaKey||e.shiftKey,at=ev=>{const b=$('#tlin').getBoundingClientRect();return[Math.max(CTLW,ev.clientX-b.left),ev.clientY-b.top]},a=at(e),base=new Set(add?S.csel:[]),abase=new Set(add?S.asel:[]);let box=null;S.cd=1;
+/* inside the lanes, or the empty space below them */
+const tlInLanes=e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();return!e.target.closest('.ctl,.cells,.rg')&&e.clientX-r.left<sc.clientWidth&&e.clientY-r.top<sc.clientHeight&&e.clientX-r.left>=CTLW};
+$('#tl').addEventListener('pointerdown',e=>{if(e.button||S.ce||e.pointerType=='touch'||e.target.closest('.clip,.aclip')||!tlInLanes(e))return;tlBox(e)});
+function tlBox(e){const sc=$('#tl'),r=sc.getBoundingClientRect();e.preventDefault();const add=e.ctrlKey||e.metaKey||e.shiftKey,at=ev=>{const b=$('#tlin').getBoundingClientRect();return[Math.max(CTLW,ev.clientX-b.left),ev.clientY-b.top]},a=at(e),base=new Set(add?S.csel:[]),abase=new Set(add?S.asel:[]);let box=null;S.cd=1;
 onDoc(ev=>{if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;const q=at(ev);if(!box){if(Math.hypot(q[0]-a[0],q[1]-a[1])<5)return;box=document.createElement('div');box.className='mq';$('#tlin').appendChild(box)}
 const x0=Math.min(a[0],q[0]),x1=Math.max(a[0],q[0]),y0=Math.min(a[1],q[1]),y1=Math.max(a[1],q[1]);box.style.cssText=`left:${x0}px;top:${y0}px;width:${x1-x0}px;height:${y1-y0}px`;
 const sel=new Set(base),asel=new Set(abase);for(const l of S.doc.layers){const row=$(`#tl .row[data-r="${l.id}"]`);if(!row||row.offsetTop>y1||row.offsetTop+row.offsetHeight<y0||l.locked)continue;if(isAL(l)){const k=S.doc.fps*S.cw;for(const c of l.aclips)if(CTLW+c.t*k<x1&&CTLW+(c.t+c.d)*k>x0)asel.add(c.id);continue}let t=0;for(const c of l.clips){if(c.f&&CTLW+t*S.cw<x1&&CTLW+(t+c.d)*S.cw>x0)sel.add(c.id);t+=c.d}}
 S.csel=sel;S.asel=asel;$$('#tl .clip').forEach(c=>c.classList.toggle('sel',sel.has(c.dataset.c)));$$('#tl .aclip').forEach(c=>c.classList.toggle('sel',asel.has(c.dataset.ac)))},
-()=>{S.cd=0;if(!box)return;S.mqd=1;box.remove();if(!S.csel.size&&S.asel.size){const l=S.doc.layers.find(l=>isAL(l)&&l.aclips.some(c=>S.asel.has(c.id)));if(l)S.lid=l.id}focusSel()})});
+()=>{S.cd=0;if(!box)return;S.mqd=1;box.remove();if(!S.csel.size&&S.asel.size){const l=S.doc.layers.find(l=>isAL(l)&&l.aclips.some(c=>S.asel.has(c.id)));if(l)S.lid=l.id}focusSel()})}
+/* touch and pen: a double tap makes a frame, opens a cycle or picks a sound / video for an empty sound lane;
+   a tap, then tapping again and holding (or dragging) draws a selection rectangle, over clips too */
+{let tap=null,first=null,two=null;S.ptype='mouse';
+addEventListener('pointerdown',e=>{S.ptype=e.pointerType||'mouse'},true);
+$('#tl').addEventListener('pointerdown',e=>{first=null;if(e.pointerType=='mouse'||e.button||!e.isPrimary||S.ce||TSP.on||!tlInLanes(e)||e.target.closest('.hnd'))return;
+const t=tap;tap=null;if(!t||e.timeStamp-t.t>350||Math.hypot(e.clientX-t.x,e.clientY-t.y)>30){first={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp};return}
+e.stopPropagation();if(S.play)play();commitFloat();
+const d=two={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};tlBox(e)},true);
+addEventListener('pointermove',e=>{for(const d of[first,two])if(d&&d.id==e.pointerId)d.far=Math.max(d.far||0,Math.hypot(e.clientX-d.x,e.clientY-d.y))},true);
+const up=e=>{const ok=e.type=='pointerup',f=first,d=two;
+if(f&&f.id==e.pointerId){first=null;if(ok&&(f.far||0)<10&&e.timeStamp-f.t<300)tap={t:e.timeStamp,x:f.x,y:f.y}}
+if(d&&d.id==e.pointerId){two=null;if(!ok||d.far>=8||e.timeStamp-d.t>=300)return;
+/* after the rectangle code has finished with this release */
+setTimeout(()=>{const t=document.elementFromPoint(d.x,d.y);if(!t)return;const ev={target:t,clientX:d.x,clientY:d.y};t.closest('.clip.cyc')?tlDblCycle(ev):tlDblLane(ev)})}};
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+/* holding the second tap must not open the right-click menu */
+$('#tl').addEventListener('contextmenu',e=>{if(two){e.preventDefault();e.stopPropagation()}},true)}
 /* keep the canvas on one of the selected drawings, and decode them all ready for transform */
 function focusSel(){const here=clipAt(L(),S.cur);let first=null;for(const l of [...S.doc.layers].reverse()){let t=0;for(const c of l.clips){if(c.f&&S.csel.has(c.id)){img(c.f.img);if(!first&&(c.f.img||c.f.strokes.length))first={l,t}}t+=c.d}}
 if(first&&!(here&&here.f&&S.csel.has(here.id))){S.lid=first.l.id;S.cur=first.t}commitFloat();syncWork();render();paintTL()}
@@ -231,13 +252,14 @@ $('#tl').addEventListener('pointerup',endOd);$('#tl').addEventListener('pointerc
 /* ---------- Workspace toolbars ---------- */
 $('#top').innerHTML=[btn('home','Projects'),btn('save','Save (Ctrl+S)'),'<i></i>',btn('brush','Brush (B)'),btn('eraser','Eraser (E)'),btn('fill','Fill (G)'),btn('pick','Color picker (I)'),btn('select','Select (M)'),btn('xf','Transform (T)'),btn('node','Edit nodes (N)'),btn('zoom','Zoom (Z)'),
 '<button id="sw" title="Color"></button>','<i></i>',btn('undo','Undo (Ctrl+Z)'),btn('redo','Redo (Ctrl+Y)'),'<i></i>',btn('flip','Mirror view'),btn('rot','Rotate view (R)'),btn('zin','Zoom in'),btn('zout','Zoom out'),btn('fit','Fit to screen (Shift+F)'),btn('act','Actual pixels').replace('data-a="act"','data-a="actual"'),btn('set','Settings')].join('');
-$('#tb').innerHTML=[btn('ras','Add raster layer').replace('data-a="ras"','data-a="lr"'),btn('vec','Add vector layer').replace('data-a="vec"','data-a="lv"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="la"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="lvid"'),'<i></i>',btn('impa','Import audio'),btn('impv','Import video'),btn('slice','Slice audio at playhead'),'<i></i>',
+$('#tb').innerHTML=[btn('addm','Add layer','grp'),btn('ras','Add raster layer').replace('data-a="ras"','data-a="lr"'),btn('vec','Add vector layer').replace('data-a="vec"','data-a="lv"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="la"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="lvid"'),'<i></i>',btn('impm','Import','grp'),btn('impa','Import audio'),btn('impv','Import video'),btn('slice','Slice audio at playhead'),'<i></i>',
 btn('fadd','New frame'),btn('copy','Duplicate frame').replace('data-a="copy"','data-a="fdup"'),btn('fdel','Delete frame'),'<i></i>',
 btn('tadd','Insert time'),btn('tdel','Remove time'),'<i></i>',
 btn('onion','Onion skin').replace('data-a="onion"','data-a="onionp"'),'<i></i>',
 btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play (Enter)'),btn('gse','Go to selection end'),btn('last','Last frame'),btn('loop','Loop','on'),'<input type="number" id="fps" min="1" max="60" title="FPS">','<i></i>',
 btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="cw" min="2" max="96" value="22" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 
+tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer'],['la','aud','Audio layer'],['lvid','vid','Video layer']],impm:[['impa','impa','Import audio'],['impv','impv','Import video']]},act);
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
 $('#sw').onclick=e=>{const c=$('#cp');c.hidden=!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */
