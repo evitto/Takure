@@ -179,6 +179,7 @@ input[type=color]:disabled{opacity:.35}
 #selb button:disabled{opacity:.4}
 #selb label{display:flex;align-items:center;gap:4px}
 #selb label[hidden]{display:none}
+#selb .sfl{display:flex;gap:2px;margin-right:8px}#selb .sfl[hidden]{display:none}#selb .sfl button{padding:3px 7px;opacity:.5}#selb .sfl button.on{opacity:1;background:var(--b)}
 #selb input{width:44px}
 .bi .bpr{flex:none;width:130px;height:26px;pointer-events:none}
 #bx{position:absolute;left:0;top:0;width:17px;height:17px;pointer-events:none;mix-blend-mode:difference;will-change:transform;z-index:5}

@@ -99,15 +99,30 @@ if(first&&!(here&&here.f&&S.csel.has(here.id))){S.lid=first.l.id;S.cur=first.t}c
 const hideFM=()=>$('#fm').hidden=true;
 /* selection bar: the right-click actions, docked at the bottom centre of the canvas after selecting on the timeline.
    It sits on top of the #sd stack, so it never covers the onion skin, cycle or note panels below it */
-const selBarHide=()=>{$('#selb').hidden=true};
-function selBarSync(){const b=$('#selb');if(!b||b.hidden)return;const f=S.doc?selected().length:0,au=S.asel.size;if(!f&&!au)return selBarHide();
-$('span',b).textContent=[f&&`${f} frame${f>1?'s':''}`,au&&`${au} clip${au>1?'s':''}`].filter(Boolean).join(' + ');$('label',b).hidden=!f;const g=selected();$('input',b).value=f&&g.every(x=>x.c.d==g[0].c.d)?g[0].c.d:'';$('[data-f=paste]',b).disabled=!hasTLCB()}
-function selBarShow(){if(!S.doc||S.ce||!(S.csel.size+S.asel.size))return;$('#selb').hidden=false;selBarSync()}
+/* the bar shows for any timeline selection, even a single frame. It is put away by ×, Esc or a press on the canvas until the timeline is used again */
+let SBOFF=1,SBF={c:[],a:[],off:new Set()};
+const selBarHide=()=>{SBOFF=1;$('#selb').hidden=true};
+/* selected ids -> the type of the layer they are on */
+function selKinds(){const c=new Map(),a=new Map();for(const l of S.doc.layers){for(const x of l.clips)if(x.f)c.set(x.id,l.type);for(const x of l.aclips||[])a.set(x.id,l.type)}return{c,a}}
+const SEL_KINDS={raster:'Raster',vector:'Vector',audio:'Audio',video:'Video'};
+function selBarSync(){const b=$('#selb');if(!b)return;if(!S.doc||S.ce||S.play||SBOFF){b.hidden=true;return}
+const K=selKinds(),cur={c:[...S.csel].filter(i=>K.c.has(i)),a:[...S.asel].filter(i=>K.a.has(i))},keep=(o,m)=>o.filter(i=>m.has(i)&&!SBF.off.has(m.get(i))),same=(x,y)=>x.length==y.length&&x.every(i=>y.includes(i));
+/* a selection that is not what the filter left is a new one: the filter starts over */
+if(!same(cur.c,keep(SBF.c,K.c))||!same(cur.a,keep(SBF.a,K.a)))SBF={...cur,off:new Set()};
+const kinds=[...new Set([...SBF.c.map(i=>K.c.get(i)),...SBF.a.map(i=>K.a.get(i))])].filter(Boolean);
+if(!kinds.length){b.hidden=true;return}b.hidden=false;
+const g=selected(),f=g.length,au=S.asel.size;
+$('span',b).textContent=[f&&`${f} frame${f>1?'s':''}`,au&&`${au} clip${au>1?'s':''}`].filter(Boolean).join(' + ')||'Nothing selected';
+const fl=$('.sfl',b);fl.hidden=kinds.length<2;fl.innerHTML=Object.keys(SEL_KINDS).filter(k=>kinds.includes(k)).map(k=>`<button data-k="${k}" class="${SBF.off.has(k)?'':'on'}" aria-pressed="${!SBF.off.has(k)}" title="Keep ${SEL_KINDS[k].toLowerCase()} in the selection">${SEL_KINDS[k]}</button>`).join('');
+$('label',b).hidden=!f;const inp=$('input',b);if(document.activeElement!==inp)inp.value=f&&g.every(x=>x.c.d==g[0].c.d)?g[0].c.d:'';
+$('[data-f=paste]',b).disabled=!hasTLCB();$('[data-f=copy]',b).disabled=$('[data-f=del]',b).disabled=!f&&!au}
+function selFilter(k){SBF.off.has(k)?SBF.off.delete(k):SBF.off.add(k);const K=selKinds();S.csel=new Set(SBF.c.filter(i=>K.c.has(i)&&!SBF.off.has(K.c.get(i))));S.asel=new Set(SBF.a.filter(i=>K.a.has(i)&&!SBF.off.has(K.a.get(i))));paintTL()}
+function selBarShow(){SBOFF=0;selBarSync()}
 function selDel(){if(!S.asel.size)return delSel();if(!selected().length)return audDel();commitFloat();snap();const ids=targets();for(const x of S.doc.layers){x.clips=x.clips.map(c=>ids.has(c.id)?mkClip(null,c.d):c);if(x.aclips&&!x.locked)x.aclips=x.aclips.filter(c=>!S.asel.has(c.id))}S.doc.layers.forEach(norm);S.csel.clear();S.asel.clear();syncWork();change()}
-document.addEventListener('pointerdown',e=>{if(e.target.closest('#selb'))return;selBarHide();S.mqd=0;if(e.button||!e.target.closest('#tlin')||e.target.closest('.ctl,.cells,.rg'))return;const multi=e.ctrlKey||e.metaKey||e.shiftKey;
-const up=()=>{removeEventListener('pointerup',up);removeEventListener('pointercancel',up);setTimeout(()=>{if(multi||S.mqd||S.csel.size+S.asel.size>1)selBarShow()})};addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#selb'))return;if(e.target.closest('#stage'))return selBarHide();if(e.button==1||!e.target.closest('#tlin')||e.target.closest('.ctl,.rg'))return;
+const up=()=>{removeEventListener('pointerup',up);removeEventListener('pointercancel',up);setTimeout(selBarShow)};addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
 addEventListener('keydown',e=>{if(e.key=='Escape')selBarHide()});
-$('#selb').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const k=b.dataset.f;if(k=='copy'){tlCopy()}else if(k=='paste'){if(S.play)play();pasteFramesAny()}else if(k=='del')selDel();else if(k=='x')return selBarHide();selBarSync()};
+$('#selb').onclick=e=>{const c=e.target.closest('[data-k]');if(c)return selFilter(c.dataset.k);const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const k=b.dataset.f;if(k=='copy'){tlCopy()}else if(k=='paste'){if(S.play)play();pasteFramesAny()}else if(k=='del')selDel();else if(k=='x')return selBarHide();selBarSync()};
 $('#selb input').onchange=e=>{setTiming(+e.target.value);selBarSync()};$('#selb input').onkeydown=e=>{if(e.key=='Enter')e.target.blur()};
 /* shortcuts shown on the right of each menu item, from Settings > Shortcuts (same look as the movie menu) */
 function fmHints(m){const H={cyc:'cyc',ecyc:'cyedit',bcyc:'cybreak',del:'del',copy:'copy'};for(const b of $$('#fm>button',m)){const o=$('small',b);if(o)o.remove();const f=b.dataset.f,k=f=='paste'?'Ctrl+V':SCK[H[f]]&&SCK[H[f]][0];if(k){const sm=document.createElement('small');sm.textContent=scFmt(k);b.appendChild(sm)}}}
