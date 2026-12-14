@@ -52,7 +52,7 @@ const sc=$('#tl'),px=e.clientX-sc.getBoundingClientRect().left,dy=e.deltaY*(e.de
 const f=(sc.scrollLeft+px-CTLW)/S.cw,left=Math.max(0,f*v+CTLW-px);$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null},{passive:false});
 /* two fingers pinch the frames, keeping the frame under their midpoint */
 tlPinch($('#tl'),{lane:e=>S.doc&&e.clientX-$('#tl').getBoundingClientRect().left>=CTLW,get:()=>S.cw,at:x=>{const sc=$('#tl');return(sc.scrollLeft+x-sc.getBoundingClientRect().left-CTLW)/S.cw},
-zoom:(s,f,x)=>{if(!S.doc)return;const sc=$('#tl'),px=x-sc.getBoundingClientRect().left,v=clamp(Math.round(s*100)/100,2,96),left=Math.max(0,f*v+CTLW-px);if(v==S.cw){sc.scrollLeft=left;return}$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null}});
+zoom:(s,f,x)=>{if(!S.doc)return;const sc=$('#tl'),px=x-sc.getBoundingClientRect().left,v=clamp(Math.round(s),2,96),left=Math.max(0,Math.round(f*v+CTLW-px));if(v==S.cw){sc.scrollLeft=left;return}$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null}});
 /* middle mouse drag pans the timeline in both directions */
 $('#tl').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#tl').addEventListener('pointerdown',e=>{if(e.button!=1||!S.doc)return;e.preventDefault();const sc=$('#tl'),x0=e.clientX,y0=e.clientY,l0=sc.scrollLeft,t0=sc.scrollTop;S.cd=1;sc.style.cursor='grabbing';onDoc(ev=>{sc.scrollLeft=l0-(ev.clientX-x0);sc.scrollTop=t0-(ev.clientY-y0)},()=>{S.cd=0;sc.style.cursor=''})});

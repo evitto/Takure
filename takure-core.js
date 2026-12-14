@@ -694,16 +694,20 @@ for(const el of [$('#tl'),$('#mvtl')].filter(Boolean))el.addEventListener('point
    o.lane(e): may this finger be part of a pinch; o.get(): the zoom now; o.at(x): the time under client x; o.zoom(s,t,x): zoom to s with time t under client x */
 function tlPinch(el,o){if(!el)return;const F=new Map(),M=new Set();let P=null,fake=0;
 const mid=()=>{const[a,b]=[...F.values()];return{x:(a.x+b.x)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
+/* zooming rebuilds the timeline, so at most one zoom step per frame */
+const fl=p=>{if(!p.n)return;const n=p.n;p.n=null;o.zoom(n.s,p.t,n.x)};
+for(const t of['gesturestart','gesturechange','gestureend'])el.addEventListener(t,e=>e.preventDefault());
 el.addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||fake)return;
+if(e.isPrimary){F.clear();M.clear();P=null}/* a new touch: drop anything a lost pointerup left behind */
 if(M.size){M.add(e.pointerId);e.stopImmediatePropagation();return}
-if(e.isPrimary)F.clear();F.set(e.pointerId,{x:e.clientX,y:e.clientY,ok:!!o.lane(e)});
+F.set(e.pointerId,{x:e.clientX,y:e.clientY,ok:!!o.lane(e)});
 if(F.size!=2||[...F.values()].some(f=>!f.ok))return;const m=mid();if(m.d<24)return;
-e.stopImmediatePropagation();e.preventDefault();P={s:o.get(),t:o.at(m.x),d:m.d};
-const ids=[...F.keys()];for(const id of ids)M.add(id);
+e.stopImmediatePropagation();e.preventDefault();P={s:o.get(),t:o.at(m.x),d:m.d,n:null,r:0};
+const ids=[...F.keys()];for(const id of ids){M.add(id);/* the zoom replaces the elements under the fingers; the timeline itself keeps their events */try{el.setPointerCapture(id)}catch(x){}}
 fake=1;try{document.dispatchEvent(new PointerEvent('pointercancel',{pointerId:ids[0],pointerType:'touch',isPrimary:true,bubbles:true}))}finally{fake=0}});
 addEventListener('pointermove',e=>{if(e.pointerType!='touch'||fake)return;const f=F.get(e.pointerId);if(f){f.x=e.clientX;f.y=e.clientY}
-if(!M.has(e.pointerId))return;e.stopImmediatePropagation();if(P&&F.size==2){const m=mid();o.zoom(P.s*m.d/P.d,P.t,m.x)}},true);
-const up=e=>{if(e.pointerType!='touch'||fake)return;F.delete(e.pointerId);if(!M.has(e.pointerId))return;e.stopImmediatePropagation();M.delete(e.pointerId);P=null;F.clear()};
+if(!M.has(e.pointerId))return;e.stopImmediatePropagation();if(P&&F.size==2){const p=P,m=mid();p.n={s:p.s*m.d/p.d,x:m.x};if(!p.r)p.r=requestAnimationFrame(()=>{p.r=0;if(P===p)fl(p)})}},true);
+const up=e=>{if(e.pointerType!='touch'||fake)return;F.delete(e.pointerId);if(!M.has(e.pointerId))return;e.stopImmediatePropagation();M.delete(e.pointerId);if(P)fl(P);P=null;F.clear()};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 /* a finger has to rest on a start / end flag (long tap) before it can move it; moving early, lifting or a second finger calls it off.
    go() then starts the same drag the mouse starts at once */
