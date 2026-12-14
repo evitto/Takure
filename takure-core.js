@@ -451,14 +451,16 @@ if(F.key!=key){F.key=key;for(const k of[SKU,SKO]){k.width=W;k.height=H}let c=SKU
 else if(F.r){cx.save();clipTo(cx,F.r);frame();cx.restore()}
 F.r=null;return true}
 function clipTo(c,r){const x=Math.floor(r[0]),y=Math.floor(r[1]);c.beginPath();c.rect(x,y,Math.ceil(r[2])-x,Math.ceil(r[3])-y);c.clip()}
-function paint(c,t,ed,m){const at=BOILAT;if(!ed)BOILAT=t/(S.doc.fps||12);try{paintAll(c,t,ed,m)}finally{BOILAT=at}}
-function paintAll(c,t,ed,m){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else c.clearRect(0,0,CW(),CH());
+function paint(c,t,ed,m,rg){const at=BOILAT;if(!ed)BOILAT=t/(S.doc.fps||12);try{paintAll(c,t,ed,m,rg)}finally{BOILAT=at}}
+function paintAll(c,t,ed,m,rg){const d=S.doc,b=BL();c.save();c.setTransform(1,0,0,1,0,0);if(m=='c'){c.clearRect(0,0,d.w,d.h);c.translate(-b,-b)}else if(!rg||!rg[0])c.clearRect(0,0,CW(),CH());
 /* playback shows the frame only; skipping the overscan is about half the pixels at the default width */if(S.play&&c===cx&&b){c.beginPath();c.rect(b,b,d.w,d.h);c.clip()}
 if(d.bg&&m){c.fillStyle=d.bg;c.fillRect(b,b,d.w,d.h)}
-for(const l of d.layers){if(!l.vis)continue;onionOf(c,l,t,ed);layerOf(c,l,t,ed)}c.restore()}
+d.layers.forEach((l,i)=>{if(!l.vis||rg&&(i<rg[0]||i>=rg[1]))return;onionOf(c,l,t,ed);layerOf(c,l,t,ed)});c.restore()}
+/* raster content being moved or transformed is not on its layer yet. It is painted at the layer's place in the stack and with the layer's opacity: layers up to the active one, the content, then the layers above it. Returns how to paint the content, or null */
+function liveDraw(fast){if(S.xf&&!S.xf.on)return S.xf.vec?null:c=>warp(c,S.xf.c,S.xf.q,fast);if(S.fl)return c=>c.drawImage(S.fl.c,S.fl.x,S.fl.y);return null}
 /* render() asks for a repaint, at most one per animation frame (a pen sends many events per frame); render.now() paints at once. While playing, the loop already runs once per frame */
 let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimationFrame(()=>{RQ=0;renderNow()}))}render.now=()=>{cancelAnimationFrame(RQ);RQ=0;renderNow()};
-function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}paint(cx,S.cur,!S.play);if(S.play){overlay();return}if(S.xf&&!S.xf.on){if(!S.xf.vec)warp(cx,S.xf.c,S.xf.q);overlay();return}if(S.fl)cx.drawImage(S.fl.c,S.fl.x,S.fl.y);overlay()}
+function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}const lv=S.play?null:liveDraw(),l=lv&&L();if(l){const i=S.doc.layers.indexOf(l);paint(cx,S.cur,1,0,[0,i+1]);cx.globalAlpha=l.op;lv(cx);cx.globalAlpha=1;paint(cx,S.cur,1,0,[i+1,1e9])}else paint(cx,S.cur,!S.play);overlay()}
 /* editor only, while not playing (drawing and dragging included): repaint when a boiling stroke in view moves on to its next phase */
 let BOILSEEN='';
 setInterval(()=>{if(APP!='scene'||!S.doc||S.play||X.busy||document.hidden||$('#ws').hidden)return;const at=BOILAT,now=performance.now()/1000;BOILAT=now;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector'||l.boilStop)continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(S.drawing&&S.st?f.strokes.filter(s=>s!==S.st):f.strokes)}BOILAT=at;if(k===BOILSEEN)return;BOILSEEN=k;

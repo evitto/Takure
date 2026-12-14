@@ -634,9 +634,10 @@ cx.clearRect(0,0,W,H);cx.drawImage(DU,0,0);if(l.vis){cx.save();cx.globalAlpha=l.
 if(a&&D.bm===undefined){const b=D.org.map(vBox),x=Math.floor(Math.min(...b.map(v=>v[0])))-2,y=Math.floor(Math.min(...b.map(v=>v[1])))-2,w=Math.ceil(Math.max(...b.map(v=>v[2])))+2-x,h=Math.ceil(Math.max(...b.map(v=>v[3])))+2-y;D.bm=null;if(w>0&&h>0&&w<=W*2&&h<=H*2){DM.width=w;DM.height=h;const c=DM.getContext('2d');c.translate(-x,-y);held(l,()=>vec(c,D.org));D.bm={x,y}}}
 if(a&&D.bm){cx.transform(...a);cx.drawImage(DM,D.bm.x,D.bm.y)}else held(l,()=>vec(cx,D.live));cx.restore()}
 cx.drawImage(DO,0,0);return true}
-/* a raster selection being moved or transformed floats above the finished picture: paint that picture once */
-function rdPaint(){const d=(S.mv&&S.fl)||(S.xg&&S.xf&&!S.xf.on&&!S.xf.vec);if(!d||S.play||S.drawing){S.rd=null;return false}const key=[S.lid,S.cur,CW(),CH()].join();
-if(S.rd!==key){S.rd=key;DU.width=CW();DU.height=CH();paint(DU.getContext('2d'),S.cur,!S.play)}cx.clearRect(0,0,CW(),CH());cx.drawImage(DU,0,0);if(S.xf)warp(cx,S.xf.c,S.xf.q,1);else cx.drawImage(S.fl.c,S.fl.x,S.fl.y);return true}
+/* a raster selection being moved or transformed floats at its layer's place in the stack, with the layer's opacity: paint the layers up to its own once, and the layers above it once */
+const RU=document.createElement('canvas'),RA=document.createElement('canvas');
+function rdPaint(){const d=(S.mv&&S.fl)||(S.xg&&S.xf&&!S.xf.on&&!S.xf.vec);if(!d||S.play||S.drawing){S.rd=null;return false}const l=L(),lv=liveDraw(1);if(!lv){S.rd=null;return false}const i=S.doc.layers.indexOf(l),key=[S.lid,S.cur,CW(),CH()].join();
+if(S.rd!==key){S.rd=key;for(const[c,rg]of[[RU,[0,i+1]],[RA,[i+1,1e9]]]){c.width=CW();c.height=CH();paint(c.getContext('2d'),S.cur,1,0,rg)}}cx.clearRect(0,0,CW(),CH());cx.drawImage(RU,0,0);cx.globalAlpha=l.op;lv(cx);cx.globalAlpha=1;cx.drawImage(RA,0,0);return true}
 /* ---------- Transform tool on vector layers ----------
 The picked strokes (or every stroke of the drawing, or of all selected vector frames) are mapped by their nodes, so they stay vector; line thickness is kept */
 function quadMap(q0,q){const[x0,y0]=q0[0],w=(q0[2][0]-x0)||1,h=(q0[2][1]-y0)||1,[a0,b0]=q[0],[a1,b1]=q[1],[a2,b2]=q[2],[a3,b3]=q[3],dx1=a1-a2,dx2=a3-a2,dx3=a0-a1+a2-a3,dy1=b1-b2,dy2=b3-b2,dy3=b0-b1+b2-b3;let g=0,k=0;
