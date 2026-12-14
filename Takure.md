@@ -33,7 +33,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 
 Basic navigation in Takure Animate is the reference for Takure Movie Maker. When a navigation feature is added or changed in one, check and mirror it in the other. Current set, same in both:
 - Preview / canvas: middle-mouse drag pans, Space + drag pans, wheel zooms around the pointer (Ctrl+wheel finer), zoom tool (click in, Alt+click out, drag sideways), Ctrl+= / Ctrl+-, fit, actual pixels, mirror view.
-- Timeline: wheel over the frames / clips zooms around the pointer, Shift+wheel or sideways wheel scrolls, wheel over the layer column scrolls up / down, middle-mouse drag pans both ways, Space + drag pans (`TSP`, core), touch drags scroll, edge auto-scroll while dragging, layer column edge is draggable.
+- Timeline: wheel over the frames / clips zooms around the pointer, Shift+wheel or sideways wheel scrolls, wheel over the layer column scrolls up / down, middle-mouse drag pans both ways, Space + drag pans (`TSP`, core), touch drags scroll, edge auto-scroll while dragging, layer column edge is draggable. The timelines have no horizontal scrollbar, and Left / Right only step frames (they never scroll the view; a timeline slider drops focus after a press so they keep working).
 - Playback tools (same order in `#tb` and `#mvb`): First frame, Go to selection start, Play, Go to selection end, **Last frame**, Loop. Last frame is the last frame of the play range (`last` shortcut id, no default key; scene `go(S.doc.end)`, movie `mvSeek(range end - 1 frame)`).
 
 ## Working conventions (the user's stated preferences)
