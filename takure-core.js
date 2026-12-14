@@ -692,10 +692,17 @@ for(const t of['pointerdown','dblclick','wheel','contextmenu'])bar.addEventListe
 bar.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;LK[k]=LK[k]?0:1;tnPut('takure.lock'+k,LK[k]);barUI();b.blur()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()},navs=()=>[...F.values()].filter(f=>f.use=='nav'),norm=a=>((a%360)+540)%360-180;
 /* quick menu: two fingers held still open a wheel of common actions (o.menu: top, right, bottom, left).
-   It stays open, over everything, until its close button is pressed */
-let qm=null;if(o.menu){qm=document.createElement('div');qm.id='qm';qm.hidden=true;qm.innerHTML=o.menu.map((m,i)=>`<button class="q${i}" data-i="${i}">${m[0]}</button>`).join('')+'<button class="x" aria-label="Close" title="Close">\u2715</button>';document.body.appendChild(qm);
-for(const t of['pointerdown','dblclick','contextmenu','click'])qm.addEventListener(t,e=>{e.stopPropagation();if(t=='contextmenu')e.preventDefault();if(t!='click')return;const b=e.target.closest('button');if(!b)return;b.blur();if(b.dataset.i)o.menu[b.dataset.i][1]();else qm.hidden=true})}
-const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;const w=qm.offsetWidth/2+18,at=(v,max)=>clamp(v,w,Math.max(w,max-w));qm.style.left=at((a.x+b.x)/2,innerWidth)+'px';qm.style.top=at((a.y+b.y)/2,innerHeight)+'px'};
+   It stays open, over everything, until its close button is pressed. The handle beside that button drags it,
+   and it is always kept inside the window */
+let qm=null;if(o.menu){qm=document.createElement('div');qm.id='qm';qm.hidden=true;qm.innerHTML=o.menu.map((m,i)=>`<button class="q${i}" data-i="${i}">${m[0]}</button>`).join('')+'<button class="mv" aria-label="Move menu" title="Drag to move"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="x" aria-label="Close" title="Close">\u2715</button>';document.body.appendChild(qm);
+for(const t of['pointerdown','dblclick','contextmenu','click'])qm.addEventListener(t,e=>{e.stopPropagation();if(t=='contextmenu')e.preventDefault();if(t!='click')return;const b=e.target.closest('button');if(!b)return;b.blur();if(b.dataset.i)o.menu[b.dataset.i][1]();else if(b.className=='x')qm.hidden=true});
+const h=qm.querySelector('.mv');let d=null;h.addEventListener('pointerdown',e=>{if(d||e.button>0)return;e.preventDefault();h.setPointerCapture(e.pointerId);d={id:e.pointerId,x:parseFloat(qm.style.left)-e.clientX,y:parseFloat(qm.style.top)-e.clientY}});
+h.addEventListener('pointermove',e=>{if(d&&e.pointerId==d.id)place(e.clientX+d.x,e.clientY+d.y)});
+for(const t of['pointerup','pointercancel','lostpointercapture'])h.addEventListener(t,e=>{if(d&&e.pointerId==d.id)d=null});
+addEventListener('resize',()=>{if(!qm.hidden)place(parseFloat(qm.style.left),parseFloat(qm.style.top))})}
+/* centre of the menu; the margins are how far the circle and its two round buttons reach from it */
+function place(x,y){const at=(v,lo,hi)=>clamp(v,lo,Math.max(lo,hi));qm.style.left=at(x,114,innerWidth-118)+'px';qm.style.top=at(y,147,innerHeight-114)+'px'}
+const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;place((a.x+b.x)/2,(a.y+b.y)/2)};
 /* end what the first finger started, as if it never touched */
 const drop=()=>{const s=solo;if(!s)return;solo=null;fake=1;try{s.target.dispatchEvent(new PointerEvent('pointercancel',{pointerId:s.id,pointerType:'touch',bubbles:true}))}finally{fake=0}s.undo()};
 const move=()=>{const[a,b]=navs();if(!a||g.menu)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1;unhold()}
