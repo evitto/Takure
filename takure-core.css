@@ -57,7 +57,8 @@ dialog button{width:auto;padding:4px 10px;border:1px solid var(--b)}
 #ds{width:520px;max-width:94vw;padding:0}#ds header{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--b);color:var(--a);font-weight:600}
 #ds .sb{display:flex;height:340px;max-height:70vh}#ds nav{display:flex;flex-direction:column;width:120px;flex:none;border-right:1px solid var(--b);padding:6px;gap:2px;overflow:auto}
 #ds nav button{border:0;text-align:left;height:auto}#ds section{flex:1;min-width:0;overflow:auto;padding:12px 14px}
-#ds label,#ds p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;min-height:24px}#ds label input[type=number]{width:56px}#ds label input[type=range]{width:130px}#ds .pvr{display:flex;align-items:center;gap:8px}#ds .pvr b{min-width:24px;text-align:right;font-weight:400}#ds p.hint{display:block;font-size:12px;opacity:.7}#ds kbd{font:inherit;color:var(--a);text-align:right}
+#ds label,#ds p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;min-height:24px}#ds label input[type=number]{width:56px}#ds label input[type=range]{width:130px}#ds .pvr{display:flex;align-items:center;gap:8px}#ds .pvr b{min-width:24px;text-align:right;font-weight:400}#ds p.hint{display:block;font-size:12px;opacity:.7}@media (max-width:480px){#ds nav{width:88px}#ds nav button{padding-left:6px;padding-right:4px}#ds section{padding:10px 8px}#ds label,#ds p{flex-wrap:wrap;gap:4px 8px}#ds select{max-width:100%}#ds label input[type=range]{width:100px}#ds #sc_list *{min-width:0}}
+#ds kbd{font:inherit;color:var(--a);text-align:right}
 .rg{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;z-index:1}.rg.s{background:#2f81f7}.rg.e{background:#e5484d;margin-left:-2px}
 .rg b{position:absolute;top:0;width:10px;height:14px;pointer-events:auto;cursor:ew-resize;touch-action:none;background:inherit}.rg.s b{left:0;border-radius:0 7px 7px 0}.rg.e b{right:0;border-radius:7px 0 0 7px}
 #tl.tiny .cells i{border:0}#tl.tiny .lane,#tl.tiny .clip{background-image:none}
@@ -135,6 +136,8 @@ button.tx{width:auto;height:28px;padding:0 10px;border:1px solid var(--b)}#hopen
 .li{border:1px solid var(--b);border-radius:6px;overflow:hidden;position:relative;cursor:grab;flex:none}.li img,.li .ph{width:100%;aspect-ratio:16/10;object-fit:contain;display:block;background:#111}.li small{display:block;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li button{position:absolute;right:4px;top:4px;width:22px;height:22px;padding:3px;background:#000a;color:#fff;border-radius:4px}
 #mvs{flex:1;min-width:0;position:relative;overflow:hidden}#mvc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000}
 #mvtl{height:270px;flex:none;border-top:1px solid var(--b);overflow:auto;position:relative}#mvin{position:relative;width:max-content;min-width:100%;min-height:100%}
+/* on a short screen (phone on its side) the timeline must leave room for the preview and the scene list */
+@media (max-height:500px){#mvtl{max-height:38vh}}
 .mr{display:flex;height:34px;border-bottom:1px solid var(--b);width:max-content;min-width:100%}.mr.rl{height:24px;position:sticky;top:0;z-index:5;background:var(--p)}.mr.act .mh{background:var(--h)}
 .mh{position:sticky;left:0;z-index:4;width:var(--mhw,290px);flex:none;background:var(--p);border-right:1px solid var(--b);padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:2px}.mh .l1,.mh .l2{display:flex;align-items:center;gap:2px}.mh button{width:22px;height:22px;padding:3px}.mh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a);outline:0}.mh .ty{width:16px;height:16px;flex:none}.mh .ty svg{width:100%;height:100%}.mh input[type=range]{flex:1;min-width:30px}
 .mr.lk .mh .l1>:not(.grip):not(.ty):not(.nm):not(.ch):not([data-a=llock]):not(.rz){display:none}.mh .l1{gap:1px}.mh .rz{position:absolute;top:0;bottom:0;right:-3px;width:7px;cursor:col-resize;z-index:3;touch-action:none}.mh .rz:hover{background:#4af6}.mh .grip{width:16px;padding:3px 0;opacity:.6;cursor:grab}.mh .grip:hover{opacity:1;background:none}.mr.lk .ml::after{content:'';position:absolute;inset:0;z-index:3;cursor:not-allowed;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent) 0 5px,transparent 5px 12px)}.mr.lk .mc b{display:none}
@@ -276,3 +279,5 @@ input[type=color]:disabled{opacity:.35}
 .tbm[hidden]{display:none}
 .tbm button{display:flex;align-items:center;gap:10px;width:100%;height:auto;padding:9px 12px;text-align:left;font:inherit;color:var(--a)}
 .tbm svg{width:18px;height:18px;flex:none}
+/* phone on its side: a shorter timeline by default, and tool options scroll instead of covering it */
+@media (max-height:500px){#tlw{height:min(210px,42vh)}#sub{max-height:calc(58vh - 56px);overflow-y:auto}}

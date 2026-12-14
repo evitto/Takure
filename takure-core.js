@@ -110,7 +110,11 @@ const set=(a,b)=>{if(!a||!b)return;W.value=port?Math.min(a,b):Math.max(a,b);H.va
 for(const b of rs)b.onclick=()=>{set(...R[b.dataset.k]);sync()};
 for(const b of os)b.onclick=()=>{port=b.dataset.k=='p';set(+W.value,+H.value);sync()};
 W.oninput=H.oninput=sync;sync()}
-const migrate=d=>{texLoad(d);if(!d.aud)d.aud={};for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
+/* a damaged or hand-edited file must still open: keep its numbers in the range the app can draw, and give it a layer if it has none */
+const inRange=(v,def,a,b)=>{v=Math.round(+v);return isFinite(v)?Math.min(b,Math.max(a,v)):def};
+const MAXF=100000;
+const migrate=d=>{texLoad(d);if(!d.aud)d.aud={};d.w=inRange(d.w||1920,1920,16,4096);d.h=inRange(d.h||1080,1080,16,4096);d.fps=inRange(d.fps||12,12,1,60);if(d.bl!=null)d.bl=inRange(d.bl,0,0,1000);d.n=inRange(d.n||1,1,1,MAXF);if(d.end!=null){d.start=inRange(d.start,0,0,MAXF-1);d.end=inRange(d.end,d.n-1,d.start,MAXF-1)}
+if(!d.layers.length)d.layers.push(mkLayer('Layer 1','raster'));for(const l of d.layers)for(const c of l.clips||[])c.d=inRange(c.d||1,1,1,MAXF);for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
 /* ---------- State ---------- */
 const S={doc:null,cur:0,lid:null,tool:'brush',color:'#111111',a:1,sizeB:8,sizeE:8,hardB:null,hardE:100,lkH:0,opB:1,opE:1,lkS:0,lkO:0,z:1,px:0,py:0,flip:0,play:0,loop:1,hist:[],redo:[],recent:[],on:onLoad(),wf:null,sel:null,fl:null,drawing:0,sm:'rect',sx:'new',xf:null,xp:0,fr:1,xo:'n',at:null,xg:null,hsv:[0,0,.07]};S.cw=22;S.csel=new Set();opRender();
 /* right-click on a visible onion skin: edit it out of peg, or reset it. A dot at the centre of its button marks an edited one */
@@ -1012,7 +1016,7 @@ selall:e=>{if(window.vecKey&&vecKey('selall',e))return;e.preventDefault();const 
 del:scDel,cyc:e=>{e.preventDefault();cyMake()},cyedit:e=>{e.preventDefault();if(S.ce)cyDone();else cyEdit()},cybreak:e=>{e.preventDefault();cyBreak()},
 desel:()=>{if($('#ws').classList.contains('clean'))return cleanScreen(0);if(window.vecKey&&vecKey('desel')){}else if(S.ce&&!S.sel&&!S.fl&&!S.xf)cyDone();else{commitFloat();if(S.sel)snap();S.sel=null;render()}},
 play:()=>play(),prev:()=>go(S.cur-1),next:()=>go(S.cur+1),hup:()=>holdSel(1),hdn:()=>holdSel(-1),slice:e=>{e.preventDefault();audSlice()},
-clean:e=>{e.preventDefault();cleanScreen()},fit:e=>{e.preventDefault();fit()},actual:e=>{e.preventDefault();if(S.doc)zoomView(1/S.z)},zin:e=>scZoom(e,1),zout:e=>scZoom(e,0),flip:scA('flip'),flipv:e=>{e.preventDefault();if(!S.doc)return;S.flip^=1;S.rot=-(S.rot||0)||0;S.px=-S.px;view();ui()},rrot:e=>{if($('dialog[open]'))return;e.preventDefault();if($('#ws').classList.contains('clean'))return cleanScreen(0);if(S.rot)resetRot();else if(S.ce&&!S.sel&&!S.fl&&!S.xf&&!S.vs)cyDone()},
+clean:e=>{e.preventDefault();cleanScreen()},fit:e=>{e.preventDefault();fit()},actual:e=>{e.preventDefault();if(S.doc)zoomView(1/S.z)},zin:e=>scZoom(e,1),zout:e=>scZoom(e,0),flip:scA('flip'),flipv:e=>{e.preventDefault();if(!S.doc)return;S.flip^=1;S.rot=-(S.rot||0)||0;S.px=-S.px;view();ui()},rrot:e=>{if($('dialog[open]'))return;e.preventDefault();if(S.xf&&S.xf.on)return commitFloat();if($('#ws').classList.contains('clean'))return cleanScreen(0);if(S.rot)resetRot();else if(S.ce&&!S.sel&&!S.fl&&!S.xf&&!S.vs)cyDone()},
 cursize:e=>{e.preventDefault();if(e.key=='CapsLock'&&!e.capsNew)return;curSet(((S.cs||0)+1)%3,1)},
 sl:scA('sl'),sr:scA('sr'),se:scA('se'),smn:scMode('new'),sma:scMode('add'),sms:scMode('sub'),selinv:e=>{e.preventDefault();const l=L();if(!l||l.type!='raster')return;if(S.tool!='select')tool('select');act('si')},
 xfh:scXf('fh'),xfv:scXf('fv'),xfp:scXf('pr'),xfr:scXf('fr'),xon:scXo('n'),xos:scXo('s'),xop:scXo('p'),
@@ -1081,7 +1085,7 @@ $$('dialog').forEach(d=>{d.addEventListener('click',e=>{const b=e.target.closest
 $('#nw').innerHTML=ic('plus');function homeBar(){const b=$('#hdir');b.hidden=!Store.fs;b.textContent='Add folder'; b.title='Add folder'}
 $('#hdir').onclick=async()=>{const n=await Store.importDir();if(n<0)return;await list();toast(n?`Added ${n} project${n>1?'s':''}`:'No .takure files found')};
 $('#hopen').onclick=async()=>{if(!Store.fs)return $('#hfile').click();const id=await Store.openFile();if(id===null)return;await list();open(id)};
-$('#hfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text(),safeJSON);if(!d||!d.layers||!d.w||!d.h)throw 0;if((await Store.all()).some(x=>x.id==d.id))d.id=uid();d.mod=Date.now();await Store.put(d);await list();open(d.id)}catch(x){toast("Couldn't open that file")}};
+$('#hfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text(),safeJSON);if(!d||!d.layers||!d.w||!d.h)throw 0;if(!d.id||(await Store.all()).some(x=>x.id==d.id))d.id=uid();d.mod=Date.now();await Store.put(d);await list();open(d.id)}catch(x){toast("Couldn't open that file")}};
 addEventListener('beforeunload',e=>{if(S.doc&&S.dirty){e.preventDefault();e.returnValue=''}});
 $('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(e.target.closest('[data-a=more]')){openPM(c,e.target.closest('[data-a=more]'))}else if(!e.target.isContentEditable){clearTimeout(S.ct);if(e.target.closest('.nm'))S.ct=setTimeout(()=>open(c.dataset.id),260);else open(c.dataset.id)}});
 function startCardRename(n){n.contentEditable=true;n.closest('.card').draggable=false;n.focus();{const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r)}n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}};n.onblur=async()=>{n.contentEditable=false;const p=await Store.get(n.closest('.card').dataset.id);if(p&&n.textContent.trim()){p.name=n.textContent.trim();p.mod=Date.now();await Store.put(p)}list()}}

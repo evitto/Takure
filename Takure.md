@@ -57,6 +57,8 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **Creator credit** is low-key, as `evitto`: "Created by evitto" under the launcher tiles, in Settings > About and at the foot of the README.
 - **Typed boxes finish themselves**: Enter, or a press anywhere else (pen included, canvas included), applies the value and leaves the box. Handled once in core (`SC_BOX`); a new box needs nothing extra unless a rule here says otherwise.
 - **Shift keeps a move on one axis** (`axisLock`) and **Alt + drag duplicates**, everywhere something is moved: selections, transforms, picked strokes, video clips in both views, and clips on both timelines. Alt + click on a sound or video clip (no drag) still splits it. A new movable thing does the same.
+- **Damaged files still open** (`migrate`, `mvOpen`): size, FPS, frame count and clip lengths are pulled back into range, and a scene with no layer gets one.
+- **Short screens** (max-height 500px, phone on its side): the timelines are shorter by default and the tool options scroll instead of covering them.
 - **D deselects (canvas only), Esc resets the canvas rotation**. Deselecting never touches the rotation.
 - **Vector paths and handles are solid lines**, never dashed (`overlay()` clears the line dash first).
 - **The timeline selection bar always shows** for a selection, even of one frame or clip, with a type filter when it holds more than one kind.
