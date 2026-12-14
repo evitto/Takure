@@ -151,7 +151,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.tlfold`, `takure.mvtlfold`, `takure.lyfold`, `takure.subfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.boiltab`, `takure.tlfold`, `takure.mvtlfold`, `takure.lyfold`, `takure.subfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 

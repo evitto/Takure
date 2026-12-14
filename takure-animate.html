@@ -724,13 +724,14 @@ let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(
 /* names of the groups folded shut */
 let BOILSHUT=[];try{const v=JSON.parse(localStorage.getItem('takure.boilshut'));if(Array.isArray(v))BOILSHUT=v}catch(e){}
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
-BOILP.innerHTML=`<div class="ptl"></div><button class="bhd" data-sec="ap"><span>Stroke &amp; Fill</span><i></i></button><div class="bbd abd"><div class="br"><label class="cb"><input type="checkbox" data-a="st">Stroke</label><button class="sw" data-a="stc" title="Stroke color" aria-label="Stroke color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="fl">Fill</label><button class="sw" data-a="flc" title="Fill color" aria-label="Fill color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="z">Closed path</label></div><div class="br"><span>Brush</span><select data-a="br" aria-label="Brush"></select></div><div class="br"><span>Opacity</span><input type="range" data-a="o" min="1" max="100" aria-label="Path opacity"><input type="number" data-a="o" min="1" max="100" aria-label="Path opacity"></div></div><button class="bhd" data-sec="bo"><span>Boiling</span><i></i></button><div class="bbd obd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<details class="bsg" data-g="${g}"${BOILSHUT.includes(g)?'':' open'}><summary class="bgr">${g}</summary><div>${rows.map(boilRow).join('')}</div></details>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
+BOILP.innerHTML=`<div class="ptb"><div role="tablist"><button role="tab" data-tab="ap">Stroke &amp; Fill</button><button role="tab" data-tab="bo">Boiling</button></div><button class="pfd" title="Collapse panel" aria-label="Collapse panel"></button></div><div class="pbd"><div class="ptl"></div><div class="bbd abd" role="tabpanel"><div class="br"><label class="cb"><input type="checkbox" data-a="st">Stroke</label><button class="sw" data-a="stc" title="Stroke color" aria-label="Stroke color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="fl">Fill</label><button class="sw" data-a="flc" title="Fill color" aria-label="Fill color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="z">Closed path</label></div><div class="br"><span>Brush</span><select data-a="br" aria-label="Brush"></select></div><div class="br"><span>Opacity</span><input type="range" data-a="o" min="1" max="100" aria-label="Path opacity"><input type="number" data-a="o" min="1" max="100" aria-label="Path opacity"></div></div><div class="bbd obd" role="tabpanel"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<details class="bsg" data-g="${g}"${BOILSHUT.includes(g)?'':' open'}><summary class="bgr">${g}</summary><div>${rows.map(boilRow).join('')}</div></details>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div></div>`;
 $('#ws').appendChild(BOILP);
 for(const d of $$('.bsg',BOILP)){d.ontoggle=()=>{BOILSHUT=$$('.bsg',BOILP).filter(x=>!x.open).map(x=>x.dataset.g);try{localStorage.setItem('takure.boilshut',JSON.stringify(BOILSHUT))}catch(e){}};d.firstChild.addEventListener('click',e=>e.currentTarget.blur())}
 let BOILNEW={...BOIL_DEF,on:0};
 /* stroke and fill of the strokes drawn next: ns = no line, fill = filled with fc, z = closed */
 let APNEW={ns:0,fill:0,fc:'',z:0};
-let APOPEN=1;try{APOPEN=+(localStorage.getItem('takure.apopen')??1)}catch(e){}
+/* the panel's open tab: 'ap' Stroke & Fill, 'bo' Boiling */
+let BOILTAB='ap';try{if(localStorage.getItem('takure.boiltab')=='bo')BOILTAB='bo'}catch(e){}
 /* ---------- Per-project tool settings (S.doc.pf, saved in the .takure file, not part of undo): selected brush, size, hardness, opacity, link buttons, boiling for new strokes. A project without them keeps the current brush settings and starts with boiling off ---------- */
 const PF_NUM={sizeB:[1,5000],sizeE:[1,5000],opB:[.01,1],opE:[.01,1],hardE:[0,100],lkS:[0,1],lkO:[0,1],lkH:[0,1]};
 const pfNow=()=>{const p={brush:BID,hardB:S.hardB,boil:{...BOILNEW},path:{...APNEW}};for(const k in PF_NUM)p[k]=S[k];return p};
@@ -747,7 +748,8 @@ setInterval(()=>{if(!S.drawing&&!S.play&&pfStore())save()},500);
 const boilNew=()=>!!S.doc&&!S.play&&S.tool=='brush'&&L().type=='vector';
 function boilUI(){const g=vsPick(),nw=!g&&boilNew();BOILP.hidden=!g&&!nw;if(!g&&!nw)return;const sts=g?g.sts:[{boil:BOILNEW}],first=sts[0].boil||BOIL_DEF,on=sts.filter(s=>s.boil&&s.boil.on).length;
 $('.ptl',BOILP).textContent=g?'Picked paths':'New strokes';
-for(const[sec,body,open]of[['ap','.abd',APOPEN],['bo','.obd',BOILOPEN]]){$(body,BOILP).hidden=!open;$(`[data-sec=${sec}] i`,BOILP).textContent=open?'\u25BE':'\u25B8'}
+$$('[data-tab]',BOILP).forEach(b=>{const on=b.dataset.tab==BOILTAB;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+$('.abd',BOILP).hidden=BOILTAB!='ap';$('.obd',BOILP).hidden=BOILTAB!='bo';$('.pbd',BOILP).hidden=!BOILOPEN;{const f=$('.pfd',BOILP);f.textContent=BOILOPEN?'\u25BE':'\u25B8';f.title=BOILOPEN?'Collapse panel':'Expand panel';f.setAttribute('aria-label',f.title)}
 apUI(g);
 const cb=$('[data-k=on]',BOILP);cb.checked=on==sts.length;cb.indeterminate=on>0&&on<sts.length;
 $('[data-v=hide]',BOILP).checked=!!S.vhide;$$('[data-ps]',BOILP).forEach(b=>{const k=b.dataset.ps;b.disabled=k=='*'?!['on',...BOIL_ROWS.map(r=>r[0])].every(x=>x in BOILCB):!(k in BOILCB)});
@@ -758,7 +760,10 @@ boilPos()}
 function boilPos(){if(BOILP.hidden)return;const r=stage.getBoundingClientRect(),sub=$('#sub');BOILP.style.right=(innerWidth-r.right+8)+'px';let top=r.top+8;if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.right>r.right-BOILP.offsetWidth-16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}BOILP.style.top=top+'px';BOILP.style.maxHeight=Math.max(60,r.bottom-top-8)+'px'}
 addEventListener('resize',boilPos);
 BOILP.addEventListener('pointerdown',e=>e.stopPropagation());
-$$('.bhd',BOILP).forEach(b=>b.onclick=()=>{const ap=b.dataset.sec=='ap',v=(ap?APOPEN:BOILOPEN)?0:1;if(ap)APOPEN=v;else BOILOPEN=v;try{localStorage.setItem(ap?'takure.apopen':'takure.boilopen',v)}catch(x){}b.blur();boilUI()});
+const boilShow=(tab,open)=>{BOILTAB=tab;BOILOPEN=open;try{localStorage.setItem('takure.boiltab',tab);localStorage.setItem('takure.boilopen',open)}catch(x){}BOILP.scrollTop=0;boilUI()};
+/* picking a tab also opens a collapsed panel */
+$$('[data-tab]',BOILP).forEach(b=>b.onclick=()=>{b.blur();boilShow(b.dataset.tab,1)});
+$('.pfd',BOILP).onclick=e=>{e.currentTarget.blur();boilShow(BOILTAB,BOILOPEN?0:1)};
 /* ----- Stroke & Fill rows: the picked paths, or the strokes drawn next ----- */
 function apUI(g){const q=k=>$(`[data-a=${k}]`,BOILP),sts=g&&g.sts,box=(k,n,all)=>{const c=q(k);c.checked=n==all;c.indeterminate=n>0&&n<all};
 if(g){const n=sts.length;box('st',sts.filter(s=>!s.ns).length,n);box('fl',sts.filter(s=>s.fc).length,n);box('z',sts.filter(s=>s.z).length,n)}else{box('st',APNEW.ns?0:1,1);box('fl',APNEW.fill?1:0,1);box('z',APNEW.z?1:0,1)}
