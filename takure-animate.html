@@ -527,6 +527,8 @@ reg=new Uint8Array(N);const q=[sk];while(q.length){const k=q.pop();if(reg[k]||!A
 if(o.gap){const gr=dil(reg,W,H,o.gap);for(let k=0;k<N;k++)if(gr[k]&&mt[k])reg[k]=1}}
 if(o.exp)reg=dil(reg,W,H,o.exp);
 const lk=!!L().lock;for(let k=0;k<N;k++)if(reg[k]){const i=k*4;if(lk){if(d[i+3]){d[i]=r;d[i+1]=g;d[i+2]=b}}else{d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=al}}c.putImageData(im,0,0)}
+/* a lasso dragged out and back encloses nothing: every point lies on one line */
+const flatLasso=p=>{const a=p[0];let b=a,m=0;for(const q of p){const d=Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;b=q}}return !m||p.every(q=>Math.abs((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))/m<1.5)};
 const selRule=s=>s.inv?'evenodd':'nonzero',selPath=(c,s)=>{if(s.inv)c.rect(s.bx||0,s.by||0,CW(),CH());if(s.m=='lasso'){s.pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()}else if(s.m=='ellipse'){c.moveTo(s.x+s.w,s.y+s.h/2);c.ellipse(s.x+s.w/2,s.y+s.h/2,Math.max(s.w/2,.1),Math.max(s.h/2,.1),0,0,7)}else c.rect(s.x,s.y,s.w,s.h)};
 const inSel=p=>{const s=S.sel;if(s.m=='mask')return maskHas(s,p.x,p.y);cx.beginPath();selPath(cx,s);return cx.isPointInPath(p.x,p.y,selRule(s))};
 /* a selection made with add / subtract, fitted to its content or carried through Transform is a pixel mask: s={m:'mask',c,x,y,w,h}, c is the mask (alpha) cropped to its bounds */
@@ -940,7 +942,7 @@ else q=S.xo=='s'?shear(q0,g.i,dx,dy):scaleE(q0,g.i,[p.x,p.y],S.xp||e.shiftKey);
 S.xf.q=q;if(S.vd)S.vd.q=q;render()}});
 const end=()=>{S.rg=null;if(S.pan){S.pan=0;return}if(S.drawing){const l=L(),f=fa(l,S.cur);if(S.cmp||S.fast&&l.type=='raster'&&!S.shp){S.cmp=0;comp()}S.fast=null;if(S.shp&&!S.shp.moved){S.hist.pop();if(l.type!='raster'&&f&&S.st)f.strokes=f.strokes.filter(k=>k!==S.st);S.shp=null;S.drawing=0;S.st=null;S.sc=null;ui();render();return}if(l.type=='raster'){f.img=work.toDataURL();img(f.img)}else if(S.shp&&S.shp.pv)vecErase(f,S.shp.pv,S.size/2);else if(S.st&&S.sraw){const r=S.penIn?penRed():0;S.st.k=vFit(penCalm(S.sraw,r),vTol()*(1+r*.03));S.sraw=null}if(S.st&&APNEW.z&&S.st.k.length>1)S.st.z=1;/* a click, a Shift line or a Shift stroke leaves a start point for the next Shift press; a plain freehand stroke does not */
 S.lp=S.mvd&&!S.shu?null:{x:S.sp.x,y:S.sp.y,pr:S.sp.pr,lid:l.id,at:S.cur};S.drawing=0;S.st=null;S.sc=null;S.shp=null;change()}
-if(S.mk){S.mk=0;const s=S.sel,b=S.selBase,m=S.selMode;S.selBase=null;const bad=s.w<3||s.h<3||(s.m=='lasso'&&s.pts.length<3);if(m=='new'||!m)S.sel=bad?null:s;else S.sel=bad?b:(m=='add'&&!b?s:selCombine(b,s,m));const fin=S.sel;if(S.pre&&!(fin&&fin===b)&&!(!fin&&!S.pre.sel)){S.hist.push(S.pre);if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}S.pre=null;render()}S.mv=null;S.xg=null;S.rd=null;if(S.xf){S.vd=null;render()}};
+if(S.mk){S.mk=0;const s=S.sel,b=S.selBase,m=S.selMode;S.selBase=null;const bad=s.w<3||s.h<3||(s.m=='lasso'&&(s.pts.length<3||flatLasso(s.pts)));if(m=='new'||!m)S.sel=bad?null:s;else S.sel=bad?b:(m=='add'&&!b?s:selCombine(b,s,m));const fin=S.sel;if(S.pre&&!(fin&&fin===b)&&!(!fin&&!S.pre.sel)){S.hist.push(S.pre);if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}S.pre=null;render()}S.mv=null;S.xg=null;S.rd=null;if(S.xf){S.vd=null;render()}};
 addEventListener('keyup',e=>{if(e.key=='Shift')S.sg=null},true);addEventListener('blur',()=>S.sg=null);
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 /* canvas zoom. Wheel keeps the point under the mouse in place; buttons and Ctrl+= / Ctrl+- zoom around the centre of the view */
