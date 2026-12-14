@@ -234,10 +234,29 @@ input[type=color]:disabled{opacity:.35}
 #hdl{position:relative;touch-action:none}
 @media (any-pointer:coarse){#hdl::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:6}}
 /* small screens: the layer and import buttons become one button each, and insert / remove time are dropped */
-#tb .grp,#mvb .grp{display:none}
+#tb .grp,#mvb .grp{display:none}#subfold{display:none}
 @media (max-width:820px),(max-height:500px){#tb .grp,#mvb .grp{display:flex}
 #mvb [data-a=tsc],#mvb [data-a=taud],#mvb [data-a=tvid],#mvb [data-a=tvid]+i,#mvb [data-a=imp],#mvb [data-a=impv]{display:none}
-#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lvid]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}}
+#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lvid]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
+#tb #cw,#tb #fps,#mvb #mvz{display:none}
+/* the tool options: one control per row, and the whole panel folds down to its bar */
+#sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;width:min(280px,calc(100vw - 16px))}
+#subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
+#subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
+#sub.fold{width:44px}#sub.fold #subfold svg{transform:none}#sub.fold>:not(#subfold){display:none!important}
+#sub span{flex-wrap:wrap}
+#sub #g3,#sub #g5,#sub #g6{flex-direction:column;align-items:stretch;gap:4px}
+#sub #g3 label{margin:0;justify-content:space-between;gap:8px}#sub #g3 select{margin:0;width:100%}
+#sub #g5{margin:0}#sub #g5 i{display:none}
+#sub #g6 label{display:grid;grid-template-columns:auto 1fr 54px auto;align-items:center;gap:6px}#sub #g6 input[type=range]{width:100%}
+#sub #g4{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center}
+#sub #g4>label{grid-column:1;display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:6px;margin:0}
+#sub #g4>.lk{grid-column:2}#sub #g4>#bsel{grid-column:1/-1;width:100%}
+#sub #g4 input[type=range]{width:100%;min-width:0}
+#sub .saa{margin-left:0}}
+/* a flag held by a finger, ready to move; and a roomier touch target around it */
+.rg b.lp,.rul .mrg.lp{filter:brightness(1.35);box-shadow:0 0 0 3px #fff6}
+@media (any-pointer:coarse){.rg b::after,.rul .mrg::after{content:'';position:absolute;inset:-4px -8px}}
 .tbm{position:fixed;z-index:10;min-width:170px;background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px #0008}
 .tbm[hidden]{display:none}
 .tbm button{display:flex;align-items:center;gap:10px;width:100%;height:auto;padding:9px 12px;text-align:left;font:inherit;color:var(--a)}

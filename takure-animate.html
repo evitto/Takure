@@ -69,10 +69,10 @@ function zoomAll(){const[a,b]=span();zoomTo(Math.min(a,S.doc.start),Math.max(b,S
 function goSel(end){const ids=targets();if(!ids.size)return;if(S.play)play();const[a,b]=span(ids);go(end?b-1:a)}
 function zoomSel(){const ids=targets();if(ids.size)zoomTo(...span(ids))}
 /* drag the blue (start) and red (end) markers */
-$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
+$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();const go=()=>{if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
 onDoc(ev=>{const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;grow();
 const x=(ev.clientX-$('#tl .cells').getBoundingClientRect().left)/S.cw,v=k=='start'?clamp(Math.round(x),0,d.end):Math.max(d.start,Math.round(x)-1);if(v==d[k])return;if(!moved){moved=1;snap()}d[k]=v;marks();grow()},
-()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})});
+()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})};e.pointerType=='touch'?flagHold(e,m,go):go()});
 $('#tl').addEventListener('scroll',grow);
 /* clip interactions: click selects, drag moves (insert + push), right edge holds */
 /* ---------- Layer multi-select ---------- */
@@ -266,6 +266,10 @@ btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play (
 btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="cw" min="2" max="96" value="22" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 
 tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer'],['la','aud','Audio layer'],['lvid','vid','Video layer']],impm:[['impa','impa','Import audio'],['impv','impv','Import video']]},act);
+/* small screens: the tool options fold away to a single bar */
+let SUBF=0;try{SUBF=+localStorage.getItem('takure.subfold')||0}catch(e){}
+function subUI(){$('#sub').classList.toggle('fold',!!SUBF);$('#subfold').title=$('#subfold').ariaLabel=SUBF?'Expand tool options':'Collapse tool options'}
+$('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
 $('#sw').onclick=e=>{const c=$('#cp');c.hidden=!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */

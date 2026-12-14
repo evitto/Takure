@@ -196,7 +196,7 @@ mvTM.onclick=e=>{const sw=e.target.closest('[data-col]');if(sw){const t=mvTr(TMI
 mvPush();if(k=='dup'){const c=JSON.parse(JSON.stringify(t));c.id=uid();c.name+=' copy';c.clips.forEach(x=>x.id=uid());A.splice(i+1,0,c)}else if(k=='up'&&i>0){A.splice(i,1);A.splice(i-1,0,t)}else if(k=='dn'&&i<A.length-1){A.splice(i,1);A.splice(i+1,0,t)}else if(k=='del'){for(const x of mvGroup(t).filter(x=>!x.locked)){A.splice(A.indexOf(x),1);x.clips.forEach(c=>MV.sel.delete(c.id));if(MV.act==x.id)MV.act=null}}mvChange()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tm,#mvin [data-a=more]'))mvTM.hidden=true});
 $('#mvtl').addEventListener('pointerdown',e=>{if(!MV.d||e.button)return;const x=e.target;
-if(x.closest('.mrg')){if(MV.play)mvStop();MV.dr={k:'rg',m:x.classList.contains('s')?'s':'e'};e.preventDefault();return}
+if(x.closest('.mrg')){e.preventDefault();const go=()=>{if(MV.play)mvStop();MV.dr={k:'rg',m:x.classList.contains('s')?'s':'e'}};if(e.pointerType=='touch')flagHold(e,x.closest('.mrg'),go);else go();return}
 if(x.closest('.rul')){if(MV.play)mvStop();MV.dr={k:'ph'};e.preventDefault();mvScrub(e);return}
 if(x.closest('[data-a=grip]')){MV.dr={k:'tk',id:x.closest('.mr').dataset.t,y0:e.clientY};e.preventDefault();return}
 if(x.matches('input[type=range]')){mvPush();return}if(x.closest('button'))return;
