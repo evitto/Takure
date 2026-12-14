@@ -53,6 +53,17 @@ After the first visit it also opens without a connection. Installing does not ch
 
 **Export**: project file (`.takure`), current frame (PNG), animated GIF (scenes), video (WebM, with audio).
 
+## Support Takure
+
+Takure is free and open source. Donations go toward its next step:
+
+- **A desktop app.** Moving off the web means better performance: a native app isn't held back by what a browser tab can do.
+- **A Steam release,** so Takure is easy to find, install and keep up to date.
+
+Both are goals for now, and every donation helps get there.
+
+<a href="https://paypal.me/EzraelVitto"><img src="takure-donate.svg" alt="Donate with PayPal" width="112" height="44"></a>
+
 ## Files
 
 | File | What it is |
