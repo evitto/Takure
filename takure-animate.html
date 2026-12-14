@@ -17,8 +17,8 @@ const numCell=i=>{const z=S.doc.z||0,n=i-z+1;return `<i class="num${i==S.cur?' c
 function grow(){const row=$('#tl .cells');if(!S.doc||!row)return;let i=row.children.length;const n=tlLen();if(n<=i)return;let h='';for(;i<n;i++)h+=numCell(i);row.insertAdjacentHTML('beforeend',h);$$('#tl .lane').forEach(l=>l.style.width=`calc(${n} * var(--cw,22px))`)}
 function marks(){const d=S.doc,a=$('#tl .rg.s'),b=$('#tl .rg.e');if(!a)return;a.style.left=`calc(${CTLW}px + ${d.start} * var(--cw,22px))`;b.style.left=`calc(${CTLW}px + ${d.end+1} * var(--cw,22px))`;const o=$('#tl .out.l'),q=$('#tl .out.r');o.style.left=CTLW+'px';o.style.width=`calc(${d.start} * var(--cw,22px))`;q.style.left=b.style.left;q.style.right='0';
 a.title=`Start: frame ${d.start+1-(d.z||0)}`;b.title=`End: frame ${d.end+1-(d.z||0)}`}
-function tl(){const d=S.doc,n=tlLen();let h=`<div id="tlin"><div class="row"><div class="ctl"><b class="rz" title="Resize"></b></div><div class="cells">`;for(let i=0;i<n;i++)h+=numCell(i);h+='</div></div>';
-for(const l of [...d.layers].reverse()){if(isAL(l)){h+=audRow(l,n);continue}h+=`<div class="row" data-r="${l.id}"><div class="ctl${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'}"><button class="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${l.type=='raster'?'Raster':'Vector'} layer">${ic(l.type=='raster'?'ras':'vec')}</span><span class="nm" title="Rename">${l.name.replace(/</g,'&lt;')}</span><div class="op" title="Opacity" style="--f:${Math.round(l.op*100)}%"><span>${Math.round(l.op*100)}%</span></div>${btn(l.vis?'eye':'eyeoff','Visibility',l.vis?'':'')}${l.type=='raster'?btn('lock','Alpha lock',l.lock?'on':''):''}${btn('onion','Onion skin',l.onion?'on':'')}${l.type=='vector'?btn(...BOIL_BTN[+l.boilStop||0]).replace(/data-a="\w+"/,'data-a="boil"'):''}${lkBtn(l)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div><div class="lane${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'};width:calc(${n} * var(--cw,22px))">`;
+function tl(){const d=S.doc,n=tlLen();let h=`<div id="tlin"><div class="row"><div class="ctl">${lycBtn()}${tlcBtn}<b class="rz" title="Resize"></b></div><div class="cells">`;for(let i=0;i<n;i++)h+=numCell(i);h+='</div></div>';
+for(const l of [...d.layers].reverse()){if(isAL(l)){h+=audRow(l,n);continue}h+=`<div class="row" data-r="${l.id}"><div class="ctl${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'}"><button class="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${l.type=='raster'?'Raster':'Vector'} layer">${ic(l.type=='raster'?'ras':'vec')}</span><span class="nm" title="Rename">${l.name.replace(/</g,'&lt;')}</span><span class="ch" title="${l.name.replace(/</g,'&lt;').replace(/\"/g,'&quot;')}">${chOf(l.name)}</span><div class="op" title="Opacity" style="--f:${Math.round(l.op*100)}%"><span>${Math.round(l.op*100)}%</span></div>${btn(l.vis?'eye':'eyeoff','Visibility',l.vis?'':'')}${l.type=='raster'?btn('lock','Alpha lock',l.lock?'on':''):''}${btn('onion','Onion skin',l.onion?'on':'')}${l.type=='vector'?btn(...BOIL_BTN[+l.boilStop||0]).replace(/data-a="\w+"/,'data-a="boil"'):''}${lkBtn(l)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div><div class="lane${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'};width:calc(${n} * var(--cw,22px))">`;
 let s=0;for(const c of l.clips){if(c.cy)h+=cyHTML(l,c,s);else if(c.f)h+=`<div class="clip${c.f.img||c.f.strokes.length?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" style="left:calc(${s} * var(--cw,22px));width:calc(${c.d} * var(--cw,22px) - 1px)"><b class="hnd" title="Hold"></b></div>`;s+=c.d}
 h+=(l.locked?'<i class="lkh"></i>':'')+'</div></div>'}
 h+='<div id="ph"></div><div id="mk" hidden></div><div class="out l"></div><div class="out r"></div><div class="rg s" data-m="start"><b></b></div><div class="rg e" data-m="end"><b></b></div></div>';
@@ -26,7 +26,7 @@ const sc=$('#tl');const x=sc.scrollLeft,y=sc.scrollTop;sc.innerHTML=h;{const e=!
 function head(auto){const p=$('#ph');if(!p||!S.doc)return;p.style.left=`calc(${CTLW}px + ${S.cur} * var(--cw,22px))`;p.style.width='var(--cw,22px)';$$('#tl .num').forEach((n,i)=>n.classList.toggle('c',i==S.cur));
 if(auto){const sc=$('#tl'),x=CTLW+S.cur*S.cw;if(x<sc.scrollLeft+CTLW)sc.scrollLeft=Math.max(0,x-CTLW);else if(x+S.cw>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=x+S.cw-sc.clientWidth}}
 function paintTL(auto){vxUpd();overlay();selBarSync();lyMark();$$('#tl .ctl[data-l],#tl .lane').forEach(c=>c.classList.toggle('a',c.dataset.l==S.lid));$$('#tl .clip').forEach(c=>c.classList.toggle('sel',S.csel.has(c.dataset.c)));$$('#tl .aclip').forEach(c=>c.classList.toggle('sel',S.asel.has(c.dataset.ac)));head(auto)}
-$('#tl').addEventListener('click',e=>{if(e.target.closest('.rz'))return;const el=e.target.closest('[data-i],[data-a]'),row=e.target.closest('[data-l]');
+$('#tl').addEventListener('click',e=>{if(e.target.closest('[data-tlc]'))return tlSet(1);if(e.target.closest('[data-lyc]'))return lyFold(!LYC);if(e.target.closest('.rz'))return;const el=e.target.closest('[data-i],[data-a]'),row=e.target.closest('[data-l]');
 if(!el){if(row&&row.classList.contains('ctl')&&!e.target.closest('.op,.grip,input,[contenteditable=true]')){const id=row.dataset.l,n=layerClick(S.lsel,S.doc.layers.map(l=>l.id),S.lid,id,e);if(n!=S.lid){S.lid=n;cfKeep();syncWork();render()}paintTL()}return}
 if(el.dataset.a){const l=S.doc.layers.find(l=>l.id==row.dataset.l),a=el.dataset.a;S.lid=l.id;if(a=='more')return openLM(l.id,el.getBoundingClientRect());if(a=='trash')return delLayer(l.id);if(a=='copy')return dupLayer(1);if(a=='dup0')return dupLayer(0);if(a=='llock'&&!l.locked)commitFloat();snap();lySet(l,a);syncWork();return change()}
 go(+el.dataset.i)});
@@ -50,23 +50,29 @@ function tlZoom(k){if(!S.doc)return;const v=clamp(Math.round(S.cw*k*100)/100,2,9
 $('#tl').addEventListener('wheel',e=>{if(!S.doc||e.shiftKey||e.target.closest('.ctl')||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;e.preventDefault();
 const sc=$('#tl'),px=e.clientX-sc.getBoundingClientRect().left,dy=e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1),v=clamp(Math.round(S.cw*Math.exp(-dy*(e.ctrlKey?.01:.0015))*100)/100,2,96);if(v==S.cw)return;
 const f=(sc.scrollLeft+px-CTLW)/S.cw,left=Math.max(0,f*v+CTLW-px);$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null},{passive:false});
+/* two fingers pinch the frames, keeping the frame under their midpoint */
+tlPinch($('#tl'),{lane:e=>S.doc&&e.clientX-$('#tl').getBoundingClientRect().left>=CTLW,get:()=>S.cw,at:x=>{const sc=$('#tl');return(sc.scrollLeft+x-sc.getBoundingClientRect().left-CTLW)/S.cw},
+zoom:(s,f,x)=>{if(!S.doc)return;const sc=$('#tl'),px=x-sc.getBoundingClientRect().left,v=clamp(Math.round(s*100)/100,2,96),left=Math.max(0,f*v+CTLW-px);if(v==S.cw){sc.scrollLeft=left;return}$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null}});
 /* middle mouse drag pans the timeline in both directions */
 $('#tl').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#tl').addEventListener('pointerdown',e=>{if(e.button!=1||!S.doc)return;e.preventDefault();const sc=$('#tl'),x0=e.clientX,y0=e.clientY,l0=sc.scrollLeft,t0=sc.scrollTop;S.cd=1;sc.style.cursor='grabbing';onDoc(ev=>{sc.scrollLeft=l0-(ev.clientX-x0);sc.scrollTop=t0-(ev.clientY-y0)},()=>{S.cd=0;sc.style.cursor=''})});
 /* drag the edge of the layer column: min fits the icons and a short name, max is half the page */
-function setCtlW(w){CTLW=clamp(Math.round(w)||290,CTL_MIN,Math.max(CTL_MIN,Math.floor(innerWidth/2)));$('#tl').style.setProperty('--ctlw',CTLW+'px');if(S.doc){marks();head()}}
-$('#tl').addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.rz'))return;e.preventDefault();const x0=e.clientX,w0=CTLW;S.cd=1;onDoc(ev=>setCtlW(w0+ev.clientX-x0),()=>{S.cd=0;try{localStorage.setItem('takure.ctlw',CTLW)}catch(x){}})});
-addEventListener('resize',()=>setCtlW(CTLW));
+let CTLU=290;$('#ws').classList.toggle('lyc',!!LYC);
+function setCtlW(w){if(w!=null)CTLU=clamp(Math.round(w)||290,CTL_MIN,Math.max(CTL_MIN,Math.floor(innerWidth/2)));CTLW=LYC?LYC_W:CTLU;$('#tl').style.setProperty('--ctlw',CTLW+'px');if(S.doc){marks();head()}}
+/* fold the layer column down to its handles, type icons and first letters */
+function lyFold(v){LYC=v?1:0;$('#ws').classList.toggle('lyc',!!LYC);try{localStorage.setItem('takure.lyfold',LYC)}catch(e){}setCtlW();if(S.doc)tl()}
+$('#tl').addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.rz'))return;e.preventDefault();const x0=e.clientX,w0=CTLU;S.cd=1;onDoc(ev=>setCtlW(w0+ev.clientX-x0),()=>{S.cd=0;try{localStorage.setItem('takure.ctlw',CTLU)}catch(x){}})});
+addEventListener('resize',()=>setCtlW(CTLU));
 try{setCtlW(+localStorage.getItem('takure.ctlw')||290)}catch(e){setCtlW(290)}
 function zoomAll(){const[a,b]=span();zoomTo(Math.min(a,S.doc.start),Math.max(b,S.doc.end+1))}
 /* move the playhead to the first or last frame covered by the selected drawings (or the current one) */
 function goSel(end){const ids=targets();if(!ids.size)return;if(S.play)play();const[a,b]=span(ids);go(end?b-1:a)}
 function zoomSel(){const ids=targets();if(ids.size)zoomTo(...span(ids))}
 /* drag the blue (start) and red (end) markers */
-$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
+$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();const go=()=>{if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
 onDoc(ev=>{const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;grow();
 const x=(ev.clientX-$('#tl .cells').getBoundingClientRect().left)/S.cw,v=k=='start'?clamp(Math.round(x),0,d.end):Math.max(d.start,Math.round(x)-1);if(v==d[k])return;if(!moved){moved=1;snap()}d[k]=v;marks();grow()},
-()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})});
+()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})};e.pointerType=='touch'?flagHold(e,m,go):go()});
 $('#tl').addEventListener('scroll',grow);
 /* clip interactions: click selects, drag moves (insert + push), right edge holds */
 /* ---------- Layer multi-select ---------- */
@@ -92,17 +98,38 @@ if(cl&&cl.f){if(multi){if(S.csel.has(cl.id)){S.csel.delete(cl.id);can=0}else S.c
 S.lid=l.id;go(col);
 if(cl&&cl.f&&can&&ce){e.preventDefault();drag(e,ce,cl)}});
 /* double-clicking a cycle opens Edit cycle */
-$('#tl').addEventListener('dblclick',e=>{const c=e.target.closest('.clip.cyc');if(!c||S.ce||e.ctrlKey||e.metaKey||e.shiftKey||e.target.classList.contains('hnd'))return;const l=S.doc.layers.find(l=>l.id==c.closest('.lane').dataset.l);if(l.locked)return;S.lid=l.id;S.csel=new Set([c.dataset.c]);cyEdit()});
-$('#tl').addEventListener('dblclick',e=>{const lane=e.target.closest('.lane');if(!lane||e.target.closest('.clip,.aclip'))return;const l=S.doc.layers.find(x=>x.id==lane.dataset.l),col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw));if(l.locked||S.ce)return;if(isAL(l)){(l.type=='video'?vidPick:audPick)({l,T:Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/S.cw/S.doc.fps)});return}if(fa(l,col))return;
-commitFloat();snap();S.lid=l.id;makeAt(l,col,{id:uid(),img:null,strokes:[]});norm(l);S.cur=col;S.csel=new Set([clipAt(l,col).id]);fixN();syncWork();change()});
+$('#tl').addEventListener('dblclick',e=>{if(S.ptype!='mouse')return;tlDblCycle(e)});
+$('#tl').addEventListener('dblclick',e=>{if(S.ptype=='mouse')tlDblLane(e)});
+function tlDblCycle(e){const c=e.target.closest('.clip.cyc');if(!c||S.ce||e.ctrlKey||e.metaKey||e.shiftKey||e.target.classList.contains('hnd'))return;const l=S.doc.layers.find(l=>l.id==c.closest('.lane').dataset.l);if(l.locked)return;S.lid=l.id;S.csel=new Set([c.dataset.c]);cyEdit()}
+function tlDblLane(e){const lane=e.target.closest('.lane');if(!lane||e.target.closest('.clip,.aclip'))return;const l=S.doc.layers.find(x=>x.id==lane.dataset.l),col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw));if(l.locked||S.ce)return;if(isAL(l)){(l.type=='video'?vidPick:audPick)({l,T:Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/S.cw/S.doc.fps)});return}if(fa(l,col))return;
+commitFloat();snap();S.lid=l.id;makeAt(l,col,{id:uid(),img:null,strokes:[]});norm(l);S.cur=col;S.csel=new Set([clipAt(l,col).id]);fixN();syncWork();change()}
 /* rectangle select: drag from an empty cell or below the layers (Shift/Ctrl adds). Fingers keep scrolling */
-$('#tl').addEventListener('pointerdown',e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();if(e.button||S.ce||e.pointerType=='touch'||e.target.closest('.ctl,.cells,.clip,.aclip,.rg'))return;if(e.clientX-r.left>=sc.clientWidth||e.clientY-r.top>=sc.clientHeight||e.clientX-r.left<CTLW)return;
-e.preventDefault();const add=e.ctrlKey||e.metaKey||e.shiftKey,at=ev=>{const b=$('#tlin').getBoundingClientRect();return[Math.max(CTLW,ev.clientX-b.left),ev.clientY-b.top]},a=at(e),base=new Set(add?S.csel:[]),abase=new Set(add?S.asel:[]);let box=null;S.cd=1;
+/* inside the lanes, or the empty space below them */
+const tlInLanes=e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();return!e.target.closest('.ctl,.cells,.rg')&&e.clientX-r.left<sc.clientWidth&&e.clientY-r.top<sc.clientHeight&&e.clientX-r.left>=CTLW};
+$('#tl').addEventListener('pointerdown',e=>{if(e.button||S.ce||e.pointerType=='touch'||e.target.closest('.clip,.aclip')||!tlInLanes(e))return;tlBox(e)});
+function tlBox(e){const sc=$('#tl'),r=sc.getBoundingClientRect();e.preventDefault();const add=e.ctrlKey||e.metaKey||e.shiftKey,at=ev=>{const b=$('#tlin').getBoundingClientRect();return[Math.max(CTLW,ev.clientX-b.left),ev.clientY-b.top]},a=at(e),base=new Set(add?S.csel:[]),abase=new Set(add?S.asel:[]);let box=null;S.cd=1;
 onDoc(ev=>{if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;const q=at(ev);if(!box){if(Math.hypot(q[0]-a[0],q[1]-a[1])<5)return;box=document.createElement('div');box.className='mq';$('#tlin').appendChild(box)}
 const x0=Math.min(a[0],q[0]),x1=Math.max(a[0],q[0]),y0=Math.min(a[1],q[1]),y1=Math.max(a[1],q[1]);box.style.cssText=`left:${x0}px;top:${y0}px;width:${x1-x0}px;height:${y1-y0}px`;
 const sel=new Set(base),asel=new Set(abase);for(const l of S.doc.layers){const row=$(`#tl .row[data-r="${l.id}"]`);if(!row||row.offsetTop>y1||row.offsetTop+row.offsetHeight<y0||l.locked)continue;if(isAL(l)){const k=S.doc.fps*S.cw;for(const c of l.aclips)if(CTLW+c.t*k<x1&&CTLW+(c.t+c.d)*k>x0)asel.add(c.id);continue}let t=0;for(const c of l.clips){if(c.f&&CTLW+t*S.cw<x1&&CTLW+(t+c.d)*S.cw>x0)sel.add(c.id);t+=c.d}}
 S.csel=sel;S.asel=asel;$$('#tl .clip').forEach(c=>c.classList.toggle('sel',sel.has(c.dataset.c)));$$('#tl .aclip').forEach(c=>c.classList.toggle('sel',asel.has(c.dataset.ac)))},
-()=>{S.cd=0;if(!box)return;S.mqd=1;box.remove();if(!S.csel.size&&S.asel.size){const l=S.doc.layers.find(l=>isAL(l)&&l.aclips.some(c=>S.asel.has(c.id)));if(l)S.lid=l.id}focusSel()})});
+()=>{S.cd=0;if(!box)return;S.mqd=1;box.remove();if(!S.csel.size&&S.asel.size){const l=S.doc.layers.find(l=>isAL(l)&&l.aclips.some(c=>S.asel.has(c.id)));if(l)S.lid=l.id}focusSel()})}
+/* touch and pen: a double tap makes a frame, opens a cycle or picks a sound / video for an empty sound lane;
+   a tap, then tapping again and holding (or dragging) draws a selection rectangle, over clips too */
+{let tap=null,first=null,two=null;S.ptype='mouse';
+addEventListener('pointerdown',e=>{S.ptype=e.pointerType||'mouse'},true);
+$('#tl').addEventListener('pointerdown',e=>{first=null;if(e.pointerType=='mouse'||e.button||!e.isPrimary||S.ce||TSP.on||!tlInLanes(e)||e.target.closest('.hnd'))return;
+const t=tap;tap=null;if(!t||e.timeStamp-t.t>350||Math.hypot(e.clientX-t.x,e.clientY-t.y)>30){first={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp};return}
+e.stopPropagation();if(S.play)play();commitFloat();
+const d=two={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};tlBox(e)},true);
+addEventListener('pointermove',e=>{for(const d of[first,two])if(d&&d.id==e.pointerId)d.far=Math.max(d.far||0,Math.hypot(e.clientX-d.x,e.clientY-d.y))},true);
+const up=e=>{const ok=e.type=='pointerup',f=first,d=two;
+if(f&&f.id==e.pointerId){first=null;if(ok&&(f.far||0)<10&&e.timeStamp-f.t<300)tap={t:e.timeStamp,x:f.x,y:f.y}}
+if(d&&d.id==e.pointerId){two=null;if(!ok||d.far>=8||e.timeStamp-d.t>=300)return;
+/* after the rectangle code has finished with this release */
+setTimeout(()=>{const t=document.elementFromPoint(d.x,d.y);if(!t)return;const ev={target:t,clientX:d.x,clientY:d.y};t.closest('.clip.cyc')?tlDblCycle(ev):tlDblLane(ev)})}};
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+/* holding the second tap must not open the right-click menu */
+$('#tl').addEventListener('contextmenu',e=>{if(two){e.preventDefault();e.stopPropagation()}},true)}
 /* keep the canvas on one of the selected drawings, and decode them all ready for transform */
 function focusSel(){const here=clipAt(L(),S.cur);let first=null;for(const l of [...S.doc.layers].reverse()){let t=0;for(const c of l.clips){if(c.f&&S.csel.has(c.id)){img(c.f.img);if(!first&&(c.f.img||c.f.strokes.length))first={l,t}}t+=c.d}}
 if(first&&!(here&&here.f&&S.csel.has(here.id))){S.lid=first.l.id;S.cur=first.t}commitFloat();syncWork();render();paintTL()}
@@ -192,7 +219,7 @@ drop={k,T};showDrop(plan(cl.id,S.doc.layers.indexOf(k),T,dup));
 const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24},
 ()=>{S.cd=0;showDrop(null);$$('#tl .clip.sel').forEach(c=>c.style.opacity='');if(moved&&drop&&!drop.k.locked){snap();moveClips(cl.id,S.doc.layers.indexOf(drop.k),drop.T,dup)}})}
 $('#tl').addEventListener('pointermove',e=>{if(e.buttons&&!S.drawing&&!S.ld&&!S.od&&!S.cd){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('num'))go(+t.dataset.i)}});
-function startRename(n){n.contentEditable=true;n.focus();const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r);n.onblur=()=>{n.contentEditable=false;const l=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l);if(n.textContent.trim()&&n.textContent!=l.name){snap();l.name=n.textContent.trim();change()}};n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}else if(k.key=='Escape'){k.preventDefault();n.textContent=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l).name;n.blur()}}}
+function startRename(n){if(!n.offsetParent)return;n.contentEditable=true;n.focus();const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r);n.onblur=()=>{n.contentEditable=false;const l=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l);if(n.textContent.trim()&&n.textContent!=l.name){snap();l.name=n.textContent.trim();change()}};n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}else if(k.key=='Escape'){k.preventDefault();n.textContent=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l).name;n.blur()}}}
 $('#tl').addEventListener('dblclick',e=>{const n=e.target.closest('.nm');if(n&&!n.closest('.lk'))startRename(n)});
 /* finish a rename before a stroke starts, so the two stay separate undo steps */
 $('#tl').addEventListener('scroll',()=>{$('#lm').hidden=true;pp.hidden=true});
@@ -231,13 +258,18 @@ $('#tl').addEventListener('pointerup',endOd);$('#tl').addEventListener('pointerc
 /* ---------- Workspace toolbars ---------- */
 $('#top').innerHTML=[btn('home','Projects'),btn('save','Save (Ctrl+S)'),'<i></i>',btn('brush','Brush (B)'),btn('eraser','Eraser (E)'),btn('fill','Fill (G)'),btn('pick','Color picker (I)'),btn('select','Select (M)'),btn('xf','Transform (T)'),btn('node','Edit nodes (N)'),btn('zoom','Zoom (Z)'),
 '<button id="sw" title="Color"></button>','<i></i>',btn('undo','Undo (Ctrl+Z)'),btn('redo','Redo (Ctrl+Y)'),'<i></i>',btn('flip','Mirror view'),btn('rot','Rotate view (R)'),btn('zin','Zoom in'),btn('zout','Zoom out'),btn('fit','Fit to screen (Shift+F)'),btn('act','Actual pixels').replace('data-a="act"','data-a="actual"'),btn('set','Settings')].join('');
-$('#tb').innerHTML=[btn('ras','Add raster layer').replace('data-a="ras"','data-a="lr"'),btn('vec','Add vector layer').replace('data-a="vec"','data-a="lv"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="la"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="lvid"'),'<i></i>',btn('impa','Import audio'),btn('impv','Import video'),btn('slice','Slice audio at playhead'),'<i></i>',
+$('#tb').innerHTML=[btn('addm','Add layer','grp'),btn('ras','Add raster layer').replace('data-a="ras"','data-a="lr"'),btn('vec','Add vector layer').replace('data-a="vec"','data-a="lv"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="la"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="lvid"'),'<i></i>',btn('impm','Import','grp'),btn('impa','Import audio'),btn('impv','Import video'),btn('slice','Slice audio at playhead'),'<i></i>',
 btn('fadd','New frame'),btn('copy','Duplicate frame').replace('data-a="copy"','data-a="fdup"'),btn('fdel','Delete frame'),'<i></i>',
 btn('tadd','Insert time'),btn('tdel','Remove time'),'<i></i>',
 btn('onion','Onion skin').replace('data-a="onion"','data-a="onionp"'),'<i></i>',
 btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play (Enter)'),btn('gse','Go to selection end'),btn('last','Last frame'),btn('loop','Loop','on'),'<input type="number" id="fps" min="1" max="60" title="FPS">','<i></i>',
 btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="cw" min="2" max="96" value="22" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 
+tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer'],['la','aud','Audio layer'],['lvid','vid','Video layer']],impm:[['impa','impa','Import audio'],['impv','impv','Import video']]},act);
+/* small screens: the tool options fold away to a single bar */
+let SUBF=0;try{SUBF=+localStorage.getItem('takure.subfold')||0}catch(e){}
+function subUI(){$('#sub').classList.toggle('fold',!!SUBF);$('#subfold').title=$('#subfold').ariaLabel=SUBF?'Expand tool options':'Collapse tool options'}
+$('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
 $('#sw').onclick=e=>{const c=$('#cp');c.hidden=!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */
@@ -635,8 +667,13 @@ function vSync(){const g=vsPick(),k=g?S.tool+'|'+g.sts.map(s=>s.s+':'+(s.br?s.br
 function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||S.vak!=k||k=='b'||Date.now()-S.vap>1200)snap();S.vap=Date.now();S.vak=k;for(const st of g.sts){if(k=='boil'){st.boil={...(st.boil||{...BOIL_DEF,on:0}),...up};if(!st.boil.sd)st.boil.sd=boilRand()}else if(k=='c')st.c=S.color;else if(k=='b')st.br=vBr(up);else if(k=='w')st.s=up;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
 function vecApply(){vApply('c')}
 /* ---------- Boiling panel: right side of the canvas, collapsible. With picked vector strokes it edits them; with the brush on a vector layer it sets up the strokes drawn next ---------- */
-const BOIL_ROWS=[['a','Strength',.5,20,.5],['s','Wave size',8,150,1],['r','Speed',1,24,1],['n','Drawings',2,8,1],['bl','Line blob',0,100,1],['bx','Blob random',0,100,1],['rd','Randomness',0,100,1]];
-const BOIL_TIP={bl:'Boils the thickness of the line',bx:'0 is an even wave, 100 is fully uneven',rd:'How much each stroke boils its own way'};
+/* [group, [key, label, min, max, step, full name]] */
+const BOIL_GROUPS=[['Boiling',[['a','Strength',.5,20,.5],['s','Wave size',8,150,1],['wr','Wave random',0,100,1],['ox','Offset X',0,30,.5],['oy','Offset Y',0,30,.5]]],
+['Blob',[['bl','Amount',0,100,1,'Blob amount'],['bsp','Spacing',6,300,1,'Blob spacing'],['bsr','Spacing random',0,100,1,'Blob spacing random'],['bx','Size random',0,100,1,'Blob size random']]],
+['Animation',[['r','Speed',1,24,1],['n','Drawings',2,8,1],['rd','Stroke random',0,100,1]]]];
+const BOIL_ROWS=BOIL_GROUPS.flatMap(g=>g[1]);
+const BOIL_TIP={wr:'0 gives even waves, 100 very uneven ones',ox:'How far the whole line jumps sideways between drawings',oy:'How far the whole line jumps up and down between drawings',bl:'How much the thickness swells and thins',bsp:'Distance along the line from one blob to the next',bsr:'0 spaces the blobs evenly',bx:'0 makes every blob the same size',rd:'How much each stroke boils its own way'};
+const boilRow=([k,n,lo,hi,st,full=n])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}">${boilCP(k,full)}</div>`;
 const boilRand=()=>1+Math.floor(Math.random()*1e9);
 /* copied boiling settings: all of them, or just the one that was copied */
 let BOILCB={};
@@ -644,7 +681,7 @@ const BOIL_ICO={cp:'<svg viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v
 const boilCP=(k,n)=>`<button data-cp="${k}" title="Copy ${n.toLowerCase()}" aria-label="Copy ${n.toLowerCase()}">${BOIL_ICO.cp}</button><button data-ps="${k}" title="Paste ${n.toLowerCase()}" aria-label="Paste ${n.toLowerCase()}">${BOIL_ICO.ps}</button>`;
 let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(e){}
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
-BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_ROWS.map(([k,n,lo,hi,st])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${n}">${boilCP(k,n)}</div>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
+BOILP.innerHTML=`<button class="bhd"><span>Boiling</span><i></i></button><div class="bbd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<div class="bgr">${g}</div>${rows.map(boilRow).join('')}`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
 $('#ws').appendChild(BOILP);
 let BOILNEW={...BOIL_DEF,on:0};
 /* ---------- Per-project tool settings (S.doc.pf, saved in the .takure file, not part of undo): selected brush, size, hardness, opacity, link buttons, boiling for new strokes. A project without them keeps the current brush settings and starts with boiling off ---------- */
@@ -675,7 +712,7 @@ $('.bhd',BOILP).onclick=e=>{BOILOPEN=BOILOPEN?0:1;try{localStorage.setItem('taku
 function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
 BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;boilSet({[k]:k=='on'?+i.checked:+i.value});boilUI()});
 BOILP.addEventListener('change',e=>{if(e.target.dataset.v!='hide')return;S.vhide=e.target.checked?1:0;render()});
-BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':BOIL_ROWS.find(r=>r[0]==k)[1].toLowerCase();
+BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':(r=>r[5]||r[1])(BOIL_ROWS.find(r=>r[0]==k)).toLowerCase();
 if(b.dataset.cp){const g=vsPick(),src=g?{...BOIL_DEF,on:0,...g.sts[0].boil}:BOILNEW;BOILCB=Object.fromEntries(keys.map(x=>[x,+src[x]]));note('Copied '+name)}
 else{S.vap=0;boilSet(Object.fromEntries(keys.filter(x=>x in BOILCB).map(x=>[x,BOILCB[x]])));note('Pasted '+name)}boilUI()});
 /* "Hide path & handles" lasts only while you look: any edit brings the paths back */

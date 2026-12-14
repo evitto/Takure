@@ -55,6 +55,19 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **Clean screen** (`F`): turning it on always shows a notice with the key(s) to go back (`cleanHint`: the Clean screen shortcut(s) + Esc). Esc leaves it in the scene editor too.
 - **Project cards** show the type icon plus a letter label on its right: **S** = scene, **M** = movie (also in list view). The badge is a light chip (`#f1efe8`, black icon and letter) so it stays readable on dark thumbnails, in both themes.
 - **Creator credit** is low-key, as `evitto`: "Created by evitto" under the launcher tiles, in Settings > About and at the foot of the README.
+- **Typed boxes finish themselves**: Enter, or a press anywhere else (pen included, canvas included), applies the value and leaves the box. Handled once in core (`SC_BOX`); a new box needs nothing extra unless a rule here says otherwise.
+- **Shift keeps a move on one axis** (`axisLock`) and **Alt + drag duplicates**, everywhere something is moved: selections, transforms, picked strokes, video clips in both views, and clips on both timelines. Alt + click on a sound or video clip (no drag) still splits it. A new movable thing does the same.
+- **D deselects (canvas only), Esc resets the canvas rotation**. Deselecting never touches the rotation.
+- **Vector paths and handles are solid lines**, never dashed (`overlay()` clears the line dash first).
+- **The timeline selection bar always shows** for a selection, even of one frame or clip, with a type filter when it holds more than one kind.
+- **Layers can be picked together** (Ctrl/Cmd or Shift + click, both editors): reorder, visibility, locks, onion skin, mute, boiling preview, opacity / volume, colour and delete apply to all of them (`layerClick`, `layerGroup`). A new layer control must do the same.
+- **"Hide path & handles"** (boiling panel) is temporary: drawing, erasing, filling, the select / transform / node tools, copy, paste, delete and the timeline turn it off, with a notice. Copying and pasting boiling settings does not.
+- **Both timelines fold away** (`tlFold` in core, class `tlc` on `#ws` / `#mv`): dragged too low or with the button on the ruler row, and a button at the bottom centre brings them back.
+- **The layer column folds left** (both editors, one shared state `LYC` in core): the button left of the timeline fold button. Folded it shows only the two fold buttons, reorder handles, layer icons and the first letter of each name.
+- **Timeline taps** (touch and pen): double tap = new frame / open cycle; tap, then tap and hold (or drag) = rectangle selection, over clips too, in both editors. One finger on an empty lane only scrolls.
+- **Timeline pinch** (both editors, `tlPinch` in core): two fingers on the lanes zoom around their midpoint and pan with it. The first finger's gesture is called off with a synthetic `pointercancel`, so any new one-finger drag handler must end cleanly on `pointercancel` (and a cancel never counts as a tap).
+- **Start / end flags on touch** (`flagHold` in core): a finger must rest on the flag (long tap, about 0.4 s, it highlights) before dragging moves it; mouse and pen drag at once.
+- **Small screens** (`max-width:820px` or `max-height:500px`): group related toolbar buttons behind one button (`tbGroups` in core), leave out insert / remove time, the timeline zoom slider and the frame rate box (pinch and the zoom buttons remain). The tool options bar (`#sub`) becomes one control per row and folds down to a single bar (`#subfold`, key `takure.subfold`).
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
 - **Every transform box is the same** (raster Transform, vector Transform, vector selection, video clips in the scene, video / scene clips in the movie, onion out-of-peg): same handles (`xfHandles` + `drawXf`), same hit areas (`xfHit`), same cursors (`xfCursor`: rotate icon in the ring outside a corner and on the top handle, pointer on corner / edge handles, move inside), and dragging inside the box moves. A new movable or scalable thing must use these four functions, never its own handles or cursor, and its cursor must be checked with every tool that can show the box.
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
@@ -89,7 +102,8 @@ Defaults:
 | Edit | Undo / Redo | Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z |
 | Edit | Cut / Copy selection | Ctrl+X / Ctrl+C |
 | Edit | Transform selection / Select all | Ctrl+T / Ctrl+A |
-| Edit | Delete selection / Apply and deselect | Delete, Backspace, X / Esc |
+| Edit | Delete selection / Apply and deselect | Delete, Backspace, X / **D** (canvas only) |
+| View | **Reset canvas rotation** (also leaves Clean screen) | **Esc** |
 | Timeline | Play/pause, previous/next frame | Enter, ← / → |
 | Timeline | Hold longer / shorter | = / - |
 | Tools | Size on cursor | Caps Lock |
@@ -101,14 +115,14 @@ Defaults:
 | View | Clean screen / Fit to screen | F / Shift+F |
 | View | Zoom in / out | Ctrl+= / Ctrl+- |
 
-Many more actions are listed in Settings > Shortcuts with **no key by default** (selection shapes and modes, invert, transform flips/modes, layer add (raster / vector / audio / video) /above/below/alpha lock/lock layer/visibility/onion, import audio / video, frame and time actions, timeline zoom, loop, import audio, reset rotation, Projects, cycle frames, edit cycle, break cycle). Add them in `SC_DEF` + `SCF`.
+Many more actions are listed in Settings > Shortcuts with **no key by default** (selection shapes and modes, invert, transform flips/modes, layer add (raster / vector / audio / video) /above/below/alpha lock/lock layer/visibility/onion, import audio / video, frame and time actions, timeline zoom, loop, import audio, Projects, cycle frames, edit cycle, break cycle). Add them in `SC_DEF` + `SCF`.
 
 Fixed (not rebindable): Shift-hold add and Alt-hold subtract in the select tool, Space-drag pan, Ctrl+V and Ctrl+Shift+V (the browser's own paste event; the code only reads the Shift flag), mouse wheel and middle-drag behavior. Ctrl+C/V on timeline frames is handled by a separate early handler.
 
 How it works:
 - `scKey(e)` turns a key event into a combo string. One capture-phase `keydown` listener finds the action in `SCK` (current bindings) and runs `SCF[id](e)`.
 - `SCX` marks actions that also work in text fields and dialogs (save, zoom). Everything else is ignored while an input is focused or Settings is open.
-- Escape is never swallowed, so menus still close on it.
+- Escape always reaches the menus, so they still close on it; with a dialog open the rotation reset leaves it to the dialog.
 - Settings UI: `scRender`, `scTry` (clash check), `scAssign`, `scTips` (updates toolbar tooltips). A clash shows a banner with "Use it for X" / "Keep Y" / "Keep for both"; reserved keys are refused (`SC_FIX`). `scRun` runs each action bound to the pressed key.
 - A shortcut can be limited to the canvas or timeline (`SCS`, `takure.keyscope`, `scPick`); a limited one wins over an unlimited one on the same key while hovering its panel.
 - Saved in `localStorage` key `takure.keys`; only actions that differ from the defaults are stored, so changing a default here reaches everyone who hasn't customized that action.
@@ -136,7 +150,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.tlfold`, `takure.mvtlfold`, `takure.lyfold`, `takure.subfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 

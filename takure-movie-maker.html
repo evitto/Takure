@@ -25,7 +25,7 @@ $('#mvs').addEventListener('pointermove',e=>{if(!MV.on||e.buttons)return;const s
 $('#dmv').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();$('#dmv').close('ok')}});
 $('#dmv').onclose=async()=>{if($('#dmv').returnValue!='ok')return;const d=mvNew({name:$('#mn').value.trim()||'Untitled movie',w:clamp(+$('#mw').value||1920,16,4096),h:clamp(+$('#mh').value||1080,16,4096),fps:clamp(+$('#mf').value||24,1,60)});if(!await Store.create(d))return;await list();open(d.id)};
 /* movie model: tracks[] (top track is drawn on top); scene clips {id,sid,t,o,d} and audio clips {id,src,t,o,d}, all in seconds; t = start on the movie, o = offset into the source scene / sound, d = length */
-Object.assign(MV,{on:0,d:null,T:0,pps:60,z:1,vx:0,vy:0,fz:1,play:0,loop:0,sel:new Set(),h:[],r:[],act:null,clip:null,tmp:document.createElement('canvas'),g:new Map(),dr:null,raf:0,st:0});let HW=290;
+Object.assign(MV,{on:0,d:null,T:0,pps:60,z:1,vx:0,vy:0,fz:1,play:0,loop:0,sel:new Set(),h:[],r:[],act:null,clip:null,tmp:document.createElement('canvas'),g:new Map(),dr:null,raf:0,st:0});let HW=290,HWU=290;
 const mkTrack=(name,type)=>({id:uid(),name,type,vis:true,op:1,vol:1,mute:false,locked:false,clips:[]});
 const mvNew=o=>({v:2,kind:'movie',id:uid(),name:o.name,w:o.w,h:o.h,fps:o.fps,bg:'#000000',mod:Date.now(),thumb:'',layers:[],tracks:[mkTrack('Scenes','scene'),mkTrack('Audio','audio')],aud:{}});
 const mvQ=t=>Math.max(0,Math.round(t*MV.d.fps)/MV.d.fps),mvEnd=d=>Math.max(0,...d.tracks.flatMap(t=>t.clips.map(c=>c.t+c.d))),mvLen=d=>Math.max(1,mvEnd(d));
@@ -72,7 +72,7 @@ function mvSeek(T){if(MV.play)mvStop();MV.T=mvQ(Math.max(0,T));mvDraw();mvPH();m
 const mvBtns={home:'home',undo:'undo',redo:'redo',save:'save',set:'set',vzin:'zin',vzout:'zout',vfit:'fit',vact:'act',zoom:'zoom'};
 for(const[a,i]of Object.entries(mvBtns))$(`#mvt [data-a=${a}]`).innerHTML=ic(i);
 /* timeline tool panel: same tools as the scene timeline (add layers can be dragged into the list) */
-$('#mvb').innerHTML=[btn('scn','Add scene layer').replace('data-a="scn"','data-a="tsc"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="taud"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="tvid"'),'<i></i>',btn('impa','Import audio').replace('data-a="impa"','data-a="imp"'),btn('impv','Import video'),btn('slice','Slice at playhead'),btn('copy','Duplicate').replace('data-a="copy"','data-a="dup"'),btn('trash','Delete').replace('data-a="trash"','data-a="del"'),'<i></i>',
+$('#mvb').innerHTML=[btn('addm','Add layer','grp'),btn('scn','Add scene layer').replace('data-a="scn"','data-a="tsc"'),btn('aud','Add audio layer').replace('data-a="aud"','data-a="taud"'),btn('vid','Add video layer').replace('data-a="vid"','data-a="tvid"'),'<i></i>',btn('impm','Import','grp'),btn('impa','Import audio').replace('data-a="impa"','data-a="imp"'),btn('impv','Import video'),btn('slice','Slice at playhead'),btn('copy','Duplicate').replace('data-a="copy"','data-a="dup"'),btn('trash','Delete').replace('data-a="trash"','data-a="del"'),'<i></i>',
 btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play'),btn('gse','Go to selection end'),btn('last','Last frame'),btn('loop','Loop'),'<span class="tc" id="mvtc">00:00:00</span>','<i></i>',
 btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="mvz" min="0" max="100" step="any" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 /* tooltips show the same shortcuts as the scene editor (Settings > Shortcuts) */
@@ -85,8 +85,8 @@ function mvUI(){vxUpd();if(!MV.d)return;mvTL();mvPH();mvDraw();mvTime();mvBtn();
 const mvSel=()=>{vxUpd();$$('#mvin .mc').forEach(e=>e.classList.toggle('sel',MV.sel.has(e.dataset.c)))};
 function mvTL(){const d=MV.d,pps=MV.pps,LW=Math.ceil(Math.max((mvLen(d)+30)*pps,$('#mvtl').clientWidth-HW)),st=[.5,1,2,5,10,15,30,60,120,300,600].find(s=>s*pps>=70)||600;let tk='';for(let t=0;t*pps<LW;t+=st)tk+=`<span class="tk" style="left:${t*pps}px">${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}${t%1?'.5':''}</span>`;
 const clip=(tr,c)=>{const l=`left:${c.t*pps}px;width:${Math.max(2,c.d*pps-1)}px`,s=MV.sel.has(c.id)?' sel':'';if(tr.type=='audio'||tr.type=='video'){const a=d.aud[c.src]||{},vd=tr.type=='video';return`<div class="mc au${vd?' vd':''}${s}" data-c="${c.id}" style="${l}${vd&&a.th?`;background-image:linear-gradient(#0005,#0005),url(${a.th})`:''}"><b class="l"></b><b class="r"></b>${mvLpm(tr,c,pps,d)}<span class="an">${escH(a.name||(vd?'Video':'Audio'))}</span></div>`}const sd=MVS.get(c.sid);return`<div class="mc sc${sd?'':' miss'}${s}" data-c="${c.id}" style="${l}${sd&&sd.thumb?`;background-image:linear-gradient(#0005,#0005),url(${sd.thumb})`:''}"><b class="l"></b><b class="r"></b>${mvLpm(tr,c,pps,d)}<span class="an">${sd?escH(sd.name):'Missing scene'}</span></div>`};
-const row=t=>{const sc=t.type!='audio',vd=t.type=='video',v=Math.round((sc?t.op:t.vol)*100);return`<div class="mr${t.locked?' lk':''}${t.id==MV.act?' act':''}${t.color?' col':''}" data-t="${t.id}" style="--lc:${t.color||'transparent'}"><div class="mh"><div class="l1"><button class="grip" data-a="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${vd?'Video layer':sc?'Scene layer':'Audio layer'}">${ic(vd?'vid':sc?'scn':'aud')}</span><span class="nm" title="Rename">${escH(t.name)}</span><div class="op" data-k="${sc?'op':'vol'}" title="${sc?'Opacity':'Volume'}" style="--f:${v}%"><span>${v}%</span></div>${sc?btn(t.vis?'eye':'eyeoff',t.vis?'Hide':'Show'):''}${btn(t.mute?'spkoff':'spk',t.mute?'Unmute':'Mute')}${lkBtn(t)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div></div><div class="ml" style="width:${LW}px">${t.clips.map(c=>clip(t,c)).join('')}</div></div>`};
-$('#mvin').innerHTML=`<div class="mr rl"><div class="mh"></div><div class="ml rul" style="width:${LW}px">${tk}${mvRGh(1)}</div></div>`+d.tracks.map(row).join('')+mvRGh(0)+'<div id="mph"></div>';
+const row=t=>{const sc=t.type!='audio',vd=t.type=='video',v=Math.round((sc?t.op:t.vol)*100);return`<div class="mr${t.locked?' lk':''}${t.id==MV.act?' act':''}${t.color?' col':''}" data-t="${t.id}" style="--lc:${t.color||'transparent'}"><div class="mh"><div class="l1"><button class="grip" data-a="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${vd?'Video layer':sc?'Scene layer':'Audio layer'}">${ic(vd?'vid':sc?'scn':'aud')}</span><span class="nm" title="Rename">${escH(t.name)}</span><span class="ch" title="${escH(t.name).replace(/"/g,'&quot;')}">${chOf(t.name)}</span><div class="op" data-k="${sc?'op':'vol'}" title="${sc?'Opacity':'Volume'}" style="--f:${v}%"><span>${v}%</span></div>${sc?btn(t.vis?'eye':'eyeoff',t.vis?'Hide':'Show'):''}${btn(t.mute?'spkoff':'spk',t.mute?'Unmute':'Mute')}${lkBtn(t)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div></div><div class="ml" style="width:${LW}px">${t.clips.map(c=>clip(t,c)).join('')}</div></div>`};
+$('#mvin').innerHTML=`<div class="mr rl"><div class="mh">${lycBtn()}${tlcBtn}</div><div class="ml rul" style="width:${LW}px">${tk}${mvRGh(1)}</div></div>`+d.tracks.map(row).join('')+mvRGh(0)+'<div id="mph"></div>';
 $$('#mvin .ml:not(.rul)').forEach((l,i)=>l.dataset.t=d.tracks[i].id);
 for(const el of $$('#mvin .mc.au')){const f=mvFind(el.dataset.c),c=f[1];c&&paintWave(el,c,mvLoops(f[0],c,d))}$('#mvz').value=mvZv();mvLyMark()}
 /* play range: d.rs / d.re (seconds, null = start / end of the movie) */
@@ -157,7 +157,9 @@ $('#mvtl').addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('#mvtl').con
 $('#mvl .srch').addEventListener('input',e=>{MV.lq=e.target.value;mvLibR()});
 $('#mvl .srch').addEventListener('keydown',e=>{if(e.key=='Escape'&&e.target.value){e.target.value='';MV.lq='';mvLibR()}});
 $('#mvt').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||!MV.d)return;({vzin:()=>mvZ(1.25),vzout:()=>mvZ(1/1.25),vfit:mvFit,vact:()=>mvZset(1),zoom:()=>mvTool('zt'),home:mvHome,undo:()=>mvUndo(0),redo:()=>mvUndo(1),save:mvSaveNow,exp:async()=>{await mvSave();openExport(MV.d.id,'movie')},set:()=>$('#hset').click()})[b.dataset.a]()};
-$('#mvb').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||!MV.d)return;({tsc:()=>mvAddTrack('scene'),taud:()=>mvAddTrack('audio'),tvid:()=>mvAddTrack('video'),imp:mvPick,impv:mvVidPick,slice:mvSlice,del:mvDel,dup:mvDup,first:()=>mvSeek(mvRB()[0]),gss:()=>mvSeek(mvSelSpan()?mvSelSpan()[0]:mvRB()[0]),play:mvPlay,gse:()=>mvSeek(Math.max(0,(mvSelSpan()?mvSelSpan()[1]:mvRB()[1])-1/MV.d.fps)),last:()=>mvSeek(Math.max(0,mvRB()[1]-1/MV.d.fps)),loop:()=>{MV.loop=!MV.loop;mvBtn()},tzout:()=>mvZoom(1/1.4),tzin:()=>mvZoom(1.4),zall:mvZFit,zsel:mvZSel})[b.dataset.a]()};
+const mvRun={tsc:()=>mvAddTrack('scene'),taud:()=>mvAddTrack('audio'),tvid:()=>mvAddTrack('video'),imp:()=>mvPick(),impv:()=>mvVidPick()};
+tbGroups($('#mvb'),{addm:[['tsc','scn','Scene layer'],['taud','aud','Audio layer'],['tvid','vid','Video layer']],impm:[['imp','impa','Import audio'],['impv','impv','Import video']]},a=>{if(MV.d)mvRun[a]()});
+$('#mvb').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||!MV.d)return;({...mvRun,slice:mvSlice,del:mvDel,dup:mvDup,first:()=>mvSeek(mvRB()[0]),gss:()=>mvSeek(mvSelSpan()?mvSelSpan()[0]:mvRB()[0]),play:mvPlay,gse:()=>mvSeek(Math.max(0,(mvSelSpan()?mvSelSpan()[1]:mvRB()[1])-1/MV.d.fps)),last:()=>mvSeek(Math.max(0,mvRB()[1]-1/MV.d.fps)),loop:()=>{MV.loop=!MV.loop;mvBtn()},tzout:()=>mvZoom(1/1.4),tzin:()=>mvZoom(1.4),zall:mvZFit,zsel:mvZSel})[b.dataset.a]()};
 $('#mvz').addEventListener('input',e=>{if(MV.d)mvZoomTo(8*Math.pow(100,e.target.value/100))});
 /* drag an add-layer button into the layer list to create the layer at that spot */
 {let skip=0;$('#mvb').addEventListener('click',e=>{if(skip){skip=0;e.stopPropagation();e.preventDefault()}},true);
@@ -194,7 +196,7 @@ mvTM.onclick=e=>{const sw=e.target.closest('[data-col]');if(sw){const t=mvTr(TMI
 mvPush();if(k=='dup'){const c=JSON.parse(JSON.stringify(t));c.id=uid();c.name+=' copy';c.clips.forEach(x=>x.id=uid());A.splice(i+1,0,c)}else if(k=='up'&&i>0){A.splice(i,1);A.splice(i-1,0,t)}else if(k=='dn'&&i<A.length-1){A.splice(i,1);A.splice(i+1,0,t)}else if(k=='del'){for(const x of mvGroup(t).filter(x=>!x.locked)){A.splice(A.indexOf(x),1);x.clips.forEach(c=>MV.sel.delete(c.id));if(MV.act==x.id)MV.act=null}}mvChange()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tm,#mvin [data-a=more]'))mvTM.hidden=true});
 $('#mvtl').addEventListener('pointerdown',e=>{if(!MV.d||e.button)return;const x=e.target;
-if(x.closest('.mrg')){if(MV.play)mvStop();MV.dr={k:'rg',m:x.classList.contains('s')?'s':'e'};e.preventDefault();return}
+if(x.closest('.mrg')){e.preventDefault();const go=()=>{if(MV.play)mvStop();MV.dr={k:'rg',m:x.classList.contains('s')?'s':'e'}};if(e.pointerType=='touch')flagHold(e,x.closest('.mrg'),go);else go();return}
 if(x.closest('.rul')){if(MV.play)mvStop();MV.dr={k:'ph'};e.preventDefault();mvScrub(e);return}
 if(x.closest('[data-a=grip]')){MV.dr={k:'tk',id:x.closest('.mr').dataset.t,y0:e.clientY};e.preventDefault();return}
 if(x.matches('input[type=range]')){mvPush();return}if(x.closest('button'))return;
@@ -203,7 +205,7 @@ const c=x.closest('.mc');
 if(c){const[t,cl]=mvFind(c.dataset.c);if(!cl)return;MV.act=t.id;if(e.shiftKey||e.ctrlKey||e.metaKey){MV.sel.has(cl.id)?MV.sel.delete(cl.id):MV.sel.add(cl.id)}else if(!MV.sel.has(cl.id))MV.sel=new Set([cl.id]);mvSel();if(t.locked||!MV.sel.has(cl.id))return;
 const b=x.closest('b'),k=b?b.className:'mv',ids=k=='mv'?[...MV.sel].filter(id=>{const o=mvFind(id)[0];return o&&!o.locked}):[cl.id],s={};for(const id of ids){const f=mvFind(id),q=f[1];s[id]={t:q.t,o:q.o,d:q.d,tr:f[0].id}}
 MV.dr={k:k=='l'?'tl':k=='r'?'tr':'mv',x0:e.clientX,y0:e.clientY,ids,pid:cl.id,s,dk:0};e.preventDefault();return}
-const ln=x.closest('.ml')||(x.id=='mvin'?x:null);if(ln){const r=$('#mvin').getBoundingClientRect(),add=e.shiftKey||e.ctrlKey||e.metaKey;MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add,base:new Set(add?MV.sel:[]),tr:ln.dataset.t||null};e.preventDefault()}});
+const ln=x.closest('.ml')||(x.id=='mvin'?x:null);if(ln){const r=$('#mvin').getBoundingClientRect(),add=e.shiftKey||e.ctrlKey||e.metaKey;MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add,base:new Set(add?MV.sel:[]),tr:ln.dataset.t||null,touch:e.pointerType=='touch'};e.preventDefault()}});
 addEventListener('pointermove',e=>{const D=MV.dr;if(!D||!MV.on)return;if(D.k=='ph')return mvScrub(e);if(D.k=='rg')return mvRgMove(e,D);if(D.k=='mq')return mvMq(e,D);
 if(D.k=='tk'){if(!D.moved){if(Math.abs(e.clientY-D.y0)<4)return;mvPush();D.moved=1}const ids=mvGroup(mvTr(D.id)).map(t=>t.id),rows=$$('#mvin .mr[data-t]'),els=rows.filter(r=>ids.includes(r.dataset.t));let bf=null;for(const r of rows){if(els.includes(r))continue;const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){bf=r;break}}for(const el of els)el.parentNode.insertBefore(el,bf||$('#mph'));return}
 const dx=e.clientX-D.x0;if(!D.moved){if(Math.abs(dx)<3&&Math.abs(e.clientY-D.y0)<3)return;mvPush();D.moved=1;
@@ -219,9 +221,9 @@ if(D.ids.length==1){const f=mvFind(D.pid);mvDragGhost(f[0],f[1])}}return}
 if(D.k=='tl'){const prev=Math.max(0,...tr.clips.filter(x=>x!==c&&x.t+x.d<=s.t+1e-4).map(x=>x.t+x.d));let nt=mvSn(s.t+dt,0,ign);nt=q(clamp(nt,Math.max(prev,s.t-s.o),s.t+s.d-1/fps));c.t=nt;c.o=s.o+(nt-s.t);c.d=s.d-(nt-s.t)}
 else{const nx=Math.min(Infinity,...tr.clips.filter(x=>x!==c&&x.t>=s.t+s.d-1e-4).map(x=>x.t)),mx=mvSrc(tr,c)-s.o,raw=s.t+s.d+dt,lim=Math.max(1/fps,nx-s.t);let ne=mvSn(raw,0,ign);if(Math.abs(raw-(s.t+mx))<6/pps)c.d=Math.min(mx,lim);else c.d=clamp(q(ne-s.t),1/fps,lim)}
 const el=$(`#mvin [data-c="${c.id}"]`);el.style.left=c.t*pps+'px';el.style.width=Math.max(2,c.d*pps-1)+'px';$$('.lpm',el).forEach(x=>x.remove());el.insertAdjacentHTML('beforeend',mvLpm(tr,c,pps,MV.d));if(tr.type=='audio'||tr.type=='video')paintWave(el,c,mvLoops(tr,c,MV.d))});
-addEventListener('pointerup',()=>{const D=MV.dr;MV.dr=null;if(!D||!MV.on)return;
+const mvUp=e=>{const D=MV.dr;MV.dr=null;if(!D||!MV.on)return;
 if(D.k=='rg'){if(D.moved)mvChange(1);return}
-if(D.k=='mq'){if(D.el)D.el.remove();if(!D.moved){if(!D.add){MV.sel.clear();mvSel()}if(D.tr){MV.act=D.tr;$$('#mvin .mr').forEach(r=>r.classList.toggle('act',r.dataset.t==MV.act))}if(MV.play)mvStop();mvScrub({clientX:D.cx})}return}
+if(D.k=='mq'){if(D.el)D.el.remove();if(!D.moved&&!(e&&e.type=='pointercancel')){if(!D.add){MV.sel.clear();mvSel()}if(D.tr){MV.act=D.tr;$$('#mvin .mr').forEach(r=>r.classList.toggle('act',r.dataset.t==MV.act))}if(MV.play)mvStop();mvScrub({clientX:D.cx})}return}
 if(D.k=='tk'){if(D.moved){MV.d.tracks=$$('#mvin .mr[data-t]').map(r=>mvTr(r.dataset.t));mvChange()}return}
 if(!D.moved||D.k=='ph')return;
 if(D.k=='mv')mvGhostOff();
@@ -230,9 +232,25 @@ const drop=()=>{for(const t of MV.d.tracks)t.clips=t.clips.filter(c=>!D.dup.incl
 if(D.dup&&D.ids.every(id=>{const[t,c]=mvFind(id);return t.id==D.s[id].tr&&Math.abs(c.t-D.s[id].t)<1e-6})){drop();return mvChange()}
 if(D.k=='mv'&&D.ids.length==1){const[tr,c]=mvFind(D.pid),r=mvPlace(tr,c.t,c.d,c);r.push.forEach(([k,t])=>k.t=t);c.t=r.t}else if(D.k=='mv'){const bad=D.ids.some(id=>{const[tr,c]=mvFind(id);return tr.clips.some(x=>x!==c&&!D.ids.includes(x.id)&&c.t<x.t+x.d-1e-6&&x.t<c.t+c.d-1e-6)});
 if(bad){if(D.ids.length==1){const[tr,c]=mvFind(D.pid);c.t=mvFree(tr,c.t,c.d,new Set([c.id]))}else{for(const id of D.ids){const f=mvFind(id),k=f[1],o=mvTr(D.s[id].tr);if(f[0]!==o){f[0].clips=f[0].clips.filter(x=>x!==k);o.clips.push(k)}k.t=D.s[id].t}if(D.dup)drop();toast('Not enough room there')}}}
-mvChange()});
+mvChange()};addEventListener('pointerup',mvUp);addEventListener('pointercancel',mvUp);
 /* wheel over the clips zooms around the pointer; Shift+wheel (or sideways wheel) scrolls; wheel over the layer column scrolls up/down (same as the scene) */
 $('#mvtl').addEventListener('wheel',e=>{if(!MV.on||e.shiftKey||e.target.closest('.mh')||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;e.preventDefault();mvZoom(Math.exp(-e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1)*(e.ctrlKey?.01:.0015)),e.clientX)},{passive:false});
+/* two fingers pinch the time scale, keeping the moment under their midpoint (same as the scene) */
+tlPinch($('#mvtl'),{lane:e=>MV.d&&e.clientX-$('#mvtl').getBoundingClientRect().left>=HW,get:()=>MV.pps,at:x=>{const tl=$('#mvtl');return(tl.scrollLeft+x-tl.getBoundingClientRect().left-HW)/MV.pps},
+zoom:(s,T,x)=>{const tl=$('#mvtl'),r=tl.getBoundingClientRect();MV.pps=clamp(s,8,800);mvTL();mvPH();tl.scrollLeft=T*MV.pps+HW-(x-r.left)}});
+/* touch and pen: a tap, then tapping again and holding (or dragging) draws a selection rectangle, over clips too (same as the scene).
+   One finger on an empty lane only scrolls it */
+{let tap=null,first=null,two=null;const tl=$('#mvtl');
+const inLanes=e=>{const r=tl.getBoundingClientRect();return!e.target.closest('.mh,.rul,.mrg,button,.op,input')&&e.clientX-r.left>=HW&&e.clientX<r.left+tl.clientWidth&&e.clientY<r.top+tl.clientHeight};
+tl.addEventListener('pointerdown',e=>{first=null;if(e.pointerType=='mouse'||e.button||!e.isPrimary||!MV.d||TSP.on||!inLanes(e))return;
+const t=tap;tap=null;if(!t||e.timeStamp-t.t>350||Math.hypot(e.clientX-t.x,e.clientY-t.y)>30){first={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};return}
+e.stopImmediatePropagation();e.preventDefault();two={id:e.pointerId};const r=$('#mvin').getBoundingClientRect();
+MV.dr={k:'mq',x0:e.clientX-r.left,y0:e.clientY-r.top,cx:e.clientX,cy:e.clientY,add:false,base:new Set(),tr:null,touch:1,sel:1}},true);
+addEventListener('pointermove',e=>{if(first&&first.id==e.pointerId)first.far=Math.max(first.far,Math.hypot(e.clientX-first.x,e.clientY-first.y))},true);
+const up=e=>{const f=first;if(f&&f.id==e.pointerId){first=null;if(e.type=='pointerup'&&f.far<10&&e.timeStamp-f.t<300)tap={t:e.timeStamp,x:f.x,y:f.y}}if(two&&two.id==e.pointerId)two=null};
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+/* holding the second tap must not open the right-click menu */
+tl.addEventListener('contextmenu',e=>{if(two){e.preventDefault();e.stopPropagation()}},true)}
 /* middle mouse drag pans the timeline in both directions (same as the scene) */
 $('#mvtl').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#mvtl').addEventListener('pointerdown',e=>{if(e.button!=1||!MV.on)return;e.preventDefault();const sc=$('#mvtl'),x0=e.clientX,y0=e.clientY,l0=sc.scrollLeft,t0=sc.scrollTop;sc.style.cursor='grabbing';onDoc(ev=>{sc.scrollLeft=l0-(ev.clientX-x0);sc.scrollTop=t0-(ev.clientY-y0)},()=>{sc.style.cursor=''})});
@@ -262,7 +280,7 @@ function mvReset(){const tracks=new Set();let n=0;mvPush();for(const id of MV.se
 if(!n){MV.h.pop();return toast('Already at original length',1500)}
 for(const tr of tracks){let end=0;for(const c of[...tr.clips].sort((a,b)=>a.t-b.t)){if(c.t<end-1e-6)c.t=end;end=c.t+c.d}}mvChange()}
 /* rectangle selection on the timeline lanes */
-function mvMq(e,D){const r=$('#mvin').getBoundingClientRect();if(!D.moved){if(Math.abs(e.clientX-D.cx)<4&&Math.abs(e.clientY-D.cy)<4)return;D.moved=1;if(MV.play)mvStop();D.el=document.createElement('div');D.el.id='mq';$('#mvin').appendChild(D.el)}
+function mvMq(e,D){if(D.touch&&!D.sel){if(Math.hypot(e.clientX-D.cx,e.clientY-D.cy)>8)MV.dr=null;return}const r=$('#mvin').getBoundingClientRect();if(!D.moved){if(Math.abs(e.clientX-D.cx)<4&&Math.abs(e.clientY-D.cy)<4)return;D.moved=1;if(MV.play)mvStop();D.el=document.createElement('div');D.el.id='mq';$('#mvin').appendChild(D.el)}
 const x1=e.clientX-r.left,y1=e.clientY-r.top,l=Math.min(D.x0,x1),t=Math.min(D.y0,y1),w=Math.abs(x1-D.x0),h=Math.abs(y1-D.y0);Object.assign(D.el.style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
 const L=r.left+l,R=L+w,Tp=r.top+t,B=Tp+h,s=new Set(D.base);for(const el of $$('#mvin .mc')){const f=mvFind(el.dataset.c);if(!f[1]||f[0].locked)continue;const b=el.getBoundingClientRect();if(b.right>L&&b.left<R&&b.bottom>Tp&&b.top<B)s.add(f[1].id)}MV.sel=s;mvSel()}
 /* right-click menu */
@@ -280,8 +298,10 @@ function mvClean(on){const m=$('#mv');m.classList.toggle('clean',on==null?!m.cla
 /* the timeline height can be dragged (double-click resets) */
 const mvTLH=()=>{const t=$('#mvtl'),mx=Math.max(100,$('#mv').clientHeight-40-6-38-140);if(t.offsetHeight>mx)t.style.height=mx+'px'};
 {const h=+lsGet('takure.mvtlh',0);if(h>=70)$('#mvtl').style.height=h+'px'}
-$('#mvrz').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const z=e.currentTarget,t=$('#mvtl'),y0=e.clientY,h0=t.offsetHeight,mx=Math.max(100,$('#mv').clientHeight-40-6-38-140);z.setPointerCapture(e.pointerId);z.classList.add('dg');
-z.onpointermove=v=>{t.style.height=clamp(h0+y0-v.clientY,70,mx)+'px'};z.onpointerup=z.onpointercancel=()=>{z.onpointermove=z.onpointerup=z.onpointercancel=null;z.classList.remove('dg');nsSet('takure.mvtlh',t.offsetHeight)}});
+const mvSet=tlFold($('#mv'),'takure.mvtlfold',v=>{if(!v&&MV.d)mvTL()});
+$('#mvin').addEventListener('click',e=>{if(e.target.closest('[data-tlc]'))mvSet(1);else if(e.target.closest('[data-lyc]'))mvLyFold(!LYC)});
+$('#mvrz').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();let low=0;const z=e.currentTarget,t=$('#mvtl'),y0=e.clientY,h0=t.offsetHeight,mx=Math.max(100,$('#mv').clientHeight-40-6-38-140);z.setPointerCapture(e.pointerId);z.classList.add('dg');
+z.onpointermove=v=>{const h=h0+y0-v.clientY;low=h<55;t.classList.toggle('going',low);t.style.height=clamp(h,70,mx)+'px'};z.onpointerup=z.onpointercancel=v=>{z.onpointermove=z.onpointerup=z.onpointercancel=null;z.classList.remove('dg');t.classList.remove('going');if(low&&v.type=='pointerup'){t.style.height=h0+'px';mvSet(1)}else nsSet('takure.mvtlh',t.offsetHeight)}});
 $('#mvrz').addEventListener('dblclick',()=>{$('#mvtl').style.height='';nsSet('takure.mvtlh',0)});
 /* movie preview view: zoom 10%-1600% (slider middle = 100% = actual pixels), middle-drag pan, wheel zooms around the mouse */
 function mvApply(){const d=MV.d,c=$('#mvc');if(!d)return;c.style.width=d.w*MV.z+'px';c.style.height=d.h*MV.z+'px';c.style.transform=`translate(-50%,-50%) translate(${MV.vx}px,${MV.vy}px) scaleX(${MV.flip?-1:1})`;c.classList.toggle('px',PXA&&MV.z>1);{const x=$('#mvx');x.style.display=CEN?'':'none';x.style.transform=`translate(${MV.vx}px,${MV.vy}px)`}mvOv();mvVz()}
@@ -309,10 +329,11 @@ if(TSP.on){e.preventDefault();TSP.used=1;const x0=e.clientX-MV.vx,y0=e.clientY-M
 if(!MV.zt&&vxDrag(VXE_M,e,s))return;if(!MV.zt)return;e.preventDefault();s.setPointerCapture(e.pointerId);const r=s.getBoundingClientRect(),g={x:e.clientX,z:MV.z,vx:MV.vx,vy:MV.vy,mx:e.clientX-(r.left+r.width/2),my:e.clientY-(r.top+r.height/2),m:0,out:e.altKey},ap=z=>{z=clamp(z,.1,16);const k=z/g.z;MV.vx=g.mx-(g.mx-g.vx)*k;MV.vy=g.my-(g.my-g.vy)*k;MV.z=z;MV.fz=0;mvApply()};
 const mv=ev=>{const dx=ev.clientX-g.x;if(!g.m){if(Math.abs(dx)<4)return;g.m=1}ap(g.z*Math.exp(dx*.01))},up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',cn);if(!g.m)ap(g.z*(g.out?1/1.5:1.5))},cn=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',cn)};s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',cn)});
 /* layer column width: draggable edge, same min / max as the scene (shared takure.ctlw) */
-function setMhW(w){HW=clamp(Math.round(w)||290,CTL_MIN,Math.max(CTL_MIN,Math.floor(innerWidth/2)));$('#mv').style.setProperty('--mhw',HW+'px');if(MV.d){mvTL();mvPH()}}
+function setMhW(w){if(w!=null)HWU=clamp(Math.round(w)||290,CTL_MIN,Math.max(CTL_MIN,Math.floor(innerWidth/2)));HW=LYC?LYC_W:HWU;$('#mv').classList.toggle('lyc',!!LYC);$('#mv').style.setProperty('--mhw',HW+'px');if(MV.d){mvTL();mvPH()}}
 try{setMhW(+localStorage.getItem('takure.ctlw')||290)}catch(e){setMhW(290)}
 $('#mvtl').addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.mh .rz'))return;e.preventDefault();e.stopPropagation();const x0=e.clientX,w0=HW;onDoc(ev=>setMhW(w0+ev.clientX-x0),()=>nsSet('takure.ctlw',HW))},true);
-addEventListener('resize',()=>MV.on&&setMhW(HW));
+addEventListener('resize',()=>MV.on&&setMhW(HWU));
+function mvLyFold(v){LYC=v?1:0;try{localStorage.setItem('takure.lyfold',LYC)}catch(e){}setMhW()}
 /* export of a movie: project file, current frame, WebM video (same dialog as scenes) */
 async function mvRunExport(d,fmt,sc,say){if(fmt=='gif')throw 'GIF is not available for movies';await mvLoad(mvIds(d));await audPrep(d);
 const W=Math.max(1,Math.round(d.w*sc)),H=Math.max(1,Math.round(d.h*sc)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),name=safe(d.name),fps=d.fps,T=Math.max(1,Math.ceil(mvEnd(d)*fps)),chk=()=>{if(X.abort)throw 'Cancelled'};
