@@ -224,12 +224,12 @@ input[type=color]:disabled{opacity:.35}
 #ws.tlc #sd{bottom:46px}
 /* folded layer column: handle, type icon, first letter; the header keeps both fold buttons */
 .ctl .lyfold{margin-left:auto}.ctl .lyfold+.tlfold{margin-left:0}
-.ctl .ch,.mh .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
+.ctl .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
 #ws.lyc .ctl>*:not(.grip):not(.ty):not(.ch):not([data-lyc]):not([data-tlc]){display:none!important}
 #ws.lyc .ctl .ch{display:block}#ws.lyc .ctl{padding:0 2px}
-.mh .hb{justify-content:flex-end}
-#mv.lyc .mh .l1>*:not(.grip):not(.ty):not(.ch):not([data-lyc]):not([data-tlc]){display:none!important}
-#mv.lyc .mh .ch{display:block}#mv.lyc .mh{padding:3px 2px}
+.mr.rl .mh{flex-direction:row;align-items:center;justify-content:flex-end;gap:1px}.mr.rl .mh .tlfold{align-self:center}.mr.rl .mh .lyfold{margin-left:auto}.mr.rl .mh .lyfold+.tlfold{margin-left:0}
+.mh .ch{display:none;flex:none;width:14px;overflow:hidden;white-space:nowrap;text-align:center;font:600 12px/1 sans-serif}
+#mv.lyc .mh .l1>:not(.grip):not(.ty):not(.ch),#mv.lyc .mh .l2{display:none!important}#mv.lyc .mh .l1>.ch{display:block}#mv.lyc .mh{padding-left:2px;padding-right:2px}
 #tlw.going,#mvtl.going{opacity:.35}
 #hdl{position:relative;touch-action:none}
 @media (any-pointer:coarse){#hdl::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:6}}

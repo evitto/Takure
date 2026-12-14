@@ -60,7 +60,7 @@ $('#tl').addEventListener('pointerdown',e=>{if(e.button!=1||!S.doc)return;e.prev
 let CTLU=290;$('#ws').classList.toggle('lyc',!!LYC);
 function setCtlW(w){if(w!=null)CTLU=clamp(Math.round(w)||290,CTL_MIN,Math.max(CTL_MIN,Math.floor(innerWidth/2)));CTLW=LYC?LYC_W:CTLU;$('#tl').style.setProperty('--ctlw',CTLW+'px');if(S.doc){marks();head()}}
 /* fold the layer column down to its handles, type icons and first letters */
-function lyFold(v){lyFoldSave(v);$('#ws').classList.toggle('lyc',!!LYC);setCtlW();if(S.doc)tl()}
+function lyFold(v){LYC=v?1:0;$('#ws').classList.toggle('lyc',!!LYC);try{localStorage.setItem('takure.lyfold',LYC)}catch(e){}setCtlW();if(S.doc)tl()}
 $('#tl').addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.rz'))return;e.preventDefault();const x0=e.clientX,w0=CTLU;S.cd=1;onDoc(ev=>setCtlW(w0+ev.clientX-x0),()=>{S.cd=0;try{localStorage.setItem('takure.ctlw',CTLU)}catch(x){}})});
 addEventListener('resize',()=>setCtlW(CTLU));
 try{setCtlW(+localStorage.getItem('takure.ctlw')||290)}catch(e){setCtlW(290)}
@@ -219,7 +219,7 @@ drop={k,T};showDrop(plan(cl.id,S.doc.layers.indexOf(k),T,dup));
 const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24},
 ()=>{S.cd=0;showDrop(null);$$('#tl .clip.sel').forEach(c=>c.style.opacity='');if(moved&&drop&&!drop.k.locked){snap();moveClips(cl.id,S.doc.layers.indexOf(drop.k),drop.T,dup)}})}
 $('#tl').addEventListener('pointermove',e=>{if(e.buttons&&!S.drawing&&!S.ld&&!S.od&&!S.cd){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('num'))go(+t.dataset.i)}});
-function startRename(n){n.contentEditable=true;n.focus();const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r);n.onblur=()=>{n.contentEditable=false;const l=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l);if(n.textContent.trim()&&n.textContent!=l.name){snap();l.name=n.textContent.trim();change()}};n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}else if(k.key=='Escape'){k.preventDefault();n.textContent=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l).name;n.blur()}}}
+function startRename(n){if(!n.offsetParent)return;n.contentEditable=true;n.focus();const r=document.createRange();r.selectNodeContents(n);const g=getSelection();g.removeAllRanges();g.addRange(r);n.onblur=()=>{n.contentEditable=false;const l=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l);if(n.textContent.trim()&&n.textContent!=l.name){snap();l.name=n.textContent.trim();change()}};n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}else if(k.key=='Escape'){k.preventDefault();n.textContent=S.doc.layers.find(l=>l.id==n.closest('[data-l]').dataset.l).name;n.blur()}}}
 $('#tl').addEventListener('dblclick',e=>{const n=e.target.closest('.nm');if(n&&!n.closest('.lk'))startRename(n)});
 /* finish a rename before a stroke starts, so the two stay separate undo steps */
 $('#tl').addEventListener('scroll',()=>{$('#lm').hidden=true;pp.hidden=true});
