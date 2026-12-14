@@ -38,6 +38,7 @@ After the first visit it also opens without a connection. Installing does not ch
 
 **Takure Animate**
 - Frame-by-frame drawing on raster and vector layers, with onion skin (including out-of-peg editing)
+- Vector stroke and fill: a fill bucket, per-path stroke / fill / closed path / brush / opacity, and convert to raster
 - Brush and eraser with custom brushes (import and export), straight and constrained lines, shapes
 - Selection (lasso, rectangle, ellipse, add / subtract), transform, fill with gap, expand and tolerance
 - Overscan: draw outside the canvas
