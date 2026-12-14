@@ -22,7 +22,7 @@ A Chromium-based browser (Chrome, Edge) is recommended. There, projects are save
 
 - **Pinch** with two fingers to zoom, move them to pan, and twist to rotate the canvas. The buttons at the bottom lock zoom or rotation.
 - **Two-finger tap** undoes, **three-finger tap** redoes.
-- **Hold two fingers** on the Animate canvas for a quick menu: clear frame, cut, copy, paste.
+- **Hold two fingers** on the Animate canvas for a quick menu: clear frame, cut, copy, paste. Drag it by the move handle beside its close button.
 - With a pen, fingers only move the view. Change this in Settings, Canvas, Finger drawing.
 
 ## Install as an app
