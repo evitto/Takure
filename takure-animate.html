@@ -50,6 +50,9 @@ function tlZoom(k){if(!S.doc)return;const v=clamp(Math.round(S.cw*k*100)/100,2,9
 $('#tl').addEventListener('wheel',e=>{if(!S.doc||e.shiftKey||e.target.closest('.ctl')||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;e.preventDefault();
 const sc=$('#tl'),px=e.clientX-sc.getBoundingClientRect().left,dy=e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?100:1),v=clamp(Math.round(S.cw*Math.exp(-dy*(e.ctrlKey?.01:.0015))*100)/100,2,96);if(v==S.cw)return;
 const f=(sc.scrollLeft+px-CTLW)/S.cw,left=Math.max(0,f*v+CTLW-px);$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null},{passive:false});
+/* two fingers pinch the frames, keeping the frame under their midpoint */
+tlPinch($('#tl'),{lane:e=>S.doc&&e.clientX-$('#tl').getBoundingClientRect().left>=CTLW,get:()=>S.cw,at:x=>{const sc=$('#tl');return(sc.scrollLeft+x-sc.getBoundingClientRect().left-CTLW)/S.cw},
+zoom:(s,f,x)=>{if(!S.doc)return;const sc=$('#tl'),px=x-sc.getBoundingClientRect().left,v=clamp(Math.round(s),2,96),left=Math.max(0,Math.round(f*v+CTLW-px));if(v==S.cw){sc.scrollLeft=left;return}$('#cw').value=v;S.za=null;S.sl=left;setCW(v);sc.scrollLeft=left;S.sl=null}});
 /* middle mouse drag pans the timeline in both directions */
 $('#tl').addEventListener('mousedown',e=>{if(e.button==1)e.preventDefault()});
 $('#tl').addEventListener('pointerdown',e=>{if(e.button!=1||!S.doc)return;e.preventDefault();const sc=$('#tl'),x0=e.clientX,y0=e.clientY,l0=sc.scrollLeft,t0=sc.scrollTop;S.cd=1;sc.style.cursor='grabbing';onDoc(ev=>{sc.scrollLeft=l0-(ev.clientX-x0);sc.scrollTop=t0-(ev.clientY-y0)},()=>{S.cd=0;sc.style.cursor=''})});
@@ -66,10 +69,10 @@ function zoomAll(){const[a,b]=span();zoomTo(Math.min(a,S.doc.start),Math.max(b,S
 function goSel(end){const ids=targets();if(!ids.size)return;if(S.play)play();const[a,b]=span(ids);go(end?b-1:a)}
 function zoomSel(){const ids=targets();if(ids.size)zoomTo(...span(ids))}
 /* drag the blue (start) and red (end) markers */
-$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
+$('#tl').addEventListener('pointerdown',e=>{const m=e.target.closest('.rg b');if(!m||e.button)return;e.preventDefault();const go=()=>{if(S.play)play();commitFloat();const k=m.parentNode.dataset.m,d=S.doc;let moved=0;S.cd=1;
 onDoc(ev=>{const sc=$('#tl'),r=sc.getBoundingClientRect();if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;grow();
 const x=(ev.clientX-$('#tl .cells').getBoundingClientRect().left)/S.cw,v=k=='start'?clamp(Math.round(x),0,d.end):Math.max(d.start,Math.round(x)-1);if(v==d[k])return;if(!moved){moved=1;snap()}d[k]=v;marks();grow()},
-()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})});
+()=>{S.cd=0;if(moved){d.mod=Date.now();save();ui()}})};e.pointerType=='touch'?flagHold(e,m,go):go()});
 $('#tl').addEventListener('scroll',grow);
 /* clip interactions: click selects, drag moves (insert + push), right edge holds */
 /* ---------- Layer multi-select ---------- */
@@ -263,6 +266,10 @@ btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play (
 btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="cw" min="2" max="96" value="22" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 
 tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer'],['la','aud','Audio layer'],['lvid','vid','Video layer']],impm:[['impa','impa','Import audio'],['impv','impv','Import video']]},act);
+/* small screens: the tool options fold away to a single bar */
+let SUBF=0;try{SUBF=+localStorage.getItem('takure.subfold')||0}catch(e){}
+function subUI(){$('#sub').classList.toggle('fold',!!SUBF);$('#subfold').title=$('#subfold').ariaLabel=SUBF?'Expand tool options':'Collapse tool options'}
+$('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
 $('#sw').onclick=e=>{const c=$('#cp');c.hidden=!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */
@@ -707,16 +714,19 @@ const BOIL_GROUPS=[['Boiling',[['a','Strength',.5,20,.5],['s','Wave size',8,150,
 ['Animation',[['r','Speed',1,24,1],['n','Drawings',2,8,1],['rd','Stroke random',0,100,1]]]];
 const BOIL_ROWS=BOIL_GROUPS.flatMap(g=>g[1]);
 const BOIL_TIP={wr:'0 gives even waves, 100 very uneven ones',ox:'How far the whole line jumps sideways between drawings',oy:'How far the whole line jumps up and down between drawings',bl:'How much the thickness swells and thins',bsp:'Distance along the line from one blob to the next',bsr:'0 spaces the blobs evenly',bx:'0 makes every blob the same size',rd:'How much each stroke boils its own way'};
-const boilRow=([k,n,lo,hi,st,full=n])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}">${boilCP(k,full)}</div>`;
+const boilRow=([k,n,lo,hi,st,full=n])=>`<div class="br" title="${BOIL_TIP[k]||''}"><span>${n}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}"><input type="number" data-k="${k}" min="${lo}" max="${hi}" step="${st}" aria-label="${full}"><div class="bx" data-b="${k}" role="button" aria-label="${full}"><span></span></div>${boilCP(k,full)}</div>`;
 const boilRand=()=>1+Math.floor(Math.random()*1e9);
 /* copied boiling settings: all of them, or just the one that was copied */
 let BOILCB={};
 const BOIL_ICO={cp:'<svg viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></svg>',ps:'<svg viewBox="0 0 16 16"><path d="M5.5 3.5h-2v10h9v-10h-2M5.5 2.5h5v2h-5zM8 6.5v5M5.8 9.3 8 11.5l2.2-2.2"/></svg>'};
 const boilCP=(k,n)=>`<button data-cp="${k}" title="Copy ${n.toLowerCase()}" aria-label="Copy ${n.toLowerCase()}">${BOIL_ICO.cp}</button><button data-ps="${k}" title="Paste ${n.toLowerCase()}" aria-label="Paste ${n.toLowerCase()}">${BOIL_ICO.ps}</button>`;
 let BOILOPEN=1;try{BOILOPEN=+(localStorage.getItem('takure.boilopen')??1)}catch(e){}
+/* names of the groups folded shut */
+let BOILSHUT=[];try{const v=JSON.parse(localStorage.getItem('takure.boilshut'));if(Array.isArray(v))BOILSHUT=v}catch(e){}
 const BOILP=document.createElement('div');BOILP.id='boil';BOILP.hidden=true;
-BOILP.innerHTML=`<div class="ptl"></div><button class="bhd" data-sec="ap"><span>Stroke &amp; Fill</span><i></i></button><div class="bbd abd"><div class="br"><label class="cb"><input type="checkbox" data-a="st">Stroke</label><button class="sw" data-a="stc" title="Stroke color" aria-label="Stroke color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="fl">Fill</label><button class="sw" data-a="flc" title="Fill color" aria-label="Fill color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="z">Closed path</label></div><div class="br"><span>Brush</span><select data-a="br" aria-label="Brush"></select></div><div class="br"><span>Opacity</span><input type="range" data-a="o" min="1" max="100" aria-label="Path opacity"><input type="number" data-a="o" min="1" max="100" aria-label="Path opacity"></div></div><button class="bhd" data-sec="bo"><span>Boiling</span><i></i></button><div class="bbd obd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<div class="bgr">${g}</div>${rows.map(boilRow).join('')}`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
+BOILP.innerHTML=`<div class="ptl"></div><button class="bhd" data-sec="ap"><span>Stroke &amp; Fill</span><i></i></button><div class="bbd abd"><div class="br"><label class="cb"><input type="checkbox" data-a="st">Stroke</label><button class="sw" data-a="stc" title="Stroke color" aria-label="Stroke color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="fl">Fill</label><button class="sw" data-a="flc" title="Fill color" aria-label="Fill color"></button></div><div class="br"><label class="cb"><input type="checkbox" data-a="z">Closed path</label></div><div class="br"><span>Brush</span><select data-a="br" aria-label="Brush"></select></div><div class="br"><span>Opacity</span><input type="range" data-a="o" min="1" max="100" aria-label="Path opacity"><input type="number" data-a="o" min="1" max="100" aria-label="Path opacity"></div></div><button class="bhd" data-sec="bo"><span>Boiling</span><i></i></button><div class="bbd obd"><label class="cb" title="Turns itself off when you draw, pick another tool, copy, paste, delete or use the timeline"><input type="checkbox" data-v="hide">Hide path &amp; handles</label><div class="br"><label class="cb"><input type="checkbox" data-k="on">Enable</label>${boilCP('on','Enable')}</div>${BOIL_GROUPS.map(([g,rows])=>`<details class="bsg" data-g="${g}"${BOILSHUT.includes(g)?'':' open'}><summary class="bgr">${g}</summary><div>${rows.map(boilRow).join('')}</div></details>`).join('')}<div class="bft"><button class="tx" data-cp="*">Copy all</button><button class="tx" data-ps="*">Paste all</button></div></div>`;
 $('#ws').appendChild(BOILP);
+for(const d of $$('.bsg',BOILP)){d.ontoggle=()=>{BOILSHUT=$$('.bsg',BOILP).filter(x=>!x.open).map(x=>x.dataset.g);try{localStorage.setItem('takure.boilshut',JSON.stringify(BOILSHUT))}catch(e){}};d.firstChild.addEventListener('click',e=>e.currentTarget.blur())}
 let BOILNEW={...BOIL_DEF,on:0};
 /* stroke and fill of the strokes drawn next: ns = no line, fill = filled with fc, z = closed */
 let APNEW={ns:0,fill:0,fc:'',z:0};
@@ -741,7 +751,8 @@ for(const[sec,body,open]of[['ap','.abd',APOPEN],['bo','.obd',BOILOPEN]]){$(body,
 apUI(g);
 const cb=$('[data-k=on]',BOILP);cb.checked=on==sts.length;cb.indeterminate=on>0&&on<sts.length;
 $('[data-v=hide]',BOILP).checked=!!S.vhide;$$('[data-ps]',BOILP).forEach(b=>{const k=b.dataset.ps;b.disabled=k=='*'?!['on',...BOIL_ROWS.map(r=>r[0])].every(x=>x in BOILCB):!(k in BOILCB)});
-for(const[k]of BOIL_ROWS){const i=$(`[data-k=${k}]`,BOILP);const num=i.nextElementSibling;i.disabled=num.disabled=!on;i.value=first[k]??BOIL_DEF[k];if(num!==document.activeElement)num.value=i.value;i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100)}
+for(const[k]of BOIL_ROWS){const i=$(`[data-k=${k}]`,BOILP);const num=i.nextElementSibling;i.disabled=num.disabled=!on;i.value=first[k]??BOIL_DEF[k];if(num!==document.activeElement)num.value=i.value;i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100);
+const x=$(`[data-b=${k}]`,BOILP),t=$('span',x);x.classList.toggle('off',!on);x.style.setProperty('--f',(i.value-i.min)/(i.max-i.min)*100+'%');if(t)t.textContent=i.value}
 boilPos()}
 /* right edge of the canvas, below the tool options bar when that reaches across */
 function boilPos(){if(BOILP.hidden)return;const r=stage.getBoundingClientRect(),sub=$('#sub');BOILP.style.right=(innerWidth-r.right+8)+'px';let top=r.top+8;if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.right>r.right-BOILP.offsetWidth-16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}BOILP.style.top=top+'px';BOILP.style.maxHeight=Math.max(60,r.bottom-top-8)+'px'}
@@ -761,7 +772,16 @@ else if(k=='br'){const b=BR.find(b=>b.id==i.value);if(!b)return;if(g){S.vap=0;vA
 /* the colour squares take the current colour */
 BOILP.addEventListener('click',e=>{const b=e.target.closest('button.sw');if(!b)return;b.blur();const g=vsPick();if(b.dataset.a=='flc')apSet({fc:S.color});else if(g){S.vap=0;snap();for(const s of g.sts)s.c=S.color;change()}boilUI();render()});
 function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
-BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;boilSet({[k]:k=='on'?+i.checked:+i.value});boilUI()});
+/* small screens show one box per setting instead of the slider and number box, like the layer opacity: drag up / down, or tap to type */
+let BOILBX=null;
+BOILP.addEventListener('pointerdown',e=>{const w=e.target.closest('.bx');if(!w||e.button||w.classList.contains('off')||e.target.tagName=='INPUT')return;e.preventDefault();w.setPointerCapture(e.pointerId);const k=w.dataset.b;BOILBX={w,k,id:e.pointerId,y:e.clientY,o:+$(`[data-k=${k}]`,BOILP).value,m:0}});
+BOILP.addEventListener('pointermove',e=>{const d=BOILBX;if(!d||e.pointerId!=d.id)return;const dy=d.y-e.clientY;if(!d.m){if(Math.abs(dy)<4)return;d.m=1}
+const i=$(`[data-k=${d.k}]`,BOILP),lo=+i.min,hi=+i.max,st=+i.step,v=clamp(lo+Math.round((d.o+dy*(hi-lo)/160-lo)/st)*st,lo,hi);if(v!=+i.value){boilSet({[d.k]:v});boilUI()}});
+function boilType(w,k){const r=$(`[data-k=${k}]`,BOILP);w.innerHTML=`<input type="number" min="${r.min}" max="${r.max}" step="${r.step}" value="${r.value}">`;const i=w.firstChild;i.focus();i.select();let done=0;
+const fin=ok=>{if(done)return;done=1;const v=parseFloat(i.value);w.innerHTML='<span></span>';if(ok&&isFinite(v)&&v!=+r.value)boilSet({[k]:clamp(v,+r.min,+r.max)});boilUI()};
+i.onkeydown=e=>{if(e.key=='Enter')fin(1);else if(e.key=='Escape')fin(0)};i.onblur=()=>fin(1)}
+for(const t of['pointerup','pointercancel'])BOILP.addEventListener(t,e=>{const d=BOILBX;if(!d||e.pointerId!=d.id)return;BOILBX=null;if(t=='pointerup'&&!d.m)boilType(d.w,d.k)});
+BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.k;if(!k)return;/* the box's own field has no data-k */if(i.type=='number'&&!(i.value!==''&&+i.value>=+i.min&&+i.value<=+i.max))return;boilSet({[k]:k=='on'?+i.checked:+i.value});boilUI()});
 BOILP.addEventListener('change',e=>{if(e.target.dataset.v!='hide')return;S.vhide=e.target.checked?1:0;render()});
 BOILP.addEventListener('click',e=>{const b=e.target.closest('[data-cp],[data-ps]');if(!b)return;b.blur();const all=['on',...BOIL_ROWS.map(r=>r[0])],k=b.dataset.cp||b.dataset.ps,keys=k=='*'?all:[k],name=k=='*'?'all boiling settings':k=='on'?'Enable':(r=>r[5]||r[1])(BOIL_ROWS.find(r=>r[0]==k)).toLowerCase();
 if(b.dataset.cp){const g=vsPick(),src=g?{...BOIL_DEF,on:0,...g.sts[0].boil}:BOILNEW;BOILCB=Object.fromEntries(keys.map(x=>[x,+src[x]]));note('Copied '+name)}
@@ -892,7 +912,7 @@ if(h){if(h.k=='mv')S.xg={t:'mv',p,q0,alt:e.altKey};else{const H=h.H;S.xg={t:H.t,
 if(t=='fill'){if(l.type=='vector')return vBucket(p);if(l.type!='raster')return note('This tool only works on raster and vector layers');snap();const f=ensure();floodSel(p.x,p.y);f.img=work.toDataURL();img(f.img);recent();change();return}
 /* every brush / eraser press made during one continuous Shift hold shares a single undo step (S.sg = that history entry; any other history change ends the group) */
 {const sh=e.shiftKey&&(t=='brush'||t=='eraser')&&!((t=='brush'||t=='eraser')&&S.shape!='free');if(!(sh&&S.sg&&S.sg===S.hist[S.hist.length-1]))snap();S.sg=sh?S.hist[S.hist.length-1]:null}const f=ensure();S.sc=l.type=='raster'&&S.sel&&(t=='brush'||t=='eraser')?selRuns(S.sel):null;S.drawing=1;S.fast=t=='brush'||t=='eraser'?{}:null;S.sn=e.shiftKey&&(t=='brush'||t=='eraser')?{x:e.clientX,y:e.clientY,ax:null}:null;S.shu=0;S.mvd=0;S.dq={x:e.clientX,y:e.clientY};S.last=p;S.sp={...p};S.raw=p;S.bs={next:0,seed:Math.random()*1e9|0};recent();
-if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.st={c:S.color,o:S.a*S.op,s:S.size,br:vBr(drawBr()),k:[vNode(p.x,p.y,w)]};if(BOILNEW.on)S.st.boil={...BOILNEW,sd:boilRand()};if(APNEW.ns)S.st.ns=1;if(APNEW.fill)S.st.fc=APNEW.fc||S.color;if(brRand(S.st.br)||S.st.br.du)S.st.br.seed=S.bs.seed;S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
+if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.penIn=e.pointerType=='pen';S.st={c:S.color,o:S.a*S.op,s:S.size,br:vBr(drawBr()),k:[vNode(p.x,p.y,w)]};if(BOILNEW.on)S.st.boil={...BOILNEW,sd:boilRand()};if(APNEW.ns)S.st.ns=1;if(APNEW.fill)S.st.fc=APNEW.fc||S.color;if(brRand(S.st.br)||S.st.br.du)S.st.br.seed=S.bs.seed;S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
 /* with a start point (same layer and frame) a Shift press draws the line to here at once; dragging on continues as a hor/ver stroke from here */
 const lp=e.shiftKey&&(t=='brush'||t=='eraser')&&S.lp&&S.lp.lid==l.id&&S.lp.at==S.cur?S.lp:null;
 if((t=='brush'||t=='eraser')&&S.shape!='free')S.shp={a:{x:p.x,y:p.y},last:p,moved:0};else{S.shp=null;if(lp)shiftLine(lp,p);else seg(p,p)}});
@@ -912,7 +932,7 @@ else if(g.t=='rot'){const an=Math.atan2(p.y-g.c[1],p.x-g.c[0])-g.a0,co=Math.cos(
 else if(g.t=='c')q=S.xo=='p'?q0.map((a,i)=>i==g.i?[p.x,p.y]:a):scaleC(q0,g.i,[p.x,p.y],S.xp||e.shiftKey);
 else q=S.xo=='s'?shear(q0,g.i,dx,dy):scaleE(q0,g.i,[p.x,p.y],S.xp||e.shiftKey);
 S.xf.q=q;if(S.vd)S.vd.q=q;render()}});
-const end=()=>{S.rg=null;if(S.pan){S.pan=0;return}if(S.drawing){const l=L(),f=fa(l,S.cur);if(S.cmp||S.fast&&l.type=='raster'&&!S.shp){S.cmp=0;comp()}S.fast=null;if(S.shp&&!S.shp.moved){S.hist.pop();if(l.type!='raster'&&f&&S.st)f.strokes=f.strokes.filter(k=>k!==S.st);S.shp=null;S.drawing=0;S.st=null;S.sc=null;ui();render();return}if(l.type=='raster'){f.img=work.toDataURL();img(f.img)}else if(S.shp&&S.shp.pv)vecErase(f,S.shp.pv,S.size/2);else if(S.st&&S.sraw){S.st.k=vFit(S.sraw,vTol());S.sraw=null}if(S.st&&APNEW.z&&S.st.k.length>1)S.st.z=1;/* a click, a Shift line or a Shift stroke leaves a start point for the next Shift press; a plain freehand stroke does not */
+const end=()=>{S.rg=null;if(S.pan){S.pan=0;return}if(S.drawing){const l=L(),f=fa(l,S.cur);if(S.cmp||S.fast&&l.type=='raster'&&!S.shp){S.cmp=0;comp()}S.fast=null;if(S.shp&&!S.shp.moved){S.hist.pop();if(l.type!='raster'&&f&&S.st)f.strokes=f.strokes.filter(k=>k!==S.st);S.shp=null;S.drawing=0;S.st=null;S.sc=null;ui();render();return}if(l.type=='raster'){f.img=work.toDataURL();img(f.img)}else if(S.shp&&S.shp.pv)vecErase(f,S.shp.pv,S.size/2);else if(S.st&&S.sraw){const r=S.penIn?penRed():0;S.st.k=vFit(penCalm(S.sraw,r),vTol()*(1+r*.03));S.sraw=null}if(S.st&&APNEW.z&&S.st.k.length>1)S.st.z=1;/* a click, a Shift line or a Shift stroke leaves a start point for the next Shift press; a plain freehand stroke does not */
 S.lp=S.mvd&&!S.shu?null:{x:S.sp.x,y:S.sp.y,pr:S.sp.pr,lid:l.id,at:S.cur};S.drawing=0;S.st=null;S.sc=null;S.shp=null;change()}
 if(S.mk){S.mk=0;const s=S.sel,b=S.selBase,m=S.selMode;S.selBase=null;const bad=s.w<3||s.h<3||(s.m=='lasso'&&s.pts.length<3);if(m=='new'||!m)S.sel=bad?null:s;else S.sel=bad?b:(m=='add'&&!b?s:selCombine(b,s,m));const fin=S.sel;if(S.pre&&!(fin&&fin===b)&&!(!fin&&!S.pre.sel)){S.hist.push(S.pre);if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}S.pre=null;render()}S.mv=null;S.xg=null;S.rd=null;if(S.xf){S.vd=null;render()}};
 addEventListener('keyup',e=>{if(e.key=='Shift')S.sg=null},true);addEventListener('blur',()=>S.sg=null);
@@ -974,7 +994,7 @@ sizeButtons('#nw_','#nh_');
 /* actions for the two-finger quick menu. With no strokes picked, vector copy and cut take the whole frame, as raster does */
 function clearFrame(){const l=L();if(l.type!='raster'&&l.type!='vector')return note('Select a drawing layer');if(l.locked)return note('Layer is locked');if(!l.vis)return note('Layer is hidden');if(S.play)play();if(cyBlock())return;commitFloat();const c=clipAt(l,S.cur);if(!c||!c.f)return note('Nothing to clear');snap();const f=ensure();if(l.type=='vector'){f.strokes=[];S.vs=S.vn=null}else{work.getContext('2d').clearRect(0,0,work.width,work.height);f.img=work.toDataURL();img(f.img);S.sel=null}change()}
 function qmClip(k){if(S.play)play();vhideOff();const l=L();if(l.type!='raster'&&l.type!='vector')return note('Select a drawing layer');if(k=='paste'||l.type!='vector'||vsGet())return CMA[k]();const c=clipAt(l,S.cur),sts=c&&c.f&&c.f.strokes;if(!sts||!sts.length)return note('Nothing to '+k);if(k=='cut'&&l.locked)return note('Layer is locked');S.vcb=vcopy(sts);S.vcbNew=1;if(k=='cut')clearFrame();else toast('Copied',900)}
-touchNav({menu:[['Clear frame',clearFrame],['Copy',()=>qmClip('copy')],['Paste',()=>qmClip('paste')],['Cut',()=>qmClip('cut')]],el:stage,rot:1,on:()=>!!S.doc&&!$('#ws').hidden,draws:()=>S.tool=='zoom'||S.tool=='rot'||fingerDraws(),
+touchNav({menu:[['Clear frame',clearFrame,'qclear'],['Copy',()=>qmClip('copy'),'qcopy'],['Paste',()=>qmClip('paste'),'qpaste'],['Cut',()=>qmClip('cut'),'qcut']],el:stage,rot:1,on:()=>!!S.doc&&!$('#ws').hidden,draws:()=>S.tool=='zoom'||S.tool=='rot'||fingerDraws(),
 mark:()=>{const top=S.hist[S.hist.length-1],redo=S.redo;return()=>{if(S.hist.length&&S.hist[S.hist.length-1]!==top){restore(S.hist.pop());S.redo=redo;ui()}else render()}},
 get:()=>({z:S.z,x:S.px,y:S.py,r:S.rot||0}),set:v=>{S.z=v.z;S.px=v.x;S.py=v.y;S.rot=v.r;view()},
 undo:()=>$('#top [data-a=undo]').click(),redo:()=>$('#top [data-a=redo]').click()});
