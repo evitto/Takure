@@ -1014,7 +1014,7 @@ function qmClip(k){if(S.play)play();vhideOff();const l=L();if(l.type!='raster'&&
 /* deletes what the Delete key would; with nothing selected it says so (Clear frame empties the whole frame) */
 function qmDel(){if(S.play)play();if(!(S.asel.size||S.sel||S.fl||S.tool=='xf'||vsPick()))return note('Nothing selected');scDel({preventDefault(){}})}
 touchNav({menu:[['Clear frame',clearFrame,'qclear'],['Copy',()=>qmClip('copy'),'qcopy'],['Paste',()=>qmClip('paste'),'qpaste'],['Cut',()=>qmClip('cut'),'qcut'],['Delete selection',qmDel,'qdel']],el:stage,rot:1,on:()=>!!S.doc&&!$('#ws').hidden,draws:()=>S.tool=='zoom'||S.tool=='rot'||fingerDraws(),
-mark:()=>{const top=S.hist[S.hist.length-1],redo=S.redo;return()=>{if(S.hist.length&&S.hist[S.hist.length-1]!==top){restore(S.hist.pop());S.redo=redo;ui()}else render()}},
+mark:()=>{const top=S.hist[S.hist.length-1],redo=S.redo,vs=S.vs,vn=S.vn;return()=>{const back=S.hist.length&&S.hist[S.hist.length-1]!==top;if(back){restore(S.hist.pop());S.redo=redo}/* the picked strokes and nodes are not part of history, so put them back by hand: a pinch never changes the selection */S.vs=vs;S.vn=vn;S.vdc=null;if(back)ui();render()}},
 get:()=>({z:S.z,x:S.px,y:S.py,r:S.rot||0}),set:v=>{S.z=v.z;S.px=v.x;S.py=v.y;S.rot=v.r;view()},
 undo:()=>$('#top [data-a=undo]').click(),redo:()=>$('#top [data-a=redo]').click()});
 $('#nw').onclick=()=>$('#dn').showModal();
