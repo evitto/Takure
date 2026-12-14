@@ -742,10 +742,10 @@ let v=0;try{v=+localStorage.getItem(key)}catch(e){}root.classList.toggle('tlc',!
 const tnGet=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},tnPut=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* takure.finger: 'auto' (fingers draw until a pen has been used), 'on' or 'off' */
 const fingerDraws=()=>{const m=tnGet('takure.finger','auto');return m=='on'||m=='auto'&&!+tnGet('takure.penseen',0)};
+const qmScale=()=>Math.min(160,Math.max(60,+tnGet('takure.qmscale',100)||100))/100;
 $('#s_qm').value=qmScale()*100;$('#s_qmn').textContent=Math.round(qmScale()*100)+'%';$('#s_qm').oninput=e=>{tnPut('takure.qmscale',e.target.value);$('#s_qmn').textContent=e.target.value+'%';dispatchEvent(new Event('resize'))/* an open menu takes the new size at once */};
 $('#s_pv').value=penRed();$('#s_pvn').textContent=penRed();$('#s_pv').oninput=e=>{tnPut('takure.penreduce',e.target.value);$('#s_pvn').textContent=e.target.value};
 $('#s_fd').value=tnGet('takure.finger','auto');$('#s_fd').onchange=e=>tnPut('takure.finger',e.target.value);
-const qmScale=()=>Math.min(160,Math.max(60,+tnGet('takure.qmscale',100)||100))/100;
 /* o: el, on(), draws() = may one finger reach the app, mark() = returns a function that takes back what that finger did, get() / set() the view {z,x,y,r}, rot, undo(), redo() */
 function touchNav(o){const F=new Map(),LK={zoom:+tnGet('takure.lockzoom',0),rot:+tnGet('takure.lockrot',0)};let g=null,solo=null,pen=null,penAt=-1e9,fake=0;
 const bar=document.createElement('div');bar.id='tn';const lk=(k,n,d)=>`<button data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${d}<rect x="13.5" y="16" width="8.5" height="6" rx="1"/><path d="M15.5 16v-1.5a2.25 2.25 0 014.5 0V16"/></svg></button>`;
