@@ -5,6 +5,17 @@ A free and open-source 2D animation software that runs in the browser on compute
 <a href="https://evitto.github.io/Takure/"><img src="takure-button.svg" alt="Open Takure" width="156" height="44"></a>
   <a href="https://paypal.me/EzraelVitto"><img src="takure-donate.svg" alt="Donate with PayPal" width="112" height="44"></a>
 
+## Support Takure
+
+Takure is free and open source. Donations go toward its next step:
+
+- **A desktop app.** Moving off the web means better performance: a native app isn't held back by what a browser tab can do.
+- **A Steam release,** so Takure is easy to find, install and keep up to date.
+
+Both are goals for now, and every donation helps get there.
+
+## The apps
+
 Takure is two apps that share one core:
 
 - **Takure Animate** draws scenes frame by frame.
