@@ -255,7 +255,9 @@ input[type=color]:disabled{opacity:.35}
 #sub #g4 input[type=range]{width:100%;min-width:0}
 #sub .saa{margin-left:0}}
 /* a flag held by a finger, ready to move; and a roomier touch target around it */
-.rg b.lp,.rul .mrg.lp{filter:brightness(1.35);box-shadow:0 0 0 3px #fff6}
+.rg b.lp,.rul .mrg.lp{filter:brightness(1.35);box-shadow:0 0 0 3px #fff6;transform-origin:50% 0;animation:lpop .35s ease-out}
+/* pops once when the flag is ready to drag; it grows downwards, so the top of the timeline does not cut it off */
+@keyframes lpop{45%{scale:2.4;box-shadow:0 0 0 5px #fff9}}
 @media (any-pointer:coarse){.rg b::after,.rul .mrg::after{content:'';position:absolute;inset:-4px -8px}}
 .tbm{position:fixed;z-index:10;min-width:170px;background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px #0008}
 .tbm[hidden]{display:none}
