@@ -64,8 +64,10 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **"Hide path & handles"** (boiling panel) is temporary: drawing, erasing, filling, the select / transform / node tools, copy, paste, delete and the timeline turn it off, with a notice. Copying and pasting boiling settings does not.
 - **Both timelines fold away** (`tlFold` in core, class `tlc` on `#ws` / `#mv`): dragged too low or with the button on the ruler row, and a button at the bottom centre brings them back.
 - **The layer column folds left** (both editors, one shared state `LYC` in core): the button left of the timeline fold button. Folded it shows only the two fold buttons, reorder handles, layer icons and the first letter of each name.
-- **Timeline taps** (touch and pen): double tap = new frame / open cycle; tap, then tap and hold = rectangle selection.
-- **Small screens** (`max-width:820px` or `max-height:500px`): group related toolbar buttons behind one button (`tbGroups` in core) and leave out insert / remove time.
+- **Timeline taps** (touch and pen): double tap = new frame / open cycle; tap, then tap and hold (or drag) = rectangle selection, over clips too, in both editors. One finger on an empty lane only scrolls.
+- **Timeline pinch** (both editors, `tlPinch` in core): two fingers on the lanes zoom around their midpoint and pan with it. The first finger's gesture is called off with a synthetic `pointercancel`, so any new one-finger drag handler must end cleanly on `pointercancel` (and a cancel never counts as a tap).
+- **Start / end flags on touch** (`flagHold` in core): a finger must rest on the flag (long tap, about 0.4 s, it highlights) before dragging moves it; mouse and pen drag at once.
+- **Small screens** (`max-width:820px` or `max-height:500px`): group related toolbar buttons behind one button (`tbGroups` in core), leave out insert / remove time, the timeline zoom slider and the frame rate box (pinch and the zoom buttons remain). The tool options bar (`#sub`) becomes one control per row and folds down to a single bar (`#subfold`, key `takure.subfold`).
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
 - **Every transform box is the same** (raster Transform, vector Transform, vector selection, video clips in the scene, video / scene clips in the movie, onion out-of-peg): same handles (`xfHandles` + `drawXf`), same hit areas (`xfHit`), same cursors (`xfCursor`: rotate icon in the ring outside a corner and on the top handle, pointer on corner / edge handles, move inside), and dragging inside the box moves. A new movable or scalable thing must use these four functions, never its own handles or cursor, and its cursor must be checked with every tool that can show the box.
 - A tool's extra options live in a **floating panel**, not a full-width bar. Opening them must not move the canvas.
@@ -148,7 +150,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 
 ## Storage keys
-`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.tlfold`, `takure.mvtlfold`, `takure.lyfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
+`localStorage` keys used for app settings: `takure.keys`, `takure.loopsel`, `takure.brushes`, `takure.brush`, `takure.brdel`, `takure.defs`, `takure.keyscope`, `takure.textures`, `takure.boilopen`, `takure.tlfold`, `takure.mvtlfold`, `takure.lyfold`, `takure.subfold`, `takure.cursize`, `takure.curtype`, `takure.curlead`, `takure.braa`, `takure.ctlw`, `takure.onion`, `takure.outside`, `takure.pixels`, `takure.selaa`, `takure.theme`, `takure.hview`, `takure.order`, `takure.mvlv`, `takure.mvlc`, `takure.mvtlh`, `takure.center`. Projects go through the Storage code (files in a folder via the File System Access API), never browser storage.
 
 ## Recent changes
 
