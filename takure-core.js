@@ -144,8 +144,8 @@ function mig2(d){if(d.bl==null){d.bl=BLD;shiftVec(d,BLD)}if(!Array.isArray(d.pal
 function sizeCv(){const d=S.doc;if(!d)return;const W=CW(),H=CH();if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}cv.style.margin=`${-H/2}px 0 0 ${-W/2}px`;ovl();bgb.style.width=d.w+'px';bgb.style.height=d.h+'px';bgb.style.margin=`${-d.h/2}px 0 0 ${-d.w/2}px`;bgb.className=d.bg?'':'ck';bgb.style.background=d.bg||''}
 let BGL='#ffffff';
 /* clean screen: F hides the tool panel and the timeline so only the canvas is left */
-const cleanHint=()=>toast('Clean screen is on. Press '+[...new Set([...SCK.clean.map(scFmt),'Esc'])].join(' or ')+' to go back',5000);
-function cleanScreen(on){const w=$('#ws');w.classList.toggle('clean',on==null?!w.classList.contains('clean'):!!on);pp.hidden=true;$('#lm').hidden=true;overlay();view();if(w.classList.contains('clean'))cleanHint()}
+const cleanHint=()=>toast('Clean screen is on. Press '+[...new Set([...SCK.clean.map(scFmt),'Esc'])].join(' or ')+' (or tap the Takure button) to go back',5000);
+function cleanScreen(on){const w=$('#ws');w.classList.toggle('clean',on==null?!w.classList.contains('clean'):!!on);pp.hidden=true;$('#lm').hidden=true;overlay();view();if(w.classList.contains('clean'))cleanHint();else fsDrop()}
 /* project background: a colour or transparent (checker). One undo step per edit */
 function setBg(v,live){if(!S.doc&&MV.on)return mvBg(v);const d=S.doc;if(!d||v==(d.bg||''))return;if(!live||!S.bgs){commitFloat();snap();S.bgs=!!live}d.bg=v;if(v)BGL=v;sizeCv();change()}
 function setBleed(v){const d=S.doc;v=clamp(Math.round(+v)||0,0,1000);if(!d||v==d.bl)return;commitFloat();snap();shiftVec(d,v-d.bl);d.bl=v;S.sel=null;syncWork();change()}
@@ -727,6 +727,17 @@ addEventListener('pointermove',e=>{if(e.pointerType!='touch'||fake)return;const 
 if(!M.has(e.pointerId))return;e.stopImmediatePropagation();if(P&&F.size==2){const p=P,m=mid();p.n={s:p.s*m.d/p.d,x:m.x};if(!p.r)p.r=requestAnimationFrame(()=>{p.r=0;if(P===p)fl(p)})}},true);
 const up=e=>{if(e.pointerType!='touch'||fake)return;F.delete(e.pointerId);if(!M.has(e.pointerId))return;e.stopImmediatePropagation();M.delete(e.pointerId);if(P)fl(P);P=null;F.clear()};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+/* full screen: the tool panel button turns Clean screen on (and the browser's own full screen where there is one, not on iPhone);
+   while Clean screen is on, a half-transparent Takure button in the corner leaves both. Leaving either one leaves the other */
+Object.assign(I,{fs:'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'});
+const FS={on:()=>document.fullscreenElement||document.webkitFullscreenElement,mine:0};
+const fsClean=v=>{const m=$('#mv');if(m&&!m.hidden&&typeof mvClean=='function')mvClean(v);else cleanScreen(v)};
+function fsEnter(){const r=document.documentElement,f=r.requestFullscreen||r.webkitRequestFullscreen;/* asked first: it needs the tap that started this */
+if(f&&!FS.on()){FS.mine=1;try{const p=f.call(r);if(p&&p.catch)p.catch(()=>{FS.mine=0})}catch(e){FS.mine=0}}fsClean(1)}
+function fsDrop(){if(!FS.mine||!FS.on())return;FS.mine=0;const d=document;(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+function fsLeave(){fsClean(0);fsDrop()}
+{const x=document.createElement('button');x.id='fsx';x.title=x.ariaLabel='Leave full screen';x.innerHTML=ic('home');x.onclick=fsLeave;document.body.appendChild(x)}
+for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>{if(FS.mine&&!FS.on()){FS.mine=0;fsClean(0)}});
 /* a finger has to rest on a start / end flag (long tap) before it can move it; moving early, lifting or a second finger calls it off.
    go() then starts the same drag the mouse starts at once */
 function flagHold(e,el,go){const x0=e.clientX,y0=e.clientY,id=e.pointerId,D=document;
