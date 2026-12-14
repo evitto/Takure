@@ -63,7 +63,7 @@ Basic navigation in Takure Animate is the reference for Takure Movie Maker. When
 - **Layers can be picked together** (Ctrl/Cmd or Shift + click, both editors): reorder, visibility, locks, onion skin, mute, boiling preview, opacity / volume, colour and delete apply to all of them (`layerClick`, `layerGroup`). A new layer control must do the same.
 - **"Hide path & handles"** (boiling panel) is temporary: drawing, erasing, filling, the select / transform / node tools, copy, paste, delete and the timeline turn it off, with a notice. Copying and pasting boiling settings does not.
 - **Both timelines fold away** (`tlFold` in core, class `tlc` on `#ws` / `#mv`): dragged too low or with the button on the ruler row, and a button at the bottom centre brings them back.
-- **The layer column folds left** (`lcToggle` in core, class `lyc`, shared by both editors): the button left of the timeline fold button. Folded it shows only the two fold buttons, reorder handles, layer icons and the first letter of each name.
+- **The layer column folds left** (both editors, one shared state `LYC` in core): the button left of the timeline fold button. Folded it shows only the two fold buttons, reorder handles, layer icons and the first letter of each name.
 - **Timeline taps** (touch and pen): double tap = new frame / open cycle; tap, then tap and hold = rectangle selection.
 - **Small screens** (`max-width:820px` or `max-height:500px`): group related toolbar buttons behind one button (`tbGroups` in core) and leave out insert / remove time.
 - When the user states a rule like these, add it here in the same turn so they never have to repeat it.
