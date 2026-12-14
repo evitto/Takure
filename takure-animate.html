@@ -344,17 +344,23 @@ const txSave=()=>{try{localStorage.setItem('takure.textures',JSON.stringify(TXL)
 function txPut(name,src,tip){const id=texAdd(src);if(!TXL.some(t=>t.id==id&&!t.tip==!tip)){TXL.push({id,name:noTag(String(name||'Texture')).slice(0,40),src,tip:tip?1:0});txSave()}return id}
 try{const v=JSON.parse(localStorage.getItem('takure.textures'));if(Array.isArray(v))TXL=v.filter(t=>t&&typeof t.src=='string'&&okData(t.src)&&t.src.startsWith('data:image/')).map(t=>({id:texAdd(t.src),name:noTag(String(t.name)),src:t.src,tip:t.tip?1:0}))}catch(e){}
 /* starter brushes; their fixed ids let a saved project and this browser agree on which is which */
-const BR_DEF=[['basic','Basic',{ps:true,sp:10,aa:false}],['ink','Ink',{sm:20,ps:true,sp:5,aa:false}],['marker','Marker',{sm:20,os:true,sp:15}],
-['pencil','Pencil',{ps:true,pmin:40,os:true,omin:20,omax:90,sp:8,tex:'paper',txd:70}],['sketch','Sketch',{ps:true,pmin:15,os:true,omin:10,omax:60,sp:6,hard:80}],['liner','Liner',{sm:35,ps:true,pmin:5,sp:4}],
-['soft','Soft round',{ps:true,pmin:50,os:true,sp:8,hard:30}],['air','Airbrush',{os:true,omin:50,sp:4,hard:0}],['chalk','Chalk',{ps:true,pmin:60,sp:12,tex:'grain',txd:85}],['wash','Wash',{os:true,omin:15,omax:70,mo:60,sp:8,hard:60,tex:'canvas',txd:45}]]
+const BR_DEF=[['basic','Basic',{ps:true,pmin:20,sp:6,aa:false}],['ink','Ink',{sm:30,ps:true,pmin:5,sp:3,rnd:35,ang:45,aa:false}],
+['marker','Marker',{sm:20,sp:4,rnd:35,ang:60,mo:70,tex:'paper',txs:60,txd:20}],
+['pencil','Pencil',{ps:true,pmin:45,os:true,omin:35,omax:95,sp:8,hard:85,rnd:70,sj:15,aj:100,sc:4,tex:'paper',txs:50,tco:20,txd:55}],
+['sketch','Sketch',{sm:10,ps:true,pmin:25,os:true,omin:30,omax:85,sp:6,hard:85,rnd:35,aj:100,sj:35,sc:14}],
+['liner','Liner',{sm:55,sp:3}],
+['soft','Soft round',{ps:true,pmin:60,os:true,omin:25,sp:6,hard:40}],
+['air','Airbrush',{os:true,omin:40,sp:16,hard:0,mo:75}],
+['chalk','Chalk',{ps:true,pmin:60,sp:10,rnd:55,ang:-30,aj:35,sj:15,sc:4,tex:'grain',tco:30,txd:75,du:true,ds:95,dp:18,dc:40}],
+['wash','Wash',{ps:true,pmin:65,os:true,omin:35,omax:80,mo:50,sp:6,hard:65,sj:12,sc:5,tex:'paper',txs:250,txd:35}]]
 .map(([k,name,o])=>({id:'br-'+k,name,...o}));
 let BR=[],BID='',BE=null;
 const brStore=()=>{try{localStorage.setItem('takure.brushes',JSON.stringify(BR));localStorage.setItem('takure.brush',BID)}catch(e){}};
 const brSave=()=>{brStore();brWrite()};
 const brGone=()=>{try{const v=JSON.parse(localStorage.getItem('takure.brdel'));return Array.isArray(v)?v:[]}catch(e){return[]}};
 (()=>{let fresh=true;try{const v=JSON.parse(localStorage.getItem('takure.brushes'));fresh=!Array.isArray(v)||!v.length;if(Array.isArray(v))BR=v.filter(x=>x&&typeof x=='object').map(brNorm);BID=localStorage.getItem('takure.brush')||''}catch(e){}if(!BR.length)BR=BR_DEF.map(brNorm);if(!BR.some(b=>b.id==BID))BID=BR[0].id;
-/* one-time: add the starter brushes to a list made by an earlier version */
-try{if(!localStorage.getItem('takure.defs')){for(const d of BR_DEF)if(!BR.some(b=>b.id==d.id||b.name==d.name))BR.push(brNorm(d));brStore();localStorage.setItem('takure.defs','1')}}catch(e){}
+/* once per starter set: add missing starter brushes to a list made before they existed, and replace the starters never saved in the editor (no t) with the current ones */
+try{const v=localStorage.getItem('takure.defs');if(v!='2'){if(!v)for(const d of BR_DEF)if(!BR.some(b=>b.id==d.id||b.name==d.name))BR.push(brNorm(d));BR=BR.map(b=>{const d=!b.t&&BR_DEF.find(d=>d.id==b.id);return d?brNorm(d):b});brStore();localStorage.setItem('takure.defs','2')}}catch(e){}
 /* one-time: brushes saved by an earlier version get the new Basic/Ink default */
 try{if(!localStorage.getItem('takure.braa')){BR.forEach(b=>{if(b.name=='Basic'||b.name=='Ink')b.aa=false});brStore();localStorage.setItem('takure.braa','1')}}catch(e){}
 /* the repository's brush file */

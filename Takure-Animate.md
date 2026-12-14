@@ -95,6 +95,7 @@ Treat this as the spec. When touching one of these areas, check the code still m
 ## Brushes and hardness
 
 - 10 starter brushes (`BR_DEF`, fixed `br-` ids). Brushes are global: kept in `localStorage` and in `brushes/brushes.js` (loaded by script tag so it works from `file://`; `brMerge`). Linking that folder from the brush panel (`brLink`) makes the app rewrite it on every change; commit it to keep the brushes in git.
+- The starter set: Basic (clean pixel line), Ink (flat nib at 45°), Marker (chisel tip, translucent, light paper grain), Pencil (paper grain, jitter), Sketch (rough, scattered graphite), Liner (even width, strong smoothing), Soft round, Airbrush, Chalk (grain and dual brush), Wash (broad paper texture, translucent). `takure.defs` is the version of the set this browser has; when `BR_DEF` changes, raise it so starters never saved in the editor (no `t`) are replaced.
 - Hardness sits next to size and opacity (`S.hard`); it overrides the brush's value until another brush is picked, and the eraser keeps its own unless linked.
 - Vector strokes paste with Ctrl+V (centre) or Ctrl+Shift+V (in place).
 - **Per-project tool settings** (`S.doc.pf`, `pfLoad` / `pfStore`): selected brush, size, hardness and opacity of brush and eraser, their link buttons, and the boiling settings for new strokes are saved in the `.takure` file. Undo leaves them alone. A project without them keeps the current brush settings and starts with boiling off.
