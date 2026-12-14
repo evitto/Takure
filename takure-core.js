@@ -746,6 +746,11 @@ const barUI=()=>{for(const b of bar.querySelectorAll('button')){b.classList.togg
 bar.hidden=!(window.matchMedia&&matchMedia('(any-pointer:coarse)').matches);
 for(const t of['pointerdown','dblclick','wheel','contextmenu'])bar.addEventListener(t,e=>e.stopPropagation());
 bar.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;LK[k]=LK[k]?0:1;tnPut('takure.lock'+k,LK[k]);barUI();b.blur()};
+/* the panels at the bottom of the canvas (frame bar, cycle bar, onion skins) would sit under the lock buttons, so the buttons move above any that reach them */
+const sd=o.el.querySelector('#sd'),lift=()=>{bar.style.bottom='';const b=bar.getBoundingClientRect();if(!b.width)return;let y=b.bottom;
+for(const r of[...sd.querySelectorAll(':scope>#selb,:scope>#cyb,:scope>#op')].map(p=>p.getBoundingClientRect()).sort((p,q)=>q.bottom-p.bottom))if(r.width&&r.left<b.right+6&&r.right>b.left&&r.top<y&&r.bottom>y-b.height)y=r.top-8;
+if(y<b.bottom)bar.style.bottom=o.el.getBoundingClientRect().bottom-y+'px'};
+if(sd&&window.ResizeObserver){const ro=new ResizeObserver(lift);for(const p of[o.el,bar,sd,$('#bp'),...sd.querySelectorAll(':scope>#selb,:scope>#cyb,:scope>#op')])if(p)ro.observe(p)}
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()},navs=()=>[...F.values()].filter(f=>f.use=='nav'),norm=a=>((a%360)+540)%360-180;
 /* quick menu: two fingers held still open a wheel of common actions (o.menu: top, right, bottom, left).
    It stays open, over everything, until its close button is pressed. The handle beside that button drags it,
