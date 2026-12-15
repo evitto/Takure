@@ -596,15 +596,15 @@ let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1
 let Q=P;for(let n=0;n<3;n++)Q=Q.map((p,i)=>{const a=Q[(i+Q.length-1)%Q.length],b=Q[(i+1)%Q.length];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});
 const nd=vFit([...Q,Q[0]].map(p=>({x:p[0],y:p[1],w:1})),1);if(nd.length>2){const z=nd.pop();nd[0][3]=z[3];nd[0][4]=z[4]}if(out.length)nd[0][7]=1;out.push(...nd)}return out}
 /* ---------- Convert to raster ----------
-Every vector drawing becomes a picture. Boiling drawings are split into one frame per change, and neighbouring frames that show the same picture become one held frame */
+Every vector drawing becomes a picture. A boiling drawing is split only where the boil changes (slow boils hold longer), and frames that show the same picture become one held frame. Frames of different drawings are never merged, so each drawing stays its own frame */
 async function toRaster(id){const l0=S.doc.layers.find(l=>l.id==id);if(!l0||S.play)return;const ls=lyGroup(l0).filter(l=>l.type=='vector'&&!l.locked);if(!ls.length)return note('Layer is locked');cyDone();commitFloat();
 await Promise.all(ls.flatMap(l=>framesOf(l).flatMap(f=>f.strokes.flatMap(s=>s.br?[s.br.tex,s.br.tip,s.br.dtip]:[]))).filter(Boolean).map(texWait));
 snap();const W=CW(),H=CH(),fps=S.doc.fps||12,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c2=cv.getContext('2d'),seen=new Map(),boils=f=>f.strokes.some(s=>boilOf(s));
 /* the picture of a drawing at frame t */
 const shot=(f,t)=>{if(!f.strokes.length)return null;const at=BOILAT;BOILAT=t/fps;try{const key=f.id+'|'+boilSig(f.strokes);let u=seen.get(key);if(u===undefined){c2.clearRect(0,0,W,H);c2.globalAlpha=1;vec(c2,f.strokes);seen.set(key,u=cv.toDataURL())}return u}finally{BOILAT=at}};
 const ras=(f,t)=>{const r={id:uid(),img:shot(f,t),strokes:[]};if(f.oq)r.oq=f.oq;return r};
-for(const l of ls){const out=[];let t=0;const add=(f,d,cid)=>{const p=out[out.length-1];if(p&&p.f&&!p.cy&&p.f.img===f.img&&JSON.stringify(p.f.oq)===JSON.stringify(f.oq))p.d+=d;else out.push({id:cid||uid(),d,f})};
-for(const c of l.clips){if(c.cy&&!c.cy.some(x=>boils(x.f)))out.push({...c,cy:c.cy.map(x=>({...x,f:ras(x.f,t)}))});else if(c.cy||c.f&&boils(c.f)){for(let u=0;u<c.d;u++){const f=c.cy?cySub(c,u).x.f:c.f;add(ras(f,t+u),1,u?null:c.id)}}else if(c.f)add(ras(c.f,t),c.d,c.id);else out.push(c);t+=c.d}
+for(const l of ls){const out=[];let t=0;const add=(f,d,cid,mg)=>{const p=out[out.length-1];if(mg&&p&&p.f&&!p.cy&&p.f.img===f.img&&JSON.stringify(p.f.oq)===JSON.stringify(f.oq))p.d+=d;else out.push({id:cid||uid(),d,f})};
+for(const c of l.clips){if(c.cy&&!c.cy.some(x=>boils(x.f)))out.push({...c,cy:c.cy.map(x=>({...x,f:ras(x.f,t)}))});else if(c.cy||c.f&&boils(c.f)){for(let u=0;u<c.d;u++){const f=c.cy?cySub(c,u).x.f:c.f;add(ras(f,t+u),1,u?null:c.id,u)}}else if(c.f)add(ras(c.f,t),c.d,c.id);else out.push(c);t+=c.d}
 l.clips=out;l.type='raster';delete l.boilStop;for(const x of framesOf(l))if(x.img)img(x.img)}
 S.vs=S.vn=null;S.csel=new Set();syncWork();change();note(ls.length>1?`${ls.length} layers converted to raster`:'Converted to raster')}
 /* brush / eraser size shown on the cursor (Settings > Tools) */
