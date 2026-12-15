@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAKURE — OFFICIAL USER GUIDE</title>
+<meta name="description" content="Official user guide for Takure, the free browser-based 2D animation software. Learn. Draw. Animate. Create.">
+<link rel="icon" href="../icons/icon-192.png">
+<script>try{var t=localStorage.getItem('takure-guide.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="css/guide.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header class="top">
+  <button class="icon menu" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="side">☰</button>
+  <a class="brand" href="#/introduction">
+    <img src="../icons/icon-192.png" alt="" width="34" height="34">
+    <span><strong>TAKURE — OFFICIAL USER GUIDE</strong><small>Learn. Draw. Animate. Create.</small></span>
+  </a>
+  <button class="searchbtn" id="searchbtn" aria-label="Search the guide"><span aria-hidden="true">⌕</span><span class="lbl">Search the guide</span><kbd>/</kbd></button>
+  <a class="applink" href="../index.html">Open Takure</a>
+  <button class="icon" id="theme" aria-label="Switch between light and dark">◐</button>
+  <div class="reel" aria-hidden="true"><i id="reel"></i></div>
+</header>
+<div class="shell">
+  <nav class="side" id="side" aria-label="Chapters"></nav>
+  <div class="scrim" id="scrim" hidden></div>
+  <main id="main" tabindex="-1">
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <details class="toc-small" id="tocsmall"><summary>On this page</summary><ul></ul></details>
+    <article id="article"><noscript><p>This guide needs JavaScript. Turn it on to read it.</p></noscript></article>
+    <nav class="pager" id="pager" aria-label="Previous and next chapter"></nav>
+    <footer>Takure is free and open source, created by <a href="https://github.com/evitto">evitto</a>. · <a href="https://github.com/evitto/Takure">Source code</a></footer>
+  </main>
+  <aside class="toc" id="toc" aria-label="On this page"><h2>On this page</h2><ul></ul></aside>
+</div>
+<button class="totop" id="totop" aria-label="Back to top" hidden>↑</button>
+<dialog id="search" aria-label="Search">
+  <div class="sbar"><input id="q" type="search" placeholder="Try “onion skin”, “export” or “Ctrl+Z”" autocomplete="off" aria-label="Search the guide" aria-controls="results"><button class="icon" id="qx" aria-label="Close search">×</button></div>
+  <ul id="results" role="listbox"></ul>
+  <p id="qstat" class="muted" role="status"></p>
+</dialog>
+<dialog id="lightbox" aria-label="Picture viewer">
+  <button class="icon" id="lbx" aria-label="Close picture">×</button>
+  <button class="icon" id="lbp" aria-label="Previous picture">‹</button>
+  <figure><img id="lbimg" alt=""><figcaption id="lbcap"></figcaption></figure>
+  <button class="icon" id="lbn" aria-label="Next picture">›</button>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script src="content/nav.js"></script>
+<script src="content/shots.js"></script>
+<script src="content/glossary.js"></script>
+<script src="content/shortcuts.js"></script>
+<script src="content/introduction.js"></script>
+<script src="content/getting-started.js"></script>
+<script src="content/interface.js"></script>
+<script src="content/animate.js"></script>
+<script src="content/drawing-tools.js"></script>
+<script src="content/brushes.js"></script>
+<script src="content/selection.js"></script>
+<script src="content/frames.js"></script>
+<script src="content/layers.js"></script>
+<script src="content/advanced.js"></script>
+<script src="content/movie-maker.js"></script>
+<script src="content/timeline.js"></script>
+<script src="content/audio-video.js"></script>
+<script src="content/exporting.js"></script>
+<script src="content/shortcuts-page.js"></script>
+<script src="content/touch.js"></script>
+<script src="content/tutorials.js"></script>
+<script src="content/troubleshooting.js"></script>
+<script src="content/faq.js"></script>
+<script src="content/glossary-page.js"></script>
+<script src="js/components.js"></script>
+<script src="js/search.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

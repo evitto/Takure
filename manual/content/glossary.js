@@ -1,0 +1,27 @@
+/* Terms. Used by the Glossary page and by the tooltips (<dfn> in any page). */
+window.GLOSSARY={
+'Alpha lock':'A layer switch that keeps painting inside what is already drawn: transparent pixels stay transparent.',
+'Antialiasing':'Soft, smoothed edges on lines and shapes instead of hard stair-step pixels.',
+'Boiling':'A gentle, continuous wobble of vector lines that makes a still drawing feel alive.',
+'Clip':'A block on a timeline: a drawing held for some frames, or a piece of a scene, sound or video.',
+'Cycle':'A group of frames that repeats in a loop and behaves like a single block on the timeline.',
+'Frame':'One picture in the animation. Shown quickly one after another, frames look like movement.',
+'FPS':'Frames per second: how many frames are shown each second. A higher number plays smoother and needs more drawings.',
+'Hold':'The number of frames one drawing stays on screen before the next one.',
+'In-between':'A drawing placed between two key poses to make the movement between them.',
+'Key pose':'An important drawing that defines a movement, such as the top and bottom of a jump.',
+'Layer':'A separate sheet of drawings, sound or video. Layers are stacked, and upper layers cover lower ones.',
+'Lock layer':'A layer switch that protects the layer from drawing, erasing, moving and deleting.',
+'Movie':'A Movie Maker project: scenes, audio and video arranged on a timeline.',
+'Node':'A point on a vector line. Moving nodes and their handles reshapes the line.',
+'Onion skin':'Faint views of the frames before and after the current one, so you can draw movement in the right place.',
+'Out of peg':'Moving an onion skin on screen to help you draw, without changing the real drawing.',
+'Overscan':'Extra drawing space outside the frame. It is not part of the picture you export.',
+'Playhead':'The marker that shows which frame or time you are on.',
+'Raster':'A drawing made of pixels, like a photo or a painting.',
+'Rotoscoping':'Drawing over video footage, frame by frame.',
+'Scene':'A Takure Animate project: one frame-by-frame animation.',
+'Stroke':'One line, from the moment the pen or mouse goes down until it lifts.',
+'Timeline':'The strip at the bottom of the screen that shows layers over time.',
+'Vector':'A drawing stored as lines and curves, which can be edited after drawing.'
+};
