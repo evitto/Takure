@@ -286,3 +286,8 @@ input[type=color]:disabled{opacity:.35}
 .tbm svg{width:18px;height:18px;flex:none}
 /* phone on its side: a shorter timeline by default, and tool options scroll instead of covering it */
 @media (max-height:500px){#tlw{height:min(210px,42vh)}#sub{max-height:calc(58vh - 56px);overflow-y:auto}}
+
+#keyviz{position:absolute;right:12px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;z-index:4;opacity:.5}
+#keyviz span{background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:6px;padding:4px 10px;font-size:14px;font-weight:600;transition:opacity .5s}
+#keyviz span.out{opacity:0}
+#ws.tlc #keyviz{bottom:46px}
