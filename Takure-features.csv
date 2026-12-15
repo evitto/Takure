@@ -1,0 +1,109 @@
+﻿App,Category,Tool / feature,Short description,Where to find it,Shortcut
+Both,Projects,New scene / New movie,"Create a project with a size preset (1:1, 4:3, 16:9, A4), orientation, background and frame rate.",Projects screen: New button,
+Both,Projects,Open file,Open a .takure project file from your device.,Projects screen: Open file,
+Both,Projects,Add folder,Pick a folder (where the browser allows it) so projects are saved to and listed from it.,Projects screen: Add folder,
+Both,Projects,List / grid view,Switch the project list between cards and a list.,Projects screen: List view button,
+Both,Projects,Project card menu,"Rename, duplicate, show details, export or remove a project.",Projects screen: menu on a project card,
+Both,Projects,Save,Save the project to its folder or browser storage.,Top toolbar (Movie Maker: top bar),Ctrl+S
+Both,Projects,Back to Projects,Return to the projects screen.,Top toolbar: Takure logo button,(unassigned)
+Takure Animate,Tools,Brush,"Draw on raster layers, or draw editable strokes on vector layers.",Top toolbar,B
+Takure Animate,Tools,Eraser,"Erase pixels (raster) or strokes (vector); shares brush shape, size and brush list.",Top toolbar,E
+Takure Animate,Tools,Fill,Fill a closed area with the current color.,Top toolbar,G
+Takure Animate,Tools,Color picker,Pick a color from the canvas.,Top toolbar,I
+Takure Animate,Tools,Select,"Select part of the frame (lasso, rectangle or circle) to move, copy, cut or delete.",Top toolbar,S or M
+Takure Animate,Tools,Transform,"Scale, rotate, skew or add perspective to a selection or layer drawing.",Top toolbar,T
+Takure Animate,Tools,Edit nodes,Edit the points and handles of vector strokes.,Top toolbar,N
+Both,Tools,Zoom tool,Click or drag on the canvas to zoom in or out.,Top toolbar,Z
+Takure Animate,Tools,Color swatch,Opens the color panel to choose the drawing color.,Top toolbar: square color button,
+Takure Animate,Brush options,"Brush shape: freehand, line, rectangle, circle","Draw free strokes or straight lines, rectangles and circles.",Tool options bar: Brush shape button,"1 freehand, 2 line, 3 rectangle, 4 circle"
+Takure Animate,Brush options,"Size, hardness, opacity sliders","Set the brush size, edge hardness and opacity.",Tool options bar,"[ smaller, ] larger"
+Takure Animate,Brush options,Link size / hardness / opacity,Keep the setting shared between the brush and the eraser.,Tool options bar: link buttons,
+Both,Brush options,Brush list,Choose a brush; shows previews of every brush.,Tool options bar: Brushes button,
+Both,Brush options,New / import / export brush,"Create a brush, import brush files or textures, export brushes.","Tool options bar: Brushes > New, Import, Export",
+Both,Brush options,Brush folder,Choose the brushes folder of your Takure repository so brushes load from files.,Tool options bar: Brushes > folder button,
+Takure Animate,Brush options,Brush size on cursor,Cycle how the cursor shows the brush size (Settings > Cursor sets the modes).,Keyboard,Caps Lock
+Takure Animate,Brush options,Current vector layer / All visible vector layers,Choose which vector layers the vector fill and eraser work on.,Tool options bar (vector fill/eraser),
+Takure Animate,Brush options,Continuous / Not continuous,Make fill or erase continue across connected strokes or not.,Tool options bar,
+Takure Animate,Selection,"Lasso, rectangle, circle selection",Choose the selection shape.,Tool options bar when Select is active,
+Takure Animate,Selection,"Selection mode: new, add, subtract","Replace, add to or subtract from the current selection (Shift adds, Alt subtracts while held).",Tool options bar: Selection mode,Shift / Alt
+Takure Animate,Selection,Select all / Invert selection,Select the whole frame or flip the selection.,Tool options bar; canvas menu,Ctrl+A
+Takure Animate,Selection,"Copy, paste, delete selection","Copy, paste (centre or in place) and delete the selection.",Tool options bar selection buttons; canvas menu; quick menu,"Ctrl+C, Ctrl+V, Ctrl+Shift+V, Delete"
+Takure Animate,Selection,Cut selection,Cut the selection to the clipboard.,Canvas menu; quick menu,Ctrl+X
+Takure Animate,Selection,Apply and deselect,Finish the move/transform and drop the selection.,Keyboard,D
+Takure Animate,Transform,"Scale, skew, perspective",Choose how dragging the handles transforms the selection.,Tool options bar: Skew / perspective menu,
+Takure Animate,Transform,Proportional,Keep the aspect ratio while scaling.,Tool options bar,
+Takure Animate,Transform,Flip horizontal / vertical / relative flip,Mirror the selection; Relative flip flips around its own centre.,Tool options bar,
+Takure Animate,Transform,Interpolation,Choose the quality used when the transformed picture is resampled.,Tool options bar: Interpolation,
+Both,View,Undo / Redo,Step back and forward through your changes.,Top toolbar; two-finger / three-finger tap on touch,Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z
+Takure Animate,View,Mirror view,"Flip the view to check your drawing (view only, does not change the file).",Top toolbar,F2 (Shift+F2 mirrors about screen centre)
+Takure Animate,View,Rotate view,Rotate the canvas like paper; Esc resets it.,Top toolbar,R / Esc to reset
+Both,View,Zoom in / Zoom out,Zoom the canvas.,Top toolbar,Ctrl+= / Ctrl+-
+Both,View,Fit to screen,Fit the whole canvas in the window.,Top toolbar,Shift+F
+Both,View,Actual pixels,Show the canvas at 100% (1:1).,Top toolbar,
+Both,View,Full screen,Browser full screen plus Clean screen (hides panels).,Top toolbar,
+Both,View,Clean screen,Hide toolbars and timeline so only the canvas shows; the Takure button in the corner (or Esc / F) leaves it.,Keyboard; Full screen button,F
+Both,View,Pan,Hold and drag to move the canvas or a timeline.,Keyboard + mouse,Space + drag
+Takure Animate,View,Lock zoom / Lock rotation,Stop pinch gestures from zooming or rotating the canvas.,Two small buttons at the bottom left of the canvas (touch screens),
+Takure Animate,View,Flip / reset canvas transform,Quick buttons that flip or reset the view transform.,Canvas bottom buttons,
+Both,Settings,Settings,"Ten tabs: General, Canvas, Cursor, Pen, Timeline, Onion skin, Export, Shortcuts, Appearance, About.",Top toolbar: gear button,K
+Both,Settings,Shortcuts editor,"Rebind, import, export or reset every keyboard shortcut.",Settings > Shortcuts,
+Both,Settings,Appearance,Dark or light theme and the interface scale.,Settings > Appearance,
+Takure Animate,Layers,Raster layer,Pixel drawing layer with alpha lock.,Timeline toolbar: Add layer > Raster,
+Takure Animate,Layers,Vector layer,"Editable strokes, can boil; convert to raster when done.",Timeline toolbar: Add layer > Vector,
+Both,Layers,Audio layer,Layer that holds sound clips.,Timeline toolbar: Add layer > Audio,
+Both,Layers,Video layer,Layer that holds video clips (up to 150 MB per file).,Timeline toolbar: Add layer > Video,
+Takure Movie Maker,Layers,Scene layer,Place scenes from your Takure Animate projects on the movie timeline.,Movie timeline: Add scene layer,
+Both,Layers,Import media,Import audio or video files into a layer.,Timeline toolbar: Import,
+Both,Layers,"Rename, duplicate with content, duplicate empty, delete",Manage a layer.,Layer row (timeline): Layer options,
+Takure Animate,Layers,Convert to raster,Turn a vector layer into a raster layer; boiling drawings become frames held as long as each boil lasts.,Layer row (timeline): Layer options,
+Takure Animate,Layers,Layer colour label,Colour-tag a layer in the timeline.,Layer row (timeline): Layer options,
+Both,Layers,Visibility (eye),Show or hide a layer.,Layer row (timeline),
+Both,Layers,Lock layer,Prevent edits to a layer.,Layer row (timeline),
+Takure Animate,Layers,Alpha lock,Only paint where a raster layer already has pixels.,Layer row (timeline) (raster layers),
+Takure Animate,Layers,Layer onion skin,Choose whether the layer shows in onion skin.,Layer row (timeline),
+Takure Animate,Layers,Layer opacity,Set the layer's opacity.,Layer row (timeline): opacity box,
+Takure Animate,Layers,Reorder layers,Drag the grip to reorder layers.,Layer row (timeline): grip,
+Both,Layers,Layer above / below,Move the selection to another layer.,Keyboard,(unassigned)
+Both,Layers,Resize layer row,Make a layer row taller.,Layer row (timeline): handle on the row edge,
+Takure Animate,Frames,New frame,Add a blank frame after the current one.,Timeline toolbar; double-tap the lane on touch,
+Both,Frames,Duplicate frame,Copy the current frame (Movie Maker: duplicate clips).,Timeline toolbar,Ctrl+D (Movie Maker)
+Both,Frames,Delete frame,Delete the frame or selected clip.,Timeline toolbar,Del (Movie Maker)
+Takure Animate,Frames,Hold longer / shorter,Make the frame last more or fewer timeline frames.,Keyboard,= / -
+Takure Animate,Frames,Insert time / Remove time,Add or remove empty frames of time at the playhead.,Timeline toolbar,
+Takure Animate,Frames,Cycle frames,Loop selected frames as a repeating cycle; edit or break the cycle later.,Right-click / long-press a frame > Cycle frames / Edit cycle / Break cycle,
+Takure Animate,Frames,"Frame copy, paste, set length","Copy a frame, paste it, or type a new length and press Set.",Right-click / long-press a frame,
+Takure Animate,Frames,Clear frame,Empty the current frame.,Quick menu (hold two fingers),
+Takure Animate,Frames,Out of peg,Show a neighbour of the onion skin moved on screen (without changing the drawing); Edit out of peg and Reset.,Onion skin panel: Out of peg button (right-click a lit button > Edit out of peg),
+Takure Animate,Animation,Onion skin,Show faint copies of frames before and after the current one.,Timeline toolbar: Onion skin button,O (panel)
+Takure Animate,Animation,Onion skin panel,"Choose up to 8 frames before and after to show, plus Out of peg.",Timeline toolbar: Onion skin button (panel),O
+Takure Animate,Animation,Boiling (vector),"Make line art wobble: strength, wave size, offset, blobs, speed and number of drawings; copy/paste settings.",Boiling panel (right of canvas); boiling button on a vector layer row,
+Takure Animate,Animation,Boiling preview button,"Cycle: playing, paused as drawn, boil shown but paused.",Layer row (timeline): boil button (vector layers),
+Takure Animate,Animation,Stroke & Fill panel,"Set stroke colour, fill colour, brush and opacity of picked vector paths.",Boiling panel (right of canvas): Stroke & Fill tab,
+Both,Playback,Play / Pause,Play the animation or movie.,Timeline toolbar,Enter
+Both,Playback,First / last frame,Jump to the start or end.,Timeline toolbar,
+Both,Playback,Previous / next frame,Step one frame (Movie Maker: Shift+arrows jumps 10).,Keyboard,Left / Right
+Takure Movie Maker,Playback,Jump to start / end,Go to the first or last frame.,Keyboard,Home / End
+Both,Playback,Go to selection start / end,Jump to the start or end of the selection.,Timeline toolbar,
+Both,Playback,Loop,Repeat playback.,Timeline toolbar,
+Both,Playback,Start / end flags,Set the playback range on the timeline (long-press a flag on touch).,Timeline ruler,
+Both,Timeline,Zoom timeline in / out,Change how wide each frame is.,Timeline toolbar; pinch on touch,
+Both,Timeline,Zoom all / zoom to selection,Fit the timeline to the whole project or the selection.,Timeline toolbar,
+Both,Timeline,Collapse timeline / layers,Fold the timeline or the layer column to give the canvas more room.,Timeline header,
+Both,Timeline,Rectangle select,Drag across clips or frames to select several.,Timeline lane,
+Both,Audio / Video,Slice audio at playhead,Cut a sound or video clip into two at the playhead.,Timeline toolbar,Shift+S
+Both,Audio / Video,Sound clip menu,"Copy, paste or delete a sound.",Right-click / long-press an audio clip,
+Both,Audio / Video,Video transform,Move and scale a video clip on the canvas.,Select the video layer clip,
+Takure Movie Maker,Scenes,Scene library,Browse scenes from your Takure Animate projects to drop on the movie timeline.,Left panel,
+Takure Movie Maker,Scenes,Hide scenes,Collapse the scene library to give the preview more room.,Library header,
+Takure Movie Maker,Scenes,Scene card menu,"Rename, duplicate, move up/down or delete a scene.",Library card menu,
+Takure Movie Maker,Scenes,Slice clip,Split a scene clip at the playhead.,Movie timeline,Shift+S
+Takure Movie Maker,Scenes,Paste clips,Paste copied clips on the timeline.,Keyboard,Ctrl+V
+Takure Movie Maker,Scenes,Jump 10 frames,Move the playhead by ten frames.,Keyboard,Shift+Left / Shift+Right
+Takure Movie Maker,Scenes,Clip menu,Clip actions such as duplicate and delete.,Right-click / long-press a clip,
+Both,Export,Export,"Export the project file (.takure), the current frame (PNG), an animated GIF (scenes only) or a WebM video with sound, at 50%, 100% or 200% size.",Project card menu; Settings > Export; Movie Maker: Export button,
+Both,Export,Export settings,Set the default export format and scale.,Settings > Export,
+Both,Touch,"Pinch zoom, pan, twist-rotate","Two fingers zoom, move and (Animate) rotate the canvas.",Canvas,
+Both,Touch,Two-finger / three-finger tap,Undo / Redo.,Canvas,
+Takure Animate,Touch,Quick menu,"Floating menu: clear frame, copy, paste, cut, delete selection, move, close.",Hold two fingers still on the canvas,
+Both,Touch,Finger drawing,Choose whether fingers draw after a pen is used.,Settings > Canvas,
+Both,Install,Install as app (PWA),Install Takure on a device and use it offline.,Browser install prompt or menu,
