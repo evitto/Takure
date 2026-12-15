@@ -758,7 +758,7 @@ const boilNew=()=>!!S.doc&&!S.play&&S.tool=='brush'&&L().type=='vector';
 function boilUI(){const g=vsPick(),nw=!g&&boilNew();BOILP.hidden=!g&&!nw;if(!g&&!nw)return;const sts=g?g.sts:[{boil:BOILNEW}],first=sts[0].boil||BOIL_DEF,on=sts.filter(s=>s.boil&&s.boil.on).length;
 $('.ptl',BOILP).textContent=g?'Picked paths':'New strokes';
 $$('[data-tab]',BOILP).forEach(b=>{const on=b.dataset.tab==BOILTAB;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
-$('.abd',BOILP).hidden=BOILTAB!='ap';$('.obd',BOILP).hidden=BOILTAB!='bo';$('.pbd',BOILP).hidden=!BOILOPEN;{const f=$('.pfd',BOILP);f.textContent=BOILOPEN?'\u25BE':'\u25B8';f.title=BOILOPEN?'Collapse panel':'Expand panel';f.setAttribute('aria-label',f.title)}
+$('.abd',BOILP).hidden=BOILTAB!='ap';$('.obd',BOILP).hidden=BOILTAB!='bo';$('.pbd',BOILP).hidden=!BOILOPEN;{const f=$('.pfd',BOILP);if(!f.firstChild)f.innerHTML='<svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';BOILP.classList.toggle('fold',!BOILOPEN);f.title=BOILOPEN?'Collapse panel':'Expand panel';f.setAttribute('aria-label',f.title)}
 apUI(g);
 const cb=$('[data-k=on]',BOILP);cb.checked=on==sts.length;cb.indeterminate=on>0&&on<sts.length;
 $('[data-v=hide]',BOILP).checked=!!S.vhide;$$('[data-ps]',BOILP).forEach(b=>{const k=b.dataset.ps;b.disabled=k=='*'?!['on',...BOIL_ROWS.map(r=>r[0])].every(x=>x in BOILCB):!(k in BOILCB)});
