@@ -55,7 +55,7 @@ After the first visit it also opens without a connection. Installing does not ch
 - Selection (lasso, rectangle, ellipse, add / subtract), transform, fill with gap, expand and tolerance
 - Overscan: draw outside the canvas
 - Frame cycles, layer lock and alpha lock, audio and video layers
-- Camera layer: pan, zoom and rotate the view over time with keyframes, used by playback, export and Movie Maker
+- Camera layer: set its size, then pan, zoom and rotate the view over time with keyframes and a visible path, used by playback, export and Movie Maker
 - Canvas rotate, mirror, zoom and pan; light and dark themes
 - Customizable keyboard shortcuts (import and export)
 
