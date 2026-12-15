@@ -45,6 +45,7 @@ window.SHORTCUTS=[
 ["Layers", "Add vector layer", [], "a"],
 ["Layers", "Add audio layer", [], "am"],
 ["Layers", "Add video layer", [], "am"],
+["Layers", "Add camera layer", [], "am"],
 ["Layers", "Add scene layer (movie)", [], "m"],
 ["Layers", "Layer above", [], "am"],
 ["Layers", "Layer below", [], "am"],

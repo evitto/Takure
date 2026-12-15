@@ -291,3 +291,7 @@ input[type=color]:disabled{opacity:.35}
 #keyviz span{background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:6px;padding:4px 10px;font-size:14px;font-weight:600;transition:opacity .5s}
 #keyviz span.out{opacity:0}
 #ws.tlc #keyviz{bottom:46px}
+
+/* camera layer: its keys are frames, its panel has no flip buttons */
+.vxp.cam [data-k=fh],.vxp.cam [data-k=fv]{display:none}
+.clip.cam{background-color:#4b6a9a}.lane.col .clip.cam{background-color:color-mix(in srgb,var(--lc) 70%,#4b6a9a)}[data-theme=light] .clip.cam{background-color:#8fb0e0}

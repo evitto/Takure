@@ -7,6 +7,7 @@ page('layers','Layer types and every control on a layer row.',`
 <tr><td><dfn>Vector</dfn></td><td>Editable lines, filled shapes and boiling</td></tr>
 <tr><td>Audio</td><td>Music, dialogue, sound effects</td></tr>
 <tr><td>Video</td><td>Reference footage, or a video in the picture</td></tr>
+<tr><td><dfn>Camera</dfn></td><td>Pan, zoom and rotate the view over time (one per scene)</td></tr>
 </tbody></table>
 <div data-shot="media-layers" data-cap="Raster, audio and video layers in one scene."></div>
 <h2 id="row">The layer row</h2>
@@ -21,6 +22,9 @@ page('layers','Layer types and every control on a layer row.',`
 </tbody></table>
 <p>Audio layers have mute instead; video layers have visibility and mute. Vector layers also have a boiling preview button.</p>
 <div data-shot="layer-menu" data-cap="The layer menu."></div>
+<h2 id="camera">Camera</h2>
+<p>Add a camera layer with its button next to the video layer button. Each frame on it is a <dfn>key</dfn>: with the camera layer selected, a box shows the camera frame. Drag it to pan, drag a corner to zoom (a box half the size zooms in twice), turn it to rotate, or type X, Y, Scale and Rotate in the panel. Changing the box on a frame that is not a key makes that frame a key. Between two keys the camera eases from one pose to the next; before the first and after the last it holds. To keep it still for a while, add a key with the same pose (New frame or Duplicate).</p>
+<p>The page is always drawn flat while you work. The camera shows when you play, export, and in Movie Maker. The eye turns it off and the padlock locks it. Drawings outside the canvas (overscan) come into view when the camera moves over them. A camera zoomed in enlarges raster drawings, so they get soft; vector drawings are redrawn sharp.</p>
 <h2 id="lock">Locked layers</h2>
 <p>A locked layer is hatched and cannot be drawn on, erased, filled, transformed, cut, deleted from or retimed. The color picker still works.</p>
 <h2 id="several">Change several layers at once</h2>
