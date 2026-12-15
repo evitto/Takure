@@ -1044,7 +1044,10 @@ $('#s_keys').checked=!!on;$('#s_keys').onchange=e=>{on=e.target.checked?1:0;try{
 const kv=document.createElement('div');kv.id='keyviz';$('#stage').append(kv);
 addEventListener('keydown',e=>{if(!on||e.repeat||$('#ws').hidden||$('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable||!e.key)return;
 const c=scKey(e);if(!c)return;const t=scFmt(c);
-const d=document.createElement('span');d.textContent=t;kv.append(d);while(kv.children.length>6)kv.firstChild.remove();setTimeout(()=>d.classList.add('out'),1400);setTimeout(()=>d.remove(),1900)},true)}
+show(t)},true);
+const show=t=>{const d=document.createElement('span');d.textContent=t;kv.append(d);while(kv.children.length>6)kv.firstChild.remove();setTimeout(()=>d.classList.add('out'),1400);setTimeout(()=>d.remove(),1900)};
+/* mouse clicks on the canvas, with the modifiers held */
+$('#stage').addEventListener('pointerdown',e=>{if(!on||e.pointerType!='mouse'||e.button>2)return;show([e.ctrlKey||e.metaKey?(SC_MAC?'⌘':'Ctrl'):'',e.altKey?(SC_MAC?'⌥':'Alt'):'',e.shiftKey?'Shift':'',['Left','Middle','Right'][e.button]+' click'].filter(Boolean).join(' + '))},true)}
 /* Left / Right step through frames only: the browser must not also scroll the timeline with them */
 addEventListener('keydown',e=>{if((e.key!='ArrowLeft'&&e.key!='ArrowRight')||e.altKey||e.ctrlKey||e.metaKey||$('dialog[open]')||e.target.matches?.('input,textarea,select,[contenteditable=true],[role=tab]'))return;if(['#ws','#mv'].some(q=>$(q)&&!$(q).hidden))e.preventDefault()});
 /* a timeline slider lets go of the keyboard after a press, so the arrows keep stepping frames */
