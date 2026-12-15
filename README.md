@@ -3,6 +3,7 @@
 A free and open-source 2D animation software that runs in the browser on computers, tablets and phones, with mouse, pen or touch.
 
 <a href="https://evitto.github.io/Takure/"><img src="takure-button.svg" alt="Open Takure" width="156" height="44"></a>
+<a href="https://evitto.github.io/Takure/manual/"><img src="manual-button.svg" alt="Open the user manual" width="190" height="44"></a>
   <a href="https://paypal.me/EzraelVitto"><img src="takure-donate.svg" alt="Donate with PayPal" width="112" height="44"></a>
 
 ## Support Takure
