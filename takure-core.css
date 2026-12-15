@@ -262,7 +262,7 @@ input[type=color]:disabled{opacity:.35}
 #sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;width:min(280px,calc(100vw - 16px))}
 #subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
 #subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
-#sub.fold{width:44px}#sub.fold #subfold svg{transform:none}#sub.fold>:not(#subfold){display:none!important}
+#sub.fold{width:44px;justify-content:center;box-sizing:border-box;height:32px;padding:5px 6px}#sub.fold #subfold svg{transform:none}#sub.fold>:not(#subfold){display:none!important}
 #sub span{flex-wrap:wrap}
 #sub #g3,#sub #g5,#sub #g6{flex-direction:column;align-items:stretch;gap:4px}
 #sub #g3 label{margin:0;justify-content:space-between;gap:8px}#sub #g3 select{margin:0;width:100%}
