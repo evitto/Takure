@@ -95,6 +95,7 @@ figure{margin:20px 0}
 figcaption{font-size:14px;color:var(--mut);margin-top:6px}
 .shot{display:block;position:relative;width:100%;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--shot);line-height:0;cursor:zoom-in}
 .shot img{width:100%;height:auto}
+figure.video video{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 figure.narrow{max-width:340px}
 figure.mid{max-width:560px}
 .marked{position:relative;line-height:0}

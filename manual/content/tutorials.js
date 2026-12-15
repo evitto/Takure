@@ -2,6 +2,7 @@ page('tutorials','Guided lessons: a bouncing ball, a looping cycle, a wobbly lea
 <h1>Tutorials</h1>
 <p>Do the steps in Takure, then mark each one done here. Your progress stays in this browser.</p>
 <div class="overview" data-overview></div>
+<figure class="video"><video controls preload="metadata" poster="assets/video/bouncing-ball-poster.webp" width="1280" height="720" aria-describedby="vcap1"><source src="assets/video/bouncing-ball.mp4" type="video/mp4">Your browser cannot play this video. <a href="assets/video/bouncing-ball.mp4">Download it</a>.</video><figcaption id="vcap1">Video: Your first animation, a bouncing ball (1 min 40 s). Captions are on the screen. The steps below follow the video.</figcaption></figure>
 <ol class="tutorial" data-id="bounce" data-title="1. Your first animation: a bouncing ball" data-meta="Beginner · Takure Animate · about 15 minutes">
 <li data-title="Create the scene"><p>Press <strong>+</strong>, name it “Bouncing ball” and press <strong>Create</strong>. A size of 960 × 540 is plenty.</p><div data-shot="new-scene" data-cap="The New scene window."></div></li>
 <li data-title="Draw the ground and ball"><p>Draw a ground line. Add a second raster layer for the ball. Pick the circle shape (<kbd>4</kbd>) and draw a ball near the top left.</p><div data-shot="fill-before" data-cap="Frame 1 before color."></div></li>
