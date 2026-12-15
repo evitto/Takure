@@ -1,6 +1,6 @@
 # Unused and unnecessary files: audit
 
-Audited 2026-12-15 on `main` at `349efd2` (33 tracked files). **Nothing has been deleted or changed**; this file is the only addition.
+Audited 2026-12-15 on `main` at `349efd2` (29 tracked files). **Nothing has been deleted or changed**; this file is the only addition.
 
 ## Summary
 
