@@ -247,7 +247,7 @@ input[type=color]:disabled{opacity:.35}
 #tb .grp,#mvb .grp{display:none}#subfold{display:none}
 @media (max-width:820px),(max-height:500px){#tb .grp,#mvb .grp{display:flex}
 #mvb [data-a=tsc],#mvb [data-a=taud],#mvb [data-a=tvid],#mvb [data-a=tvid]+i,#mvb [data-a=imp],#mvb [data-a=impv]{display:none}
-#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lvid]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
+#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lcam],#tb [data-a=lcam]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
 #tb #cw,#tb #fps,#mvb #mvz{display:none}
 /* the onion skin row: tighter, and its boxes shrink so it never runs off the screen */
 /* boiling settings: one drag / tap box each, so the panel is narrower */
@@ -292,6 +292,13 @@ input[type=color]:disabled{opacity:.35}
 #keyviz span.out{opacity:0}
 #ws.tlc #keyviz{bottom:46px}
 
+/* camera layer: its keys are frames, its panel has no flip buttons */
+.vxp.cam [data-k=fh],.vxp.cam [data-k=fv]{display:none}
+.lane .key{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ffd24a;box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none;z-index:1}.lane .key.lin{border-radius:1px;transform:rotate(45deg) scale(.9)}.lane .key.hd{background:radial-gradient(#000 0 2px,#ffd24a 2.5px)}.lane .key.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #000}
+[data-theme] .lane.camlane{background-image:linear-gradient(#ffffff2e,#ffffff2e);background-size:100% 1px;background-position:0 50%;background-repeat:no-repeat}[data-theme=light] .lane.camlane{background-image:linear-gradient(#0003,#0003)}[data-theme=light] .lane .key{box-shadow:0 0 0 1px #0008}[data-theme=light] .lane .key.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #000}
 
 .clip .hnl{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:#fff3;border-radius:3px 0 0 3px;z-index:1}.clip:hover .hnl{background:#fff7}[data-theme=light] .clip .hnl{background:#0002}[data-theme=light] .clip:hover .hnl{background:#0004}
 #busy{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0005;cursor:progress}#busy[hidden]{display:none}#busy>div{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:10px;box-shadow:0 6px 24px #0008;font-size:14px}#busy i{width:22px;height:22px;border:3px solid var(--b);border-top-color:var(--a);border-radius:50%;animation:busyspin .8s linear infinite}@keyframes busyspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#busy i{animation-duration:2.4s}}
+
+/* camera keys: popped when held by a finger, with a roomier touch target */
+.lane .key.lp{filter:brightness(1.35);animation:lpop .35s ease-out}@media (any-pointer:coarse){.lane .key::after{content:'';position:absolute;inset:-9px}}

@@ -7,6 +7,7 @@ page('layers','Layer types and every control on a layer row.',`
 <tr><td><dfn>Vector</dfn></td><td>Editable lines, filled shapes and boiling</td></tr>
 <tr><td>Audio</td><td>Music, dialogue, sound effects</td></tr>
 <tr><td>Video</td><td>Reference footage, or a video in the picture</td></tr>
+<tr><td><dfn>Camera</dfn></td><td>Pan, zoom and rotate the view over time (one per scene)</td></tr>
 </tbody></table>
 <div data-shot="media-layers" data-cap="Raster, audio and video layers in one scene."></div>
 <h2 id="row">The layer row</h2>
@@ -21,6 +22,10 @@ page('layers','Layer types and every control on a layer row.',`
 </tbody></table>
 <p>Audio layers have mute instead; video layers have visibility and mute. Vector layers also have a boiling preview button.</p>
 <div data-shot="layer-menu" data-cap="The layer menu."></div>
+<h2 id="camera">Camera</h2>
+<p>Add a camera layer with its button next to the video layer button. Its timeline row is a slim <dfn>key row</dfn>: each marker is a key. Camera timing is in seconds, not frames, so a key can be placed between frames, and changing the frame rate does not move it. The row is a plain line, not divided into frames, and while the camera layer is selected, dragging the playhead on the ruler or on that line moves it smoothly, not frame by frame. A key sticks to a frame line only when it is very close (hold Alt to never stick). While playing, the camera moves smoothly between frames. With the camera layer selected, a box shows the camera frame. Drag it to pan, drag a corner to zoom (a box half the size zooms in twice), turn it to rotate, or type X, Y, Scale and Rotate in the panel. Changing the box on a frame that is not a key makes that frame a key. Between two keys the camera moves smoothly from one pose to the next; before the first and after the last it holds. To keep it still for a while, add a key with the same pose. Double-click the key row (or press New frame) to add a key, click a key to go to it, drag it to move it in time, and press Delete frame to remove the selected keys.</p>
+<p>When you add the camera you are asked for its size (the canvas size by default); change it later from the layer's three dots menu, <em>Camera size…</em>. A camera smaller than the canvas zooms in; a different shape leaves bars. While the camera layer is selected, a yellow line shows the path through the keys with a square anchor on each: click an anchor to go to that key, drag it to move the key, drag a round handle to bend the path. Right-click an anchor, or a key on the timeline, to choose <em>Ease</em> (curved path, gentle start and end; round marker) or <em>Linear</em> (corner, constant speed; diamond marker). <em>Handles</em> switches the key's own handles on so you can drag them; switching it off goes back to the automatic curve. The first camera frame has a blue border and the last a red one.</p>
+<p>The page is always drawn flat while you work. The camera shows when you play, export, and in Movie Maker. The eye turns it off and the padlock locks it. Drawings outside the canvas (overscan) come into view when the camera moves over them. A camera zoomed in enlarges raster drawings, so they get soft; vector drawings are redrawn sharp.</p>
 <h2 id="lock">Locked layers</h2>
 <p>A locked layer is hatched and cannot be drawn on, erased, filled, transformed, cut, deleted from or retimed. The color picker still works.</p>
 <h2 id="several">Change several layers at once</h2>
