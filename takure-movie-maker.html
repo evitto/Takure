@@ -64,9 +64,9 @@ const put=(g,b,mt,so,len)=>{const sk=Math.max(0,T0-mt);if(sk>=len-1e-4)return;co
 for(const tr of d.tracks){const g=ctx.createGain();g.gain.value=tr.mute?0:tr.type=='audio'?tr.vol:1;g.connect(dst);if(live)MV.g.set(tr.id,g);
 if(tr.type=='audio'||tr.type=='video'){for(const c of tr.clips){const b=AUDIO.buf.get(c.src);if(b)for(const z of mvSegs(tr,c,d))put(g,b,z.t,z.o,z.d)}continue}
 for(const c of tr.clips){const sd=MVS.get(c.sid);if(!sd)continue;for(const z of mvSegs(tr,c,d)){const off=sd.start/sd.fps+z.o;for(const l of sd.layers){if(!isAL(l)||l.mute)continue;const g2=ctx.createGain();g2.gain.value=l.vol;g2.connect(g);for(const a of l.aclips){const b=AUDIO.buf.get(a.src);if(!b)continue;const s0=Math.max(a.t,off),s1=Math.min(a.t+a.d,off+z.d);if(s1>s0)put(g2,b,z.t+s0-off,a.o+s0-a.t,s1-s0)}}}}}}
-function mvPlay(){if(MV.play)return mvStop();if(!mvEnd(MV.d))return;const[a,b]=mvRng();if(!(b>a))return;if(MV.T<a-1e-3||MV.T>=b-1e-3)MV.T=a;MV.play=1;MV.pr=[a,b];MV.p0=MV.T;MV.pt=performance.now();mvAudio(MV.d,MV.T,0,0,1);mvBtn();
-const f=()=>{if(!MV.play)return;let T=MV.p0+(performance.now()-MV.pt)/1000;const[a,e]=MV.pr;if(T>=e){if(MV.loop){MV.p0=T=a;MV.pt=performance.now();mvAudio(MV.d,a,0,0,1)}else{MV.T=e;return mvStop()}}MV.T=T;mvDraw();mvPH();mvTime();MV.raf=requestAnimationFrame(f)};MV.raf=requestAnimationFrame(f)}
-function mvStop(){MV.play=0;cancelAnimationFrame(MV.raf);audioStop();if(MV.d){MV.T=mvQ(MV.T);mvBtn();mvDraw();mvPH();mvTime()}}
+function mvPlay(){if(MV.play)return mvStop();if(!mvEnd(MV.d))return;const[a,b]=mvRng();if(!(b>a))return;if(MV.T<a-1e-3||MV.T>=b-1e-3)MV.T=a;MV.play=1;MV.pr=[a,b];MV.p0=MV.T;MV.pt=performance.now();mvAudio(MV.d,MV.T,0,0,1);mvBtn();fpsReset();
+const f=()=>{if(!MV.play)return;let T=MV.p0+(performance.now()-MV.pt)/1000;const[a,e]=MV.pr;if(T>=e){if(MV.loop){MV.p0=T=a;MV.pt=performance.now();mvAudio(MV.d,a,0,0,1)}else{MV.T=e;return mvStop()}}MV.T=T;mvDraw();mvPH();mvTime();fpsTick(MV.d.fps||24);MV.raf=requestAnimationFrame(f)};MV.raf=requestAnimationFrame(f)}
+function mvStop(){MV.play=0;fpsReset();cancelAnimationFrame(MV.raf);audioStop();if(MV.d){MV.T=mvQ(MV.T);mvBtn();mvDraw();mvPH();mvTime()}}
 function mvSeek(T){if(MV.play)mvStop();MV.T=mvQ(Math.max(0,T));mvDraw();mvPH();mvTime()}
 /* UI */
 const mvBtns={home:'home',undo:'undo',redo:'redo',save:'save',fs:'fs',set:'set',vzin:'zin',vzout:'zout',vfit:'fit',vact:'act',zoom:'zoom'};
