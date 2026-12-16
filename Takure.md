@@ -160,7 +160,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
-- **Camera layer** (scene): keys on a `camera` layer (`layer.keys`, own slim key row, Linear / Ease + optional handles), applied by `paintAll` in playback, export and the movie; see Takure-Animate.md > Camera layer. Core: `camOf`, `camItem`, `camEnsure`, `CAMZ`.
+- **Camera layer** (scene): keys on a `camera` layer (`layer.keys`, own slim key row, Linear / Ease with separate ease in / out + optional handles), camera view toggle (`S.cv`), key jump shortcuts, applied by `paintAll` in playback, export and the movie; see Takure-Animate.md > Camera layer. Core: `camOf`, `camItem`, `camEnsure`, `CAMZ`.
 - Boiling lines on vector strokes (`stroke.boil`), with a panel at the right of the canvas.
 - Security: project files are cleaned while parsing (`safeJSON`); use it for any new place that reads a `.takure` file.
 - Brush textures; vector strokes are painted with their full brush; per-frame vector render cache; history shares stroke node lists (`cl`), so never edit a node list in place.
