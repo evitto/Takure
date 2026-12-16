@@ -714,7 +714,7 @@ function vsPick(){if(!S.doc||S.play||(S.tool!='select'&&S.tool!='node'))return n
 /* the toolbar follows the selection: refresh it only when what it shows changes */
 function vSync(){const g=vsPick(),k=g?S.tool+'|'+g.sts.map(s=>s.s+':'+(s.br?s.br.id+s.br.name:'')+JSON.stringify(s.boil||0)).join():boilNew()?'new':'';if(k!==S.vsig){S.vsig=k;renderBP();boilUI()}const a=g?g.sts.map(s=>[s.c,s.fc,s.ns,s.z,s.o].join()).join(';'):k?[BID,S.op,S.color].join():'';if(a!==S.asig){S.asig=a;boilUI()}}
 /* change color (color panel), size ([ ] or the Size box, v = value) or brush (v = brush) of the picked strokes; repeats of one kind within 1.2 s share one undo step */
-function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||S.vak!=k||k=='b'||Date.now()-S.vap>1200)snap();S.vap=Date.now();S.vak=k;for(const st of g.sts){if(k=='boil'){st.boil={...(st.boil||{...BOIL_DEF,on:0}),...up};if(!st.boil.sd)st.boil.sd=boilRand()}else if(k=='c'){if(st.ns&&st.fc)st.fc=S.color;else st.c=S.color}else if(k=='ap')for(const x in up){if(x=='o')st.o=up.o;else if(up[x])st[x]=up[x];else delete st[x]}else if(k=='b')st.br=vBr(up);else if(k=='w')st.s=up;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
+function vApply(k,up){if(S.vin)return;const l=S.doc&&L(),g=vsGet();if(!g||!VSEL()||l.locked||cyBlock())return;S.vin=1;try{if(!S.vap||S.vak!=k||k=='b'||Date.now()-S.vap>1200)snap();S.vap=Date.now();S.vak=k;for(const st of g.sts){if(k=='boil'){st.boil={...(st.boil||{...BOIL_DEF,on:0}),...up};if(!st.boil.sd)st.boil.sd=boilRand()}else if(k=='fc'){if(st.fc)st.fc=up}else if(k=='c'){if(st.ns&&st.fc)st.fc=S.color;else st.c=S.color}else if(k=='ap')for(const x in up){if(x=='o')st.o=up.o;else if(up[x])st[x]=up[x];else delete st[x]}else if(k=='b')st.br=vBr(up);else if(k=='w')st.s=up;else st.s=Math.min(5000,Math.max(.5,up?Math.max(st.s+1,Math.round(st.s*1.15)):Math.min(st.s-1,Math.round(st.s/1.15))))}change()}finally{S.vin=0}}
 function vecApply(){vApply('c')}
 /* ---------- Boiling panel: right side of the canvas, collapsible. With picked vector strokes it edits them; with the brush on a vector layer it sets up the strokes drawn next ---------- */
 /* [group, [key, label, min, max, step, full name]] */
@@ -776,16 +776,23 @@ $('.pfd',BOILP).onclick=e=>{e.currentTarget.blur();boilShow(BOILTAB,BOILOPEN?0:1
 /* ----- Stroke & Fill rows: the picked paths, or the strokes drawn next ----- */
 function apUI(g){const q=k=>$(`[data-a=${k}]`,BOILP),sts=g&&g.sts,box=(k,n,all)=>{const c=q(k);c.checked=n==all;c.indeterminate=n>0&&n<all};
 if(g){const n=sts.length;box('st',sts.filter(s=>!s.ns).length,n);box('fl',sts.filter(s=>s.fc).length,n);box('z',sts.filter(s=>s.z).length,n)}else{box('st',APNEW.ns?0:1,1);box('fl',APNEW.fill?1:0,1);box('z',APNEW.z?1:0,1)}
-q('stc').style.background=g?sts[0].c:S.color;const fc=g?(sts.find(s=>s.fc)||{}).fc:APNEW.fill&&APNEW.fc;q('flc').style.background=fc||'';q('flc').classList.toggle('none',!fc);
+q('stc').style.background=g?sts[0].c:S.color;q('stc').classList.toggle('on',S.pt!='fl'||!fillOf());q('flc').classList.toggle('on',S.pt=='fl'&&!!fillOf());const fc=g?(sts.find(s=>s.fc)||{}).fc:APNEW.fill&&APNEW.fc;q('flc').style.background=fc||'';q('flc').classList.toggle('none',!fc);
 const sel=q('br'),id=g?(sts.every(s=>s.br&&s.br.id==(sts[0].br||{}).id)?sts[0].br.id:''):BID;sel.innerHTML=(BR.some(b=>b.id==id)?'':'<option value="" hidden></option>')+BR.map(b=>`<option value="${escH(b.id).replace(/"/g,'&quot;')}">${escH(b.name)}</option>`).join('');sel.value=BR.some(b=>b.id==id)?id:'';
 const[r,num]=$$('[data-a=o]',BOILP),o=Math.round((g?sts[0].o:S.op)*100);r.value=o;if(num!==document.activeElement)num.value=o;r.style.setProperty('--v',(o-1)/99*100);
 const x=$('[data-b=op]',BOILP),t=$('span',x);x.style.setProperty('--f',(o-1)/99*100+'%');if(t)t.textContent=o}
 function apSet(up,slide){if(vsPick()){if(!slide)S.vap=0;vApply('ap',up)}else{if('ns'in up)APNEW.ns=up.ns?1:0;if('fc'in up){APNEW.fill=up.fc?1:0;if(up.fc)APNEW.fc=up.fc}if('z'in up)APNEW.z=up.z?1:0;if('o'in up){S.op=up.o;$('#bop').value=$('#bopn').value=Math.round(up.o*100)}}}
+/* the picker (top toolbar or the colour panel) edits the fill colour while S.pt=='fl' and there is a fill to edit */
+const fillOf=()=>{const g=vsPick();return g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fill&&APNEW.fc};
+window.fillOk=()=>!BOILP.hidden&&!!fillOf();
+window.fillSet=c=>{if(vsPick())vApply('fc',c);else{APNEW.fc=c;APNEW.fill=1}boilUI()};
 BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.a;if(!k)return;const g=vsPick();
 if(k=='o'){if(i.type=='number'&&!(+i.value>=1&&+i.value<=100))return;apSet({o:+i.value/100},1)}else if(k=='st')apSet({ns:i.checked?0:1});else if(k=='z')apSet({z:i.checked?1:0});else if(k=='fl')apSet({fc:i.checked?(g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fc)||S.color:''});
 else if(k=='br'){const b=BR.find(b=>b.id==i.value);if(!b)return;if(g){S.vap=0;vApply('b',b)}else{BID=b.id;S.hardB=null;brSave()}ui()}boilUI()});
-/* the colour squares take the current colour */
-BOILP.addEventListener('click',e=>{const b=e.target.closest('button.sw');if(!b)return;b.blur();const g=vsPick();if(b.dataset.a=='flc')apSet({fc:S.color});else if(g){S.vap=0;snap();for(const s of g.sts)s.c=S.color;change()}boilUI();render()});
+/* the colour squares: the Stroke square makes the picker edit the stroke colour, the Fill square the fill colour (turning the fill on if it was off). They also open the colour panel */
+BOILP.addEventListener('click',e=>{const b=e.target.closest('button.sw');if(!b)return;b.blur();const g=vsPick(),fl=b.dataset.a=='flc';
+if(fl){if(!fillOf())apSet({fc:S.color});S.pt='fl';setColor(fillOf(),0,1)}
+else{S.pt='st';if(g){S.vap=0;snap();for(const s of g.sts)s.c=S.color;change()}setColor(S.color,0,1)}
+const cp=$('#cp');cp.hidden=false;cp.style.left=Math.max(0,Math.min(BOILP.getBoundingClientRect().left-214,innerWidth-210))+'px';boilUI();render()});
 function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
 /* small screens show one box per setting instead of the slider and number box, like the layer opacity: drag up / down, or tap to type */
 let BOILBX=null;
