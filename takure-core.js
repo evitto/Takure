@@ -725,7 +725,7 @@ $('#am').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||b.disabled)retu
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#am'))amHide()});addEventListener('keydown',e=>{if(e.key=='Escape')amHide()});$('#tl').addEventListener('scroll',amHide);
 function onDoc(mv,up){const u=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',u);document.removeEventListener('pointercancel',u);up()};document.addEventListener('pointermove',mv);document.addEventListener('pointerup',u);document.addEventListener('pointercancel',u)}
 /* the pen scrubs, selects and drags on the timelines (touch-action:none stops the browser panning); only fingers scroll them */
-for(const el of [$('#tl'),$('#mvtl')].filter(Boolean))el.addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||e.target.closest('.clip,.aclip,.mc,.rg,.mrg,.op,.grip,.rz,.num,.rul'))return;const x0=e.clientX,y0=e.clientY,l0=el.scrollLeft,t0=el.scrollTop;onDoc(ev=>{el.scrollLeft=l0-(ev.clientX-x0);el.scrollTop=t0-(ev.clientY-y0)},()=>{})});
+for(const el of [$('#tl'),$('#mvtl')].filter(Boolean))el.addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||e.target.closest('.clip,.aclip,.mc,.rg,.mrg,.op,.grip,.rz,.num,.rul,.key'))return;const x0=e.clientX,y0=e.clientY,l0=el.scrollLeft,t0=el.scrollTop;onDoc(ev=>{el.scrollLeft=l0-(ev.clientX-x0);el.scrollTop=t0-(ev.clientY-y0)},()=>{})});
 /* hold Space and drag (pen, mouse or finger) on a timeline to pan it. In the movie editor Space still plays / pauses, on release, when no pan happened */
 const TSP={on:0,used:0};
 const tspOk=e=>!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.target.isContentEditable&&!$('dialog[open]')&&(!$('#ws').hidden||($('#mv')&&!$('#mv').hidden));
@@ -767,14 +767,14 @@ function fsLeave(){fsClean(0);fsDrop()}
 for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>{if(FS.mine&&!FS.on()){FS.mine=0;fsClean(0)}});
 /* a finger has to rest on a start / end flag (long tap) before it can move it; moving early, lifting or a second finger calls it off.
    go() then starts the same drag the mouse starts at once */
-function flagHold(e,el,go){const x0=e.clientX,y0=e.clientY,id=e.pointerId,D=document;
+function flagHold(e,el,go,msg){const x0=e.clientX,y0=e.clientY,id=e.pointerId,D=document;
 const off=()=>{clearTimeout(t);D.removeEventListener('pointermove',mv,true);D.removeEventListener('pointerup',off,true);D.removeEventListener('pointercancel',off,true)};
 const mv=ev=>{if(ev.pointerId==id&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8)off()};
 const done=()=>{el.classList.remove('lp');removeEventListener('pointerup',done,true);removeEventListener('pointercancel',done,true)};
-const t=setTimeout(()=>{off();navigator.vibrate&&navigator.vibrate(12);el.classList.add('lp');flagPing(el);addEventListener('pointerup',done,true);addEventListener('pointercancel',done,true);go()},380);
+const t=setTimeout(()=>{off();navigator.vibrate&&navigator.vibrate(12);el.classList.add('lp');flagPing(el,msg);addEventListener('pointerup',done,true);addEventListener('pointercancel',done,true);go()},380);
 D.addEventListener('pointermove',mv,true);D.addEventListener('pointerup',off,true);D.addEventListener('pointercancel',off,true)}
 /* the finger hides the flag, so a wide ring spreads out around it and a message says it can be dragged */
-function flagPing(el){const r=el.getBoundingClientRect(),o=document.createElement('div');o.className='fping';o.style.left=r.left+r.width/2+'px';o.style.top=r.top+r.height/2+'px';o.onanimationend=()=>o.remove();document.body.appendChild(o);note((el.closest('.s')?'Start':'End')+' flag ready: drag to move it')}
+function flagPing(el,msg){const r=el.getBoundingClientRect(),o=document.createElement('div');o.className='fping';o.style.left=r.left+r.width/2+'px';o.style.top=r.top+r.height/2+'px';o.onanimationend=()=>o.remove();document.body.appendChild(o);note(msg||(el.closest('.s')?'Start':'End')+' flag ready: drag to move it')}
 /* ---------- Small screens: one toolbar button (class grp) that opens a short menu in place of several. groups: {button's data-a: [[action, icon, label]]} ---------- */
 Object.assign(I,{addm:'<path d="M3 8l8-4 8 4-8 4zM3 13l8 4 2-1"/><path d="M18 14v7M14.5 17.5h7"/>',impm:'M12 4v10M8 10l4 4 4-4M5 16v4h14v-4'});
 function tbGroups(bar,groups,run){const m=document.createElement('div');m.className='tbm';m.hidden=true;document.body.appendChild(m);let at='';const hide=()=>{m.hidden=true;at=''};

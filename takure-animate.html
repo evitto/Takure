@@ -100,15 +100,20 @@ S.lid=l.id;go(col);
 if(cl&&cl.f&&can&&ce){e.preventDefault();drag(e,ce,cl)}});
 /* the camera's own key row: click a key = select and go there, drag = move it in time (Shift / Ctrl adds to the selection), click empty = go to that frame, double-click empty = add a key */
 /* scrubbing the playhead on the camera row or its ruler: follows the pointer exactly, not frame by frame */
-function camScrub(e,el){const r=()=>el.getBoundingClientRect().left,at=ev=>(ev.clientX-r())/S.cw-.5;e.preventDefault();S.nc=1;camGo(at(e));const mv=ev=>camGo(at(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+function camScrub(e,el){const r=()=>el.getBoundingClientRect().left,at=ev=>(ev.clientX-r())/S.cw-.5,rm=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};S.nc=1;
+/* a finger on the row or ruler pans the timeline: only a tap moves the playhead */
+if(e.pointerType=='touch'){const t0=e.timeStamp,far=()=>Math.hypot(ev0.clientX-e.clientX,ev0.clientY-e.clientY);let ev0=e;var mv=ev=>{ev0=ev},up=ev=>{rm();if(ev.type=='pointerup'&&far()<10&&ev.timeStamp-t0<500)camGo(at(ev))};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
+e.preventDefault();camGo(at(e));var mv=ev=>camGo(at(ev)),up=()=>rm();addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 function camLaneDown(e,l,lane,tg){const col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)),ke=tg.closest('.key'),multi=e.ctrlKey||e.metaKey||e.shiftKey;S.csel.clear();S.asel.clear();S.lid=l.id;
 if(!ke){if(!multi)S.ksel=new Set();return camScrub(e,lane)}
 const k=l.keys.find(x=>x.id==ke.dataset.k);if(!k)return;if(multi){S.ksel.has(k.id)?S.ksel.delete(k.id):S.ksel.add(k.id);return paintTL()}
 if(!S.ksel.has(k.id))S.ksel=new Set([k.id]);e.preventDefault();camGo(k.t*S.doc.fps);
-const F=S.doc.fps,g=l.keys.filter(x=>S.ksel.has(x.id)).map(x=>({k:x,t:x.t*F,el:$(`#tl .key[data-k="${x.id}"]`)})),min=Math.min(...g.map(x=>x.t));let m=0,dx=0;
+const run=()=>{const F=S.doc.fps,g=l.keys.filter(x=>S.ksel.has(x.id)).map(x=>({k:x,t:x.t*F,el:$(`#tl .key[data-k="${x.id}"]`)})),min=Math.min(...g.map(x=>x.t));let m=0,dx=0;
 const mv=ev=>{const raw=(ev.clientX-e.clientX)/S.cw;if(!m){if(Math.abs(ev.clientX-e.clientX)<4)return;m=1;snap()}let n=camSnap(g[0].t+raw,ev.altKey)-g[0].t;n=Math.max(-min,n);if(Math.abs(n-dx)*S.cw<.5)return;if(g.some(x=>l.keys.some(o=>!S.ksel.has(o.id)&&Math.abs(o.t*F-(x.t+n))*S.cw<3)))return;dx=n;for(const x of g){x.k.t=camSec(x.t+dx);x.el.style.left=`calc(${x.k.t*F+.5} * var(--cw,22px))`}camGo(k.t*F)},
 up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(m){l.keys.sort((a,b)=>a.t-b.t);S.ct=null;change()}};
-addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
+/* a finger has to rest on the key first, like the start / end flags */
+e.pointerType=='touch'?flagHold(e,ke,run,'Camera key ready: drag to move it'):run()}
 /* double-clicking a cycle opens Edit cycle */
 $('#tl').addEventListener('dblclick',e=>{if(S.ptype!='mouse')return;tlDblCycle(e)});
 $('#tl').addEventListener('dblclick',e=>{if(S.ptype=='mouse')tlDblLane(e)});
