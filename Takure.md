@@ -160,6 +160,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
+- **Camera layer** (scene): keys on a `camera` layer (`layer.keys`, own slim key row, Linear / Ease with separate ease in / out + optional handles), camera view toggle (`S.cv`), key jump shortcuts, applied by `paintAll` in playback, export and the movie; see Takure-Animate.md > Camera layer. Core: `camOf`, `camItem`, `camEnsure`, `CAMZ`.
 - Boiling lines on vector strokes (`stroke.boil`), with a panel at the right of the canvas.
 - Security: project files are cleaned while parsing (`safeJSON`); use it for any new place that reads a `.takure` file.
 - Brush textures; vector strokes are painted with their full brush; per-frame vector render cache; history shares stroke node lists (`cl`), so never edit a node list in place.
@@ -168,6 +169,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 - Saving: `docBlob(d)` (same bytes as `docJSON`) encodes big strings once (`BC`, `blobOf`) and reuses them, so an autosave only re-encodes changed drawings; `blobWarm()` does the first encode in small slices after opening. `render()` is now coalesced to one repaint per animation frame (`render.now()` paints at once; `renderNow` is the body).
 - Vector layers: select tool picks / moves / scales / rotates / deletes / copies / recolors strokes, new Node tool (N) edits Bezier anchors and handles; see Takure-Animate.md.
 - Vector layers: new Bezier stroke format (breaking, old strokes are skipped), smoothing on pen-up, pen pressure width, cutting eraser; see Takure-Animate.md.
+- Idle pre-render (`IW` in `takure-core.js`): when the pointer and keys have been still for 0.9 s, the loop's frames are painted one drawing at a time into the vector render cache (`VFC`), so Play starts at once; it restarts when the scene signature changes, stops at 70% of `VFMAX`, and is off with a camera layer or video. `play()` waits for all frames up to 12 s (press Play again to cancel). Stamped brush strokes cost about 1-3 ms each to build, plain lines about 0.1 ms.
 - Playback buffering: `play()` decodes about half a second of frames ahead of the playhead (`pending(t)`, `ahead`, wraps when looping) and starts frames + sound once the first 3 frames are loaded (1.5 s at most); `img()` calls `decode()` when it creates an image. Headless tests showed 0-1 blank frames either way, so the gain on real hardware is unmeasured.
 - Added the Last frame button and shortcut; Movie Maker timeline now pans with the middle mouse button and its wheel over the layer column scrolls (as in Animate).
 
