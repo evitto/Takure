@@ -110,7 +110,7 @@ const k=l.keys.find(x=>x.id==ke.dataset.k);if(!k)return;if(multi){S.ksel.has(k.i
 if(!S.ksel.has(k.id))S.ksel=new Set([k.id]);e.preventDefault();camGo(k.t*S.doc.fps);
 const run=()=>{const F=S.doc.fps,g=l.keys.filter(x=>S.ksel.has(x.id)).map(x=>({k:x,t:x.t*F,el:$(`#tl .key[data-k="${x.id}"]`)})),min=Math.min(...g.map(x=>x.t));let m=0,dx=0;
 const mv=ev=>{const raw=(ev.clientX-e.clientX)/S.cw;if(!m){if(Math.abs(ev.clientX-e.clientX)<4)return;m=1;snap()}let n=camSnap(g[0].t+raw,ev.altKey)-g[0].t;n=Math.max(-min,n);if(Math.abs(n-dx)*S.cw<.5)return;if(g.some(x=>l.keys.some(o=>!S.ksel.has(o.id)&&Math.abs(o.t*F-(x.t+n))*S.cw<3)))return;dx=n;for(const x of g){x.k.t=camSec(x.t+dx);x.el.style.left=`calc(${x.k.t*F+.5} * var(--cw,22px))`}camGo(k.t*F)},
-up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(m){l.keys.sort((a,b)=>a.t-b.t);S.ct=null;change()}};
+up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(m){l.keys.sort((a,b)=>a.t-b.t);S.cpose=null;change()}};
 addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
 /* a finger has to rest on the key first, like the start / end flags */
 e.pointerType=='touch'?flagHold(e,ke,run,'Camera key ready: drag to move it'):run()}
