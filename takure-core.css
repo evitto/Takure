@@ -294,4 +294,5 @@ input[type=color]:disabled{opacity:.35}
 
 /* camera layer: its keys are frames, its panel has no flip buttons */
 .vxp.cam [data-k=fh],.vxp.cam [data-k=fv]{display:none}
-.clip.cam{background-color:#4b6a9a}.lane.col .clip.cam{background-color:color-mix(in srgb,var(--lc) 70%,#4b6a9a)}[data-theme=light] .clip.cam{background-color:#8fb0e0}
+.lane .key{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ffd24a;box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none;z-index:1}.lane .key.lin{border-radius:1px;transform:rotate(45deg) scale(.9)}.lane .key.hd{background:radial-gradient(#000 0 2px,#ffd24a 2.5px)}.lane .key.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #000}
+.row .lane:has(.key){background-image:linear-gradient(to left,#303033 1px,transparent 1px)}[data-theme=light] .lane .key{box-shadow:0 0 0 1px #0008}[data-theme=light] .lane .key.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #000}
