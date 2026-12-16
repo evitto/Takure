@@ -597,7 +597,12 @@ let Q=P;for(let n=0;n<3;n++)Q=Q.map((p,i)=>{const a=Q[(i+Q.length-1)%Q.length],b
 const nd=vFit([...Q,Q[0]].map(p=>({x:p[0],y:p[1],w:1})),1);if(nd.length>2){const z=nd.pop();nd[0][3]=z[3];nd[0][4]=z[4]}if(out.length)nd[0][7]=1;out.push(...nd)}return out}
 /* ---------- Convert to raster ----------
 Every vector drawing becomes a picture. A boiling drawing is split only where the boil changes (slow boils hold longer), and frames that show the same picture become one held frame. Frames of different drawings are never merged, so each drawing stays its own frame */
-async function toRaster(id){const l0=S.doc.layers.find(l=>l.id==id);if(!l0||S.play)return;const ls=lyGroup(l0).filter(l=>l.type=='vector'&&!l.locked);if(!ls.length)return note('Layer is locked');cyDone();commitFloat();
+/* a spinner in the middle of the screen while something heavy runs; the page must get a chance to paint it before the work starts */
+let busyEl=null;
+async function busyOn(text){if(!busyEl){busyEl=document.createElement('div');busyEl.id='busy';busyEl.setAttribute('role','status');busyEl.innerHTML='<div><i></i><b></b></div>';document.body.appendChild(busyEl)}$('b',busyEl).textContent=text;busyEl.hidden=false;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
+const busyOff=()=>{if(busyEl)busyEl.hidden=true};
+async function toRaster(id){const t0=performance.now();await busyOn('Converting to raster…');try{await toRaster0(id)}finally{const w=400-(performance.now()-t0);if(w>0)await new Promise(r=>setTimeout(r,w));busyOff()}}
+async function toRaster0(id){const l0=S.doc.layers.find(l=>l.id==id);if(!l0||S.play)return;const ls=lyGroup(l0).filter(l=>l.type=='vector'&&!l.locked);if(!ls.length)return note('Layer is locked');cyDone();commitFloat();
 await Promise.all(ls.flatMap(l=>framesOf(l).flatMap(f=>f.strokes.flatMap(s=>s.br?[s.br.tex,s.br.tip,s.br.dtip]:[]))).filter(Boolean).map(texWait));
 snap();const W=CW(),H=CH(),fps=S.doc.fps||12,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c2=cv.getContext('2d'),seen=new Map(),boils=f=>f.strokes.some(s=>boilOf(s));
 /* the picture of a drawing at frame t */
