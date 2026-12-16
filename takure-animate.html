@@ -117,7 +117,7 @@ function tlDblLane(e){const lane=e.target.closest('.lane');if(!lane||e.target.cl
 commitFloat();snap();S.lid=l.id;makeAt(l,col,{id:uid(),img:null,strokes:[]});norm(l);S.cur=col;S.csel=new Set([clipAt(l,col).id]);fixN();syncWork();change()}
 /* rectangle select: drag from an empty cell or below the layers (Shift/Ctrl adds). Fingers keep scrolling */
 /* inside the lanes, or the empty space below them */
-const tlInLanes=e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();return!e.target.closest('.ctl,.cells,.rg')&&e.clientX-r.left<sc.clientWidth&&e.clientY-r.top<sc.clientHeight&&e.clientX-r.left>=CTLW};
+const tlInLanes=e=>{const sc=$('#tl'),r=sc.getBoundingClientRect();return!e.target.closest('.ctl,.cells,.rg,.key,.camlane')&&e.clientX-r.left<sc.clientWidth&&e.clientY-r.top<sc.clientHeight&&e.clientX-r.left>=CTLW};
 $('#tl').addEventListener('pointerdown',e=>{if(e.button||S.ce||e.pointerType=='touch'||e.target.closest('.clip,.aclip')||!tlInLanes(e))return;tlBox(e)});
 function tlBox(e){const sc=$('#tl'),r=sc.getBoundingClientRect();e.preventDefault();const add=e.ctrlKey||e.metaKey||e.shiftKey,at=ev=>{const b=$('#tlin').getBoundingClientRect();return[Math.max(CTLW,ev.clientX-b.left),ev.clientY-b.top]},a=at(e),base=new Set(add?S.csel:[]),abase=new Set(add?S.asel:[]);let box=null;S.cd=1;
 onDoc(ev=>{if(ev.clientX>r.right-30)sc.scrollLeft+=24;else if(ev.clientX<r.left+CTLW+30)sc.scrollLeft-=24;const q=at(ev);if(!box){if(Math.hypot(q[0]-a[0],q[1]-a[1])<5)return;box=document.createElement('div');box.className='mq';$('#tlin').appendChild(box)}
