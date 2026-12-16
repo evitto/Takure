@@ -102,9 +102,9 @@ if(cl&&cl.f&&can&&ce){e.preventDefault();drag(e,ce,cl)}});
 function camLaneDown(e,l,lane,tg){const col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)),ke=tg.closest('.key'),multi=e.ctrlKey||e.metaKey||e.shiftKey;S.csel.clear();S.asel.clear();S.lid=l.id;
 if(!ke){if(!multi)S.ksel=new Set();return go(col)}
 const k=l.keys.find(x=>x.id==ke.dataset.k);if(!k)return;if(multi){S.ksel.has(k.id)?S.ksel.delete(k.id):S.ksel.add(k.id);return paintTL()}
-if(!S.ksel.has(k.id))S.ksel=new Set([k.id]);e.preventDefault();go(Math.round(k.t));
-const g=l.keys.filter(x=>S.ksel.has(x.id)).map(x=>({k:x,t:x.t,el:$(`#tl .key[data-k="${x.id}"]`)})),min=Math.min(...g.map(x=>x.t));let m=0,dx=0;
-const mv=ev=>{const raw=(ev.clientX-e.clientX)/S.cw;if(!m){if(Math.abs(ev.clientX-e.clientX)<4)return;m=1;snap()}let n=camSnap(g[0].t+raw,ev.altKey)-g[0].t;n=Math.max(-min,Math.round(n*100)/100);if(n==dx)return;if(g.some(x=>l.keys.some(o=>!S.ksel.has(o.id)&&Math.abs(o.t-(x.t+n))<.05)))return;dx=n;for(const x of g){x.k.t=Math.round((x.t+dx)*100)/100;x.el.style.left=`calc(${x.k.t+.5} * var(--cw,22px))`}S.cur=Math.max(0,Math.round(k.t));head();render()},
+if(!S.ksel.has(k.id))S.ksel=new Set([k.id]);e.preventDefault();go(Math.round(k.t*S.doc.fps));
+const F=S.doc.fps,g=l.keys.filter(x=>S.ksel.has(x.id)).map(x=>({k:x,t:x.t*F,el:$(`#tl .key[data-k="${x.id}"]`)})),min=Math.min(...g.map(x=>x.t));let m=0,dx=0;
+const mv=ev=>{const raw=(ev.clientX-e.clientX)/S.cw;if(!m){if(Math.abs(ev.clientX-e.clientX)<4)return;m=1;snap()}let n=camSnap(g[0].t+raw,ev.altKey)-g[0].t;n=Math.max(-min,n);if(Math.abs(n-dx)*S.cw<.5)return;if(g.some(x=>l.keys.some(o=>!S.ksel.has(o.id)&&Math.abs(o.t*F-(x.t+n))*S.cw<3)))return;dx=n;for(const x of g){x.k.t=camSec(x.t+dx);x.el.style.left=`calc(${x.k.t*F+.5} * var(--cw,22px))`}S.cur=Math.max(0,Math.round(k.t*F));head();render()},
 up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(m){l.keys.sort((a,b)=>a.t-b.t);S.ct=null;change()}};
 addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 /* double-clicking a cycle opens Edit cycle */
@@ -204,7 +204,7 @@ if(k=='c'){if(!tlCopy())return}else{if(!hasTLCB())return;if(S.play)play();tlPast
 function setTiming(v){if(S.ce)return cyTime(v);const g=selected(),n=clamp(Math.round(v)||0,0,999);if(!n||!g.some(x=>x.c.d!=n))return;commitFloat();snap();for(const x of g)setDur(x.l,x.c,n);fixN();syncWork();change()}
 $('#tl').addEventListener('contextmenu',e=>{const lane=e.target.closest('.lane');if(!lane)return;e.preventDefault();if(lane.classList.contains('aud')||lane.classList.contains('lk'))return;if(S.play)play();commitFloat();
 const l=S.doc.layers.find(x=>x.id==lane.dataset.l),col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)),ed=ceInfo();
-if(l.type=='camera'){const ke=e.target.closest('.key'),k=ke&&l.keys.find(x=>x.id==ke.dataset.k),m=$('#fm');S.lid=l.id;S.csel=new Set();if(k&&!S.ksel.has(k.id))S.ksel=new Set([k.id]);if(!k)S.ksel=new Set();S.kcol=camSnap((e.clientX-lane.getBoundingClientRect().left)/S.cw-.5,e.altKey);go(k?Math.round(k.t):col);
+if(l.type=='camera'){const ke=e.target.closest('.key'),k=ke&&l.keys.find(x=>x.id==ke.dataset.k),m=$('#fm');S.lid=l.id;S.csel=new Set();if(k&&!S.ksel.has(k.id))S.ksel=new Set([k.id]);if(!k)S.ksel=new Set();S.kcol=camSnap((e.clientX-lane.getBoundingClientRect().left)/S.cw-.5,e.altKey);go(k?Math.round(k.t*S.doc.fps):col);
 for(const b of $$('[data-f]',m))b.hidden=true;$('#fm_d').parentElement.hidden=true;const ci=k?camKeys(l).filter(x=>S.ksel.has(x.c.id)):[];for(const b of $$('[data-f^=ci_]',m))b.hidden=!k;$('[data-f=kadd]',m).hidden=!!k;const dl=$('[data-f=del]',m);dl.hidden=!k;dl.disabled=false;dl.textContent=S.ksel.size>1?`Delete ${S.ksel.size} keys`:'Delete key';if(ci.length)camMarks(ci.map(x=>x.cam),b=>$(`[data-f=${b}]`,m));
 m.hidden=false;m.style.left=Math.max(4,Math.min(e.clientX,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(4,e.clientY+m.offsetHeight>innerHeight?e.clientY-m.offsetHeight:e.clientY)+'px';return}
 const c=ed?(l===ed.l&&col>=ed.s&&col<ed.s+ed.n?cySub(ed.c,col-ed.s).x:null):clipAt(l,col);
