@@ -251,7 +251,7 @@ for(let k=0;u<c.d;k++){const x=c.cy[k%c.cy.length],d=Math.min(x.d,c.d-u);h+=`<di
 const p=cyLen(c);let h='';for(let u=0,k=0;u<c.d;k++){const x=c.cy[k%c.cy.length],d=Math.min(x.d,c.d-u);if(u)h+=`<i class="${u%p?'':'run'}" style="left:calc(${u} * var(--cw,22px) - 1px)"></i>`;u+=d}
 return `<div class="clip cyc${c.cy.some(x=>has(x.f))?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" title="Cycle" style="${pos(s,c.d)}">${h}<b class="hnd" title="Hold"></b></div>`}
 /* ---------- Renderer ---------- */
-function img(s){if(!s)return null;let i=IC.get(s);if(i){IC.delete(s);IC.set(s,i)}if(!i){if(IC.size>400){let n=0;for(const k of IC.keys()){IC.delete(k);if(++n>=100)break}}i=new Image();i.onload=()=>{syncWork();render()};i.src=s;i.decode().catch(()=>{});IC.set(s,i)}return i.complete&&i.naturalWidth?i:null}
+function img(s){if(!s)return null;let i=IC.get(s);if(i){IC.delete(s);IC.set(s,i)}if(!i){if(IC.size>400){let n=0;for(const k of IC.keys()){IC.delete(k);if(++n>=100)break}}i=new Image();/* an image only counts as ready once it is decoded: Safari draws a loaded but not yet decoded image as nothing, which wiped the raster work canvas when a stroke was saved */const ok=()=>{i.rd=1;syncWork();render()};i.src=s;i.decode().then(ok,()=>{i.onload=ok;if(i.complete&&i.naturalWidth)ok()});IC.set(s,i)}return i.rd&&i.complete&&i.naturalWidth?i:null}
 /* drawings shown at time t (visible raster layers) that are still loading; a broken image counts as settled */
 function pending(t){const o=[];for(const l of S.doc.layers){if(!l.vis||l.type!='raster')continue;const f=fa(l,t);if(!f||!f.img)continue;const i=IC.get(f.img);if(!i||!i.complete)o.push(f.img)}return o}
 /* ---------- Vector strokes ----------
