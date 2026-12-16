@@ -19,7 +19,7 @@ function marks(){const d=S.doc,a=$('#tl .rg.s'),b=$('#tl .rg.e');if(!a)return;a.
 a.title=`Start: frame ${d.start+1-(d.z||0)}`;b.title=`End: frame ${d.end+1-(d.z||0)}`}
 function tl(){const d=S.doc,n=tlLen();let h=`<div id="tlin"><div class="row"><div class="ctl">${lycBtn()}${tlcBtn}<b class="rz" title="Resize"></b></div><div class="cells">`;for(let i=0;i<n;i++)h+=numCell(i);h+='</div></div>';
 for(const l of [...d.layers].reverse()){if(isAL(l)){h+=audRow(l,n);continue}h+=`<div class="row" data-r="${l.id}"><div class="ctl${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'}"><button class="grip" title="Reorder">${ic('grip')}</button><span class="ty" title="${l.type=='raster'?'Raster':'Vector'} layer">${ic(l.type=='raster'?'ras':'vec')}</span><span class="nm" title="Rename">${l.name.replace(/</g,'&lt;')}</span><span class="ch" title="${l.name.replace(/</g,'&lt;').replace(/\"/g,'&quot;')}">${chOf(l.name)}</span><div class="op" title="Opacity" style="--f:${Math.round(l.op*100)}%"><span>${Math.round(l.op*100)}%</span></div>${btn(l.vis?'eye':'eyeoff','Visibility',l.vis?'':'')}${l.type=='raster'?btn('lock','Alpha lock',l.lock?'on':''):''}${btn('onion','Onion skin',l.onion?'on':'')}${l.type=='vector'?btn(...BOIL_BTN[+l.boilStop||0]).replace(/data-a="\w+"/,'data-a="boil"'):''}${lkBtn(l)}${btn('more','Layer options')}<b class="rz" title="Resize"></b></div><div class="lane${l.id==S.lid?' a':''}${l.color?' col':''}${l.locked?' lk':''}" data-l="${l.id}" style="--lc:${l.color||'transparent'};width:calc(${n} * var(--cw,22px))">`;
-let s=0;for(const c of l.clips){if(c.cy)h+=cyHTML(l,c,s);else if(c.f)h+=`<div class="clip${c.f.img||c.f.strokes.length?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" style="left:calc(${s} * var(--cw,22px));width:calc(${c.d} * var(--cw,22px) - 1px)"><b class="hnd" title="Hold"></b></div>`;s+=c.d}
+let s=0;for(const c of l.clips){if(c.cy)h+=cyHTML(l,c,s);else if(c.f)h+=`<div class="clip${c.f.img||c.f.strokes.length?' h':''}${S.csel.has(c.id)?' sel':''}" data-c="${c.id}" style="left:calc(${s} * var(--cw,22px));width:calc(${c.d} * var(--cw,22px) - 1px)">${s?'<b class="hnl" title="Stretch from the left"></b>':''}<b class="hnd" title="Hold"></b></div>`;s+=c.d}
 h+=(l.locked?'<i class="lkh"></i>':'')+'</div></div>'}
 h+='<div id="ph"></div><div id="mk" hidden></div><div class="out l"></div><div class="out r"></div><div class="rg s" data-m="start"><b></b></div><div class="rg e" data-m="end"><b></b></div></div>';
 const sc=$('#tl');const x=sc.scrollLeft,y=sc.scrollTop;sc.innerHTML=h;{const e=!!ceInfo();$('#tlin').classList.toggle('cye',e);$('#cyb').hidden=!e}sc.scrollLeft=x;sc.scrollTop=y;marks();head();paintWaves();selBarSync();lyMark()}
@@ -93,6 +93,7 @@ const l=S.doc.layers.find(x=>x.id==lane.dataset.l),ce=tg.closest('.clip');
 if(ceInfo()){if(l===ceInfo().l)return cyDown(e,l,lane,tg);S.lid=l.id;S.csel.clear();return go(Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)))}
 if(l.locked){if(!(e.ctrlKey||e.metaKey||e.shiftKey)){S.asel.clear();S.csel.clear()}S.lid=l.id;go(Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)));return}if(isAL(l))return audDown(e,l,lane,tg);if(!(e.ctrlKey||e.metaKey||e.shiftKey))S.asel.clear();
 if(ce&&tg.classList.contains('hnd')){e.preventDefault();return stretch(e,l,ce)}
+if(ce&&tg.classList.contains('hnl')){e.preventDefault();return stretchLeft(e,l,ce)}
 const col=Math.max(0,Math.floor((e.clientX-lane.getBoundingClientRect().left)/S.cw)),cl=clipAt(l,col),multi=e.ctrlKey||e.metaKey||e.shiftKey;let can=1;
 if(cl&&cl.f){if(multi){if(S.csel.has(cl.id)){S.csel.delete(cl.id);can=0}else S.csel.add(cl.id)}else if(!S.csel.has(cl.id)){S.csel.clear();S.csel.add(cl.id)}}else if(!multi)S.csel.clear();
 S.lid=l.id;go(col);
@@ -204,6 +205,12 @@ $('#fm').oncontextmenu=e=>e.preventDefault();
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fm'))hideFM()});addEventListener('keydown',e=>{if(e.key=='Escape')hideFM()});addEventListener('resize',hideFM);$('#tl').addEventListener('wheel',hideFM,{passive:true});
 /* drag a frame's right edge. If it is part of a multi selection, every selected frame (on any layer) gets the same
    number of frames added or removed; the ones after them are pushed along */
+/* stretch a frame from its left edge: growing pushes the earlier frames left until a gap absorbs them (so it stops when there is no gap left before it); shrinking leaves a gap before the frame */
+function leftRoom(l,c){let r=0;for(const k of l.clips){if(k===c)break;if(!k.f)r+=k.d}return r}
+function setLeft(l,c,n){const f=l.clips;let i=f.indexOf(c);if(n>0){let need=n,j=i-1;while(need>0&&j>=0){if(!f[j].f){const q=Math.min(need,f[j].d);f[j].d-=q;need-=q;if(f[j].d<=0){f.splice(j,1);i--}}j--}c.d+=n-need}else if(n<0){const m=Math.min(-n,c.d-1);if(m>0){c.d-=m;f.splice(i,0,mkClip(null,m))}}norm(l)}
+function stretchLeft(e,l,ce){const c=l.clips.find(x=>x.id==ce.dataset.c);if(!c||c.cy)return;const x0=e.clientX,lo=-(c.d-1),hi=leftRoom(l,c);let n=0;S.cd=1;
+const show=()=>{const t={clips:l.clips.map(k=>({id:k.id,d:k.d,f:k.f}))};setLeft(t,t.clips.find(k=>k.id==c.id),n);let s=0;for(const k of t.clips){const el=k.f&&$(`#tl .clip[data-c="${k.id}"]`);if(el){el.style.left=`calc(${s} * var(--cw,22px))`;el.style.width=`calc(${k.d} * var(--cw,22px) - 1px)`}s+=k.d}};
+onDoc(ev=>{const v=clamp(Math.round((x0-ev.clientX)/S.cw),lo,hi);if(v!=n){n=v;show()}},()=>{S.cd=0;if(n){snap();setLeft(l,c,n);fixN();change()}else tl()})}
 function stretch(e,l,ce){const c=l.clips.find(x=>x.id==ce.dataset.c),x0=e.clientX,d0=c.d;let dd=0;S.cd=1;
 const set=S.csel.has(c.id)&&S.csel.size>1?selected().filter(x=>!x.l.locked):[{l,c}],ls=[...new Set(set.map(x=>x.l))];
 const preview=()=>{for(const ly of ls){const t={clips:ly.clips.map(k=>({id:k.id,d:k.d,f:k.f}))};for(const x of set)if(x.l===ly){const k=t.clips.find(q=>q.id==x.c.id);setDur(t,k,x.c.d+dd)}
