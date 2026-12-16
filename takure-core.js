@@ -532,7 +532,7 @@ if(S.xf){if(S.vhide&&S.xf.vec)return;const m=xfOut();if(m){o.lineWidth=1/S.z;for
 const dm=S.mk?S.selBase:s;if(dm){o.save();o.fillStyle='rgba(0,0,0,.4)';o.fillRect(0,0,CW(),CH());o.globalCompositeOperation='destination-out';selFill(o,dm);o.restore()}
 o.lineWidth=1/S.z;for(const[col,dash]of[['#fff',[]],['#000',[4/S.z,4/S.z]]]){o.strokeStyle=col;o.setLineDash(dash);o.lineDashOffset=-(S.ao||0)/S.z;if(S.mk&&S.selBase)selStroke(o,S.selBase);selStroke(o,s)}}
 addEventListener('resize',()=>overlay());
-function syncWork(){if(S.drawing||S.fl||S.xf||!S.doc)return;const l=L(),f=l&&fa(l,S.cur);sizeCv();work.width=CW();work.height=CH();S.wf=f?f.id:null;if(f&&l.type=='raster'&&f.img){const i=img(f.img);i&&dr(work.getContext('2d'),i)}}
+function syncWork(){if(S.drawing||S.fl||S.xf||!S.doc)return;const l=L(),f=l&&fa(l,S.cur);sizeCv();/* the saved picture of the frame being drawn on may still be loading (it was just made from the work canvas, and on an iPad it can take a while): keep what is drawn until it is there, so a stroke does not vanish when the pen lifts. Its own load calls this again */if(f&&l.type=='raster'&&f.img&&f.id==S.wf&&!img(f.img)&&work.width==CW()&&work.height==CH())return;work.width=CW();work.height=CH();S.wf=f?f.id:null;if(f&&l.type=='raster'&&f.img){const i=img(f.img);i&&dr(work.getContext('2d'),i)}}
 function ovl(){if(!S.doc)return;const o=$('#ovl'),w=CW()*S.z,h=CH()*S.z;o.style.width=w+'px';o.style.height=h+'px';o.style.margin=`${-h/2}px 0 0 ${-w/2}px`;o.style.boxShadow=BL()?`inset 0 0 0 ${BL()*S.z}px color-mix(in srgb,var(--out) 45%,transparent)`:'';o.style.transform=`translate(${S.px}px,${S.py}px) rotate(${S.rot||0}deg)`}
 const view=()=>{cv.classList.toggle('px',PXA&&S.z>1);ovl();overlay();bgb.style.setProperty('--cs',(16/S.z)+'px');cv.style.transform=bgb.style.transform=`translate(${S.px}px,${S.py}px) rotate(${S.rot||0}deg) scale(${S.flip?-S.z:S.z},${S.z})`;proUpd();curUpd();window.zUI&&zUI()};
 function proUpd(){const n=document.getElementById('pn');if(!n)return;const a=S.rot||0;n.setAttribute('transform',`rotate(${a})`);let d=((a%360)+540)%360-180;document.getElementById('pt').textContent=Math.round(d)+'°'}
@@ -873,7 +873,7 @@ const others=[...F.values()].filter(x=>x!==f&&x.use!='off').length;
 if(!others&&o.draws()){f.use='app';solo={id:e.pointerId,t:e.timeStamp,target:e.target,f,undo:o.mark()};return}
 let t0=e.timeStamp;
 /* a second finger takes over, unless the first one is well into a stroke */
-if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30)return stop(e);t0=solo.t;solo.f.use='nav';drop()}
+if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30)return stop(e);t0=solo.t;solo.f.use='nav';drop();o.resume&&o.resume()}
 stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length);unhold();if(qm&&g.max==2&&navs().length==2&&!g.moved)g.hold=setTimeout(openQM,450)},true);
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
 const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='app'){solo=null;return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
