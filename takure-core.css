@@ -292,4 +292,6 @@ input[type=color]:disabled{opacity:.35}
 #keyviz span.out{opacity:0}
 #ws.tlc #keyviz{bottom:46px}
 
+
+.clip .hnl{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:#fff3;border-radius:3px 0 0 3px;z-index:1}.clip:hover .hnl{background:#fff7}[data-theme=light] .clip .hnl{background:#0002}[data-theme=light] .clip:hover .hnl{background:#0004}
 #busy{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0005;cursor:progress}#busy[hidden]{display:none}#busy>div{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--p);color:var(--a);border:1px solid var(--b);border-radius:10px;box-shadow:0 6px 24px #0008;font-size:14px}#busy i{width:22px;height:22px;border:3px solid var(--b);border-top-color:var(--a);border-radius:50%;animation:busyspin .8s linear infinite}@keyframes busyspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#busy i{animation-duration:2.4s}}
