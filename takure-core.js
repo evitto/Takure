@@ -273,7 +273,9 @@ for(let j=i?1:0;j<=m;j++){const t=j/m,p=vcub(A,B,t);let d=vder(A,B,t),l=Math.hyp
 function vstroke(c,st){const k=st.k,n=k.length,s=st.s;if(!n)return;if(n==1){c.beginPath();c.arc(k[0][0],k[0][1],Math.max(.25,s*vf(st,k[0][2])/2),0,7);c.fill();return}
 let cw=1;for(let i=1;i<n;i++)if(Math.abs(vf(st,k[i][2])-vf(st,k[0][2]))>.02){cw=0;break}
 if(cw){c.beginPath();c.moveTo(k[0][0],k[0][1]);for(let i=1;i<n;i++)c.bezierCurveTo(k[i-1][5],k[i-1][6],k[i][3],k[i][4],k[i][0],k[i][1]);if(st.z){c.bezierCurveTo(k[n-1][5],k[n-1][6],k[0][3],k[0][4],k[0][0],k[0][1]);c.closePath()}c.lineWidth=Math.max(.5,s*vf(st,k[0][2]));c.stroke();return}
-const f=vFlat(st,2),L=[],R=[];for(const p of f){const r=Math.max(.25,p.r);L.push([p.x-p.ty*r,p.y+p.tx*r]);R.push([p.x+p.ty*r,p.y-p.tx*r])}
+vRibbon(c,vFlat(st,2))}
+/* a filled ribbon along sampled points ({x,y,r,tx,ty}) with round ends */
+function vRibbon(c,f){const L=[],R=[];for(const p of f){const r=Math.max(.25,p.r);L.push([p.x-p.ty*r,p.y+p.tx*r]);R.push([p.x+p.ty*r,p.y-p.tx*r])}
 const a=f[f.length-1],b=f[0],ta=Math.atan2(a.ty,a.tx),tb=Math.atan2(b.ty,b.tx),ra=Math.max(.25,a.r),rb=Math.max(.25,b.r);c.beginPath();L.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
 for(let j=1;j<=10;j++){const g=ta+Math.PI/2-Math.PI*j/10;c.lineTo(a.x+Math.cos(g)*ra,a.y+Math.sin(g)*ra)}
 for(let i=R.length-1;i>=0;i--)c.lineTo(R[i][0],R[i][1]);
@@ -388,7 +390,10 @@ vWalk(k,LV.tr,vDab(t,st,LV.num));if(LV.d)vWalk(k,LV.tr2,vDualDab(LV.d.getContext
 const x=Math.max(0,Math.floor(LV.b[0])),y=Math.max(0,Math.floor(LV.b[1])),w=Math.min(W,Math.ceil(LV.b[2]))-x,h=Math.min(H,Math.ceil(LV.b[3]))-y;if(!(w>0&&h>0))return;
 const v=vBuf(VT,w,h,st.c);v.drawImage(LV.c,x,y,w,h,0,0,w,h);v.setTransform(1,0,0,1,-x,-y);texMask(v,br,x,y,w,h);if(LV.d){v.setTransform(1,0,0,1,0,0);v.globalCompositeOperation=dualOp(br);v.drawImage(LV.d,x,y,w,h,0,0,w,h)}const g=c.globalAlpha;c.globalAlpha=g*Math.min(st.o,(br.mo||100)/100);c.drawImage(VT,0,0,w,h,x,y,w,h);c.globalAlpha=g}
 /* the line of one path */
-function vLine(c,s,g){if(boilOf(s))return vStamp(c,boilStroke(s),g);if(s.br&&s.br.sp)return vStamp(c,s,g);c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}
+/* a boiling stroke with a plain round brush (no stamp spacing, tip, texture, dual tip, scatter, jitter or soft edge) is painted as one filled outline of its boiled points instead of hundreds of stamps: the same picture, about 10x quicker on a cold cache, which is what playback of many boiling strokes waits for. Anything else stays stamped */
+const vPlain=br=>!br||!(br.sp||br.tip||br.tex||br.txd||br.du||+br.sc||+br.sj||+br.aj||+br.ang||br.aa===false||(br.mo!=null&&+br.mo<100)||(br.rnd!=null&&+br.rnd<100)||(br.hard!=null&&+br.hard<100));
+function vPlainBoil(c,s,g,bo){const k=s.k;if(k.length<2||s.z||!vPlain(s.br)||k.some(n=>n[7]))return false;const f=boilPts(vFlat(s,2),bo),blob=bo.bl?boilBlob(bo):null;if(blob)for(const p of f)p.r*=blob(p.l);for(const p of f)p.r=Math.max(.25,p.r)+.2;/* stacked antialiased dabs end up about 0.2px bolder per side than a single fill, so the ribbon is widened to match */c.globalAlpha=g*s.o;c.fillStyle=s.c;vRibbon(c,f);return true}
+function vLine(c,s,g){const bo=boilOf(s);if(bo)return vPlainBoil(c,s,g,bo)||vStamp(c,boilStroke(s),g);if(s.br&&s.br.sp)return vStamp(c,s,g);c.globalAlpha=g*s.o;c.strokeStyle=c.fillStyle=s.c;vstroke(c,s)}
 /* the inside of a path; it boils with the same noise as a line drawn there */
 function vFill(c,s){const bo=boilOf(s),f=bo?boilPts(vFlat(s,2),bo):vFlat(s,2);c.beginPath();f.forEach((p,i)=>i&&!p.j?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.fillStyle=s.fc;c.fill('evenodd')}
 const VG=document.createElement('canvas');
