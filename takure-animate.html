@@ -271,7 +271,7 @@ let SUBF=0;try{SUBF=+localStorage.getItem('takure.subfold')||0}catch(e){}
 function subUI(){$('#sub').classList.toggle('fold',!!SUBF);$('#subfold').title=$('#subfold').ariaLabel=SUBF?'Expand tool options':'Collapse tool options'}
 $('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
-$('#sw').onclick=e=>{const c=$('#cp');c.hidden=!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
+$('#sw').onclick=e=>{const c=$('#cp'),was=S.pt=='fl';S.pt='st';if(was){setColor(S.color,0,1);boilUI()}c.hidden=was?false:!c.hidden;c.style.left=Math.min(e.clientX,innerWidth-210)+'px'};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cp,#sw'))$('#cp').hidden=true});addEventListener('keydown',e=>{if(e.key=='Escape')$('#cp').hidden=true});
 /* brush shape: freehand / line / rectangle / circle (brush tool only). Shift = 1:1 (line: 15 degree steps), Alt = from the centre. The selection rectangle / circle use the same modifiers once the drag has started */
