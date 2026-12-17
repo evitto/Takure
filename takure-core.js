@@ -115,7 +115,10 @@ W.oninput=H.oninput=sync;sync()}
 const inRange=(v,def,a,b)=>{v=Math.round(+v);return isFinite(v)?Math.min(b,Math.max(a,v)):def};
 const MAXF=100000;
 const migrate=d=>{texLoad(d);if(!d.aud)d.aud={};d.w=inRange(d.w||1920,1920,16,4096);d.h=inRange(d.h||1080,1080,16,4096);d.fps=inRange(d.fps||12,12,1,60);if(d.bl!=null)d.bl=inRange(d.bl,0,0,1000);d.n=inRange(d.n||1,1,1,MAXF);if(d.end!=null){d.start=inRange(d.start,0,0,MAXF-1);d.end=inRange(d.end,d.n-1,d.start,MAXF-1)}
-if(!d.layers.length)d.layers.push(mkLayer('Layer 1','raster'));for(const l of d.layers)for(const c of l.clips||[])c.d=inRange(c.d||1,1,1,MAXF);for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
+if(!d.layers.length)d.layers.push(mkLayer('Layer 1','raster'));
+/* camera keys were saved in seconds (k.t, 1 ms): make them frames of the saved fps, taking a value within that rounding as the whole frame */
+for(const l of d.layers)for(const k of l.keys||[])if(k.f==null){const f=(+k.t||0)*d.fps,r=Math.round(f);k.f=Math.abs(f-r)<=d.fps*.0005+1e-6?r:Math.round(f*1000)/1000;delete k.t}
+for(const l of d.layers)for(const c of l.clips||[])c.d=inRange(c.d||1,1,1,MAXF);for(const l of d.layers)if(!l.clips){l.clips=(l.frames||[]).map(f=>({id:uid(),d:1,f:f||null}));delete l.frames;norm(l)}d.n=Math.max(d.n||1,...d.layers.map(l=>lt(l)));d.v=2;if(d.end==null){d.start=0;d.end=d.n-1}return d};
 /* ---------- State ---------- */
 const S={doc:null,cur:0,lid:null,tool:'brush',color:'#111111',a:1,sizeB:8,sizeE:8,hardB:null,hardE:100,lkH:0,opB:1,opE:1,lkS:0,lkO:0,z:1,px:0,py:0,flip:0,play:0,loop:1,hist:[],redo:[],recent:[],on:onLoad(),wf:null,sel:null,fl:null,drawing:0,sm:'rect',sx:'new',xf:null,xp:0,fr:1,xo:'n',at:null,xg:null,hsv:[0,0,.07]};S.cw=22;S.csel=new Set();S.ksel=new Set();opRender();
 /* right-click on a visible onion skin: edit it out of peg, or reset it. A dot at the centre of its button marks an edited one */
@@ -196,13 +199,13 @@ const CAM0={px:0,py:0,sc:1,rot:0},camLayer=d=>d.layers.find(l=>l.type=='camera')
 /* the playhead on a camera layer is not tied to frames: S.cf is its time in (fractional) frames; it only counts while it rounds to the current frame and the camera layer is the current one */
 const camNow=()=>{const l=S.doc&&L();return S.cf!=null&&l&&l.type=='camera'&&Math.round(S.cf)==S.cur?S.cf:S.cur};
 function camGo(f){f=Math.max(0,f);cfKeep();S.cf=f;S.cur=Math.round(f);syncWork();render();paintTL(1)}
-const camAt=(l,T,f=S.doc.fps)=>{let o=null;const tol=Number.isInteger(T)?.5:5/S.cw;for(const k of l.keys||[])if(Math.abs(k.t*f-T)<tol&&(!o||Math.abs(k.t-T/f)<Math.abs(o.t-T/f)))o=k;return o},camRun=()=>{const l=S.doc&&camLayer(S.doc);return!!(l&&l.vis&&(l.keys||[]).length>1)};
-const camSize=(d,l)=>[l.cw||d.w,l.ch||d.h],camKeys=(l,f=S.doc.fps)=>(l.keys||[]).slice().sort((a,b)=>a.t-b.t).map(k=>({s:k.t*f,cam:k.cam,c:k}));
+const camAt=(l,T)=>{let o=null;const tol=Number.isInteger(T)?.5:5/S.cw;for(const k of l.keys||[])if(Math.abs(k.f-T)<tol&&(!o||Math.abs(k.f-T)<Math.abs(o.f-T)))o=k;return o},camRun=()=>{const l=S.doc&&camLayer(S.doc);return!!(l&&l.vis&&(l.keys||[]).length>1)};
+const camSize=(d,l)=>[l.cw||d.w,l.ch||d.h],camKeys=l=>(l.keys||[]).slice().sort((a,b)=>a.f-b.f).map(k=>({s:k.f,cam:k.cam,c:k}));
 /* handles of each key's path: [x,y] offsets, the out handle is +h and the in handle -h. An ease key has them from its neighbours (Catmull-Rom) unless it has its own cam.h (Handles switched on); a linear key is a corner without handles */
 const camAuto=(ks,i)=>{const P=ks[i].cam,a=ks[i-1],b=ks[i+1];if(!a&&!b)return[0,0];const x=P.px||0,y=P.py||0,ax=a?a.cam.px||0:x,ay=a?a.cam.py||0:y,bx=b?b.cam.px||0:x,by=b?b.cam.py||0:y,q=a&&b?6:3;return[(bx-ax)/q,(by-ay)/q]},
 camHan=ks=>ks.map((k,i)=>k.cam.m=='linear'?[0,0]:k.cam.h?[k.cam.h[0],k.cam.h[1]]:camAuto(ks,i));
 /* the pose at time T (whole or part frames): the key before it up to the next one. A linear key moves at constant speed to the next key, an ease key starts and ends gently (cam.eo===0: it leaves its key at full speed; the next key's cam.ei===0: it arrives at full speed); before the first and after the last key the camera holds */
-function camOf(d,T){const l=camLayer(d);if(!l||!l.vis)return null;const[cw,ch]=camSize(d,l),r=k=>k&&{...k,cw,ch},ks=camKeys(l,d.fps);if(!ks.length)return null;let i=-1;for(let j=0;j<ks.length;j++)if(ks[j].s<=T)i=j;
+function camOf(d,T){const l=camLayer(d);if(!l||!l.vis)return null;const[cw,ch]=camSize(d,l),r=k=>k&&{...k,cw,ch},ks=camKeys(l);if(!ks.length)return null;let i=-1;for(let j=0;j<ks.length;j++)if(ks[j].s<=T)i=j;
 const a=ks[Math.max(i,0)],b=ks[i+1],k=a.cam;if(i<0||!b)return r({...CAM0,...k});
 const H=camHan(ks),x0=k.px||0,y0=k.py||0,x1=b.cam.px||0,y1=b.cam.py||0,ha=H[i],hb=H[i+1];let u=(T-a.s)/(b.s-a.s);if(k.m!='linear'){const p1=k.eo===0?1/3:0,p2=b.cam.ei===0?2/3:1,v=1-u;u=3*v*u*u*p2+u*u*u+3*v*v*u*p1}
 const bz=(p0,p1,p2,p3)=>{const v=1-u;return v*v*v*p0+3*v*v*u*p1+3*v*u*u*p2+u*u*u*p3},z0=k.sc||1,z1=b.cam.sc||1;
@@ -601,18 +604,18 @@ if(!ids.size){if(cc&&!cc.f){snap();l.clips.splice(l.clips.indexOf(cc),1);norm(l)
 snap();for(const x of S.doc.layers)x.clips=x.clips.map(c=>ids.has(c.id)?mkClip(null,c.d):c);S.doc.layers.forEach(norm);S.csel.clear();syncWork();change()}
 function holdSel(dd){if(S.ce)return cyHold(dd);const ids=targets(),L2=[];for(const l of S.doc.layers)for(const c of l.clips)if(ids.has(c.id)&&c.d+dd>=1)L2.push([l,c]);if(!L2.length)return;commitFloat();snap();for(const[l,c]of L2)setDur(l,c,c.d+dd);fixN();change()}
 /* ripple on every layer: add or remove one frame of time at the playhead */
-function timeAdd(){cyDone();commitFloat();snap();const T=S.cur+1;for(const l of S.doc.layers){const i=splitAt(l,T);if(i<l.clips.length)l.clips.splice(i,0,mkClip(null,1));for(const k of l.keys||[])if(k.t*S.doc.fps>T-1e-3)k.t=camSec(k.t*S.doc.fps+1)}S.doc.layers.forEach(norm);S.doc.n++;if(S.doc.start>=T)S.doc.start++;if(S.doc.end>=S.cur)S.doc.end++;S.cur=T;syncWork();change()}
+function timeAdd(){cyDone();commitFloat();snap();const T=S.cur+1;for(const l of S.doc.layers){const i=splitAt(l,T);if(i<l.clips.length)l.clips.splice(i,0,mkClip(null,1));for(const k of l.keys||[])if(k.f>T-1e-3)k.f++}S.doc.layers.forEach(norm);S.doc.n++;if(S.doc.start>=T)S.doc.start++;if(S.doc.end>=S.cur)S.doc.end++;S.cur=T;syncWork();change()}
 function timeDel(){cyDone();commitFloat();const d=S.doc;let T=S.cur;
 /* index of the last gap that starts at or before T, or -1 */
 const gapAt=(l,T)=>{let s=0,g=-1;for(let i=0;i<l.clips.length;i++){if(s>T)break;if(!l.clips[i].f)g=i;s+=l.clips[i].d}return g};
 const need=d.layers.some(l=>T<lt(l)&&gapAt(l,T)<0),did=need||d.layers.some(l=>T<lt(l)&&gapAt(l,T)>=0);if(!did)return;snap();
 /* a layer with no gap to close is pushed into negative time: every layer gets a gap in front and time zero moves right */
-if(need){for(const l of d.layers){l.clips.unshift(mkClip(null,1));for(const k of l.keys||[])k.t=camSec(k.t*d.fps+1,d.fps)}d.z=(d.z||0)+1;S.cur++;d.start++;d.end++;T++}
-for(const l of d.layers){if(l.keys){const F=d.fps;if(l.keys.some(k=>Math.abs(k.t*F-T-1)<.02))l.keys=l.keys.filter(k=>Math.abs(k.t*F-T)>=.02);for(const k of l.keys)if(k.t*F>T+.02)k.t=Math.max(0,camSec(k.t*F-1,F));continue}if(T>=lt(l))continue;const g=gapAt(l,T);if(g<0)continue;if(--l.clips[g].d<=0)l.clips.splice(g,1)}
+if(need){for(const l of d.layers){l.clips.unshift(mkClip(null,1));for(const k of l.keys||[])k.f++}d.z=(d.z||0)+1;S.cur++;d.start++;d.end++;T++}
+for(const l of d.layers){if(l.keys){if(l.keys.some(k=>Math.abs(k.f-T-1)<.02))l.keys=l.keys.filter(k=>Math.abs(k.f-T)>=.02);for(const k of l.keys)if(k.f>T+.02)k.f=Math.max(0,k.f-1);continue}if(T>=lt(l))continue;const g=gapAt(l,T);if(g<0)continue;if(--l.clips[g].d<=0)l.clips.splice(g,1)}
 d.layers.forEach(norm);
 /* give back negative time that no layer uses any more */
-const lead=l=>l.keys&&l.keys.length?Math.min(...l.keys.map(x=>x.t*d.fps)):l.clips.length?(l.clips[0].f?0:l.clips[0].d):Infinity,k=Math.min(d.z||0,S.cur,d.start,d.end,...d.layers.map(lead));
-if(k>0){for(const l of d.layers){for(const x of l.keys||[])x.t=camSec(x.t*d.fps-k,d.fps)}for(const l of d.layers)if(l.clips.length&&!l.clips[0].f){if((l.clips[0].d-=k)<=0)l.clips.shift()}d.z-=k;S.cur-=k;d.start-=k;d.end-=k}
+const lead=l=>l.keys&&l.keys.length?Math.min(...l.keys.map(x=>x.f)):l.clips.length?(l.clips[0].f?0:l.clips[0].d):Infinity,k=Math.min(d.z||0,S.cur,d.start,d.end,...d.layers.map(lead));
+if(k>0){for(const l of d.layers){for(const x of l.keys||[])x.f-=k}for(const l of d.layers)if(l.clips.length&&!l.clips[0].f){if((l.clips[0].d-=k)<=0)l.clips.shift()}d.z-=k;S.cur-=k;d.start-=k;d.end-=k}
 if(d.start>S.cur&&!need)d.start--;if(d.end>=S.cur&&d.end>d.start&&!need)d.end--;
 d.n=Math.max(1,d.n-(need?0:1));fixN();syncWork();change()}
 /* lay items [{c,off}] down as one block at time "at": later clips are pushed, later gaps give the time back */
@@ -635,7 +638,7 @@ if(dup){/* the copies get drawings of their own */
 for(const a of res.keys())for(const c of d.layers[a].clips)if(p.put.has(c.id)){c.f={...JSON.parse(JSON.stringify(c.f)),id:uid()};if(c.f.img)img(c.f.img);if(c.cy){c.cy=cyCopy(c.cy);c.cy.forEach(y=>y.f.img&&img(y.f.img))}}S.csel=new Set(p.put)}
 const to=d.layers[gr.a+dk];S.lid=to.id;let s=0;for(const c of to.clips){if(c.id==p.grab)break;s+=c.d}S.cur=s;fixN();syncWork();change()}
 /* new layers go just above the selected one, unless a position is given */
-function addLayer(type,at,sz){if(type=='camera'){const o=camLayer(S.doc);if(o){S.lid=o.id;tl();return note('There is already a camera layer')}if(!sz)return camAsk()}cyDone();cfKeep();snap();const l=mkLayer(type=='raster'?'Raster':type=='audio'?'Audio':type=='video'?'Video':type=='camera'?'Camera':'Vector',type);if(type=='camera'){l.keys=[{id:uid(),t:0,cam:{...CAM0}}];l.cw=sz[0];l.ch=sz[1];at=S.doc.layers.length}S.doc.layers.splice(at??S.doc.layers.indexOf(L())+1,0,l);S.lid=l.id;syncWork();change();const n=$(`#tl .ctl[data-l="${l.id}"] .nm`);n&&startRename(n)}
+function addLayer(type,at,sz){if(type=='camera'){const o=camLayer(S.doc);if(o){S.lid=o.id;tl();return note('There is already a camera layer')}if(!sz)return camAsk()}cyDone();cfKeep();snap();const l=mkLayer(type=='raster'?'Raster':type=='audio'?'Audio':type=='video'?'Video':type=='camera'?'Camera':'Vector',type);if(type=='camera'){l.keys=[{id:uid(),f:0,cam:{...CAM0}}];l.cw=sz[0];l.ch=sz[1];at=S.doc.layers.length}S.doc.layers.splice(at??S.doc.layers.indexOf(L())+1,0,l);S.lid=l.id;syncWork();change();const n=$(`#tl .ctl[data-l="${l.id}"] .nm`);n&&startRename(n)}
 function dupLayer(content){if(L().type=='camera')return note('A scene has one camera layer');cyDone();commitFloat();snap();const o=L(),n=JSON.parse(JSON.stringify(o));n.id=uid();n.name+=' copy';if(n.aclips)n.aclips=content?n.aclips.map(c=>({...c,id:uid()})):[];n.clips=content?n.clips.map(c=>({...c,id:uid(),f:c.f&&{...c.f,id:uid()},...(c.cy?{cy:cyCopy(c.cy)}:{})})):[];S.doc.layers.splice(S.doc.layers.indexOf(o)+1,0,n);S.lid=n.id;syncWork();change()}
 /* layers that hold frames ask first; empty ones go straight away */
 /* layer multi-select (Ctrl/Cmd + click toggles, Shift + click takes the range). set = picked ids, ids = every layer in order, cur = the active layer; returns the new active layer */
@@ -689,7 +692,7 @@ S.asel=new Set(ids);S.csel.clear();change()}
 const audFiles=dt=>[...(dt&&dt.files||[])].filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus)$/i.test(f.name));
 const u2ab=u=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
 const aq=t=>{const q=S.doc.fps*4;return Math.max(0,Math.round(t*q)/q)};
-function lend(l){return isAL(l)?Math.ceil(Math.max(0,...l.aclips.map(c=>(c.t+c.d)*S.doc.fps))):l.type=='camera'?Math.max(0,...(l.keys||[]).map(k=>Math.ceil(k.t*S.doc.fps)+1)):lt(l)}
+function lend(l){return isAL(l)?Math.ceil(Math.max(0,...l.aclips.map(c=>(c.t+c.d)*S.doc.fps))):l.type=='camera'?Math.max(0,...(l.keys||[]).map(k=>Math.ceil(k.f)+1)):lt(l)}
 function setBuf(id,b){AUDIO.buf.set(id,b);const per=b.sampleRate/500,pk=new Float32Array(Math.ceil(b.length/per)+2);for(let ch=0;ch<b.numberOfChannels;ch++){const x=b.getChannelData(ch);for(let i=0;i<x.length;i++){const v=Math.abs(x[i]),k=(i/per)|0;if(v>pk[k])pk[k]=v}}AUDIO.pk.set(id,pk)}
 async function audPrep(d){let n=0;for(const[id,a]of Object.entries(d.aud||{}))if(!AUDIO.buf.has(id)&&!AUDIO.no.has(id))try{setBuf(id,await actx().decodeAudioData(u2ab(a.url)));n++}catch(e){if(a.v)AUDIO.no.add(id)}return n}
 let audBusy=0;async function audLoad(){if(audBusy||!S.doc)return;audBusy=1;try{if(await audPrep(S.doc)&&S.doc)tl()}finally{audBusy=0}}
@@ -1027,11 +1030,11 @@ function vxQ(c,w,h,ox,oy){const z=c.sc||1,hw=w*z/2,hh=h*z*(c.sy||1)/2,r=(c.rot||
 function vxGroup(it){if(!it.length)return null;if(it.length==1)return it[0].q;const X=it.flatMap(i=>i.q.map(p=>p[0])),Y=it.flatMap(i=>i.q.map(p=>p[1])),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
 /* the camera key under the playhead, edited with the same box and panel as a video clip (the box is the camera frame). On a frame between two keys the box shows the pose in between; the first change there makes it a key (camEnsure, from push) */
 function camItem(){const d=S.doc,l=d&&L();if(!l||l.type!='camera'||l.locked||!l.vis||S.play)return null;const T=camNow(),q=camAt(l,T);let k;if(q)k=q.cam;else{if(!S.cpose||S.cpose.t!=T||S.cpose.d!==d)S.cpose={t:T,d,c:(({px,py,sc,rot})=>({px,py,sc,rot}))(camOf(d,T)||CAM0)};k=S.cpose.c}const[cw,ch]=camSize(d,l);return{c:k,w:cw,h:ch,q:vxQ(k,cw,ch,CW()/2,CH()/2)}}
-function camEnsure(){const l=L();if(!l||l.type!='camera'||!S.cpose||camAt(l,camNow()))return;const k={id:uid(),t:camSec(camNow()),cam:S.cpose.c};(l.keys||(l.keys=[])).push(k);S.ksel=new Set([k.id])}
+function camEnsure(){const l=L();if(!l||l.type!='camera'||!S.cpose||camAt(l,camNow()))return;const k={id:uid(),f:camKeyF(camNow()),cam:S.cpose.c};(l.keys||(l.keys=[])).push(k);S.ksel=new Set([k.id])}
 /* a key on the camera row at frame T with the pose the camera has there; Delete removes the selected keys (or the one under the playhead) */
-function camAdd(T){const l=L();if(l.locked)return note('Layer is locked');const f=S.doc.fps,o=l.keys.find(k=>Math.abs(k.t*f-T)<.02);if(o){S.ksel=new Set([o.id]);camGo(o.t*f);return note('There is already a key here')}snap();const k={id:uid(),t:Math.round(T/f*1000)/1000,cam:(({px,py,sc,rot})=>({px,py,sc,rot}))(camOf(S.doc,T)||CAM0)};l.keys.push(k);S.ksel=new Set([k.id]);S.cpose=null;S.cf=T;S.cur=Math.round(T);change()}
-/* key times are in seconds (1 ms), so they do not depend on the fps: a position on the row (in frames, fractional) sticks to a whole frame only when within 5 px of it (Alt = never) */
-const camSnap=(t,alt)=>{t=Math.max(0,t);const r=Math.round(t);return!alt&&Math.abs(t-r)*S.cw<5?r:t},camSec=(fr,f=S.doc.fps)=>Math.round(fr/f*1000)/1000
+function camAdd(T){const l=L();if(l.locked)return note('Layer is locked');const o=l.keys.find(k=>Math.abs(k.f-T)<.02);if(o){S.ksel=new Set([o.id]);camGo(o.f);return note('There is already a key here')}snap();const k={id:uid(),f:camKeyF(T),cam:(({px,py,sc,rot})=>({px,py,sc,rot}))(camOf(S.doc,T)||CAM0)};l.keys.push(k);S.ksel=new Set([k.id]);S.cpose=null;S.cf=T;S.cur=Math.round(T);change()}
+/* key positions are in frames, like drawings, so changing the fps does not move them on the row: a position on the row (in frames, fractional) sticks to a whole frame only when within 5 px of it (Alt = never) */
+const camSnap=(t,alt)=>{t=Math.max(0,t);const r=Math.round(t);return!alt&&Math.abs(t-r)*S.cw<5?r:t},camKeyF=fr=>Math.round(fr*1000)/1000
 function camDel(){const l=L();if(l.locked)return note('Layer is locked');let ids=new Set([...S.ksel].filter(id=>l.keys.some(k=>k.id==id)));if(!ids.size){const o=camAt(l,camNow());if(o)ids=new Set([o.id])}if(!ids.size)return;snap();l.keys=l.keys.filter(k=>!ids.has(k.id));S.ksel=new Set();S.cpose=null;change()}
 /* camera size: asked when the camera layer is made (default the canvas size) and from the layer's three dots menu; the camera frame at scale 100% is this size, and what it sees is fitted into the picture frame */
 function camAsk(id){const d=S.doc,l=id&&d.layers.find(x=>x.id==id),[w,h]=l?camSize(d,l):[d.w,d.h];S.dcs=id||null;$('#dcs_t').textContent=l?'Camera size':'New camera';$('#dcs_ok').textContent=l?'OK':'Create';$('#dcs_w').value=w;$('#dcs_h').value=h;$('#dcs').returnValue='';$('#dcs').showModal();$('#dcs_w').select()}
