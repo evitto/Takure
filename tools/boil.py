@@ -15,7 +15,7 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const l=mkLayer('V','vector');
 for(let i=0;i<N;i++){const strokes=[];
  for(let s=0;s<M;s++){const x=rnd()*W,y=rnd()*H,k=[];for(let j=0;j<6;j++){const px=x+j*30+rnd()*10,py=y+Math.sin(j+s)*25;k.push([px,py,.5,px-10,py,px+10,py])}
-  strokes.push({c:'#'+((rnd()*0xffffff)|0).toString(16).padStart(6,'0'),o:1,s:6,k,boil:{on:1,a:2,s:30,r:8,n:3}})}
+  strokes.push({c:'#'+((rnd()*0xffffff)|0).toString(16).padStart(6,'0'),o:1,s:6,k,br:vBr({ps:true,pmin:20,pmax:100}),boil:{on:1,a:2,s:30,r:8,n:3}})}
  l.clips.push({id:uid(),d:1,f:{id:uid(),strokes}})}
 d.layers.push(l);if(CAMS){const c=mkLayer('Camera','camera');c.cw=W;c.ch=H;c.keys=[{id:uid(),t:0,cam:{px:0,py:0,sc:1,rot:0}},{id:uid(),t:(N-1)/24,cam:{px:0,py:0,sc:CAMS,rot:0}}];d.layers.push(c)}d.n=N;d.end=N-1;Store.mem.set(d.id,d);await open(d.id);
 S.loop=1;S.cur=0;
