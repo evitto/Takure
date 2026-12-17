@@ -310,3 +310,5 @@ body.fpson #keyviz{bottom:42px}body.fpson #ws.tlc #keyviz{bottom:78px}
 #fpsm[hidden]{display:none}
 #fpsm::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#3ecf6e}
 #fpsm.mid::before{background:#ffc233}#fpsm.bad::before{background:#ff4d4d}
+
+label[hidden]{display:none!important}
