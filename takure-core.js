@@ -533,6 +533,16 @@ const sg=iwSig();if(sg!==IW.sig){IW.sig=sg;IW.n=S.doc.start;IW.done=0}if(IW.done
 const[a,b]=playRange(),t0=performance.now(),at=CAMT,rs0=RS,q=APP=='scene'&&PQ<1?PQ:1,iw=Math.round(CW()*q),ih=Math.round(CH()*q);WS=WS||document.createElement('canvas');if(WS.width!=iw||WS.height!=ih){WS.width=iw;WS.height=ih}RS=q;/* the caches are made at the scale playback will use */
 try{while(IW.n<=b){if(vfcPx()>VFMAX*.7||VFULL){IW.done=1;break}if(IW.n<a)IW.n=a;CAMT=IW.n;paint(WS.getContext('2d'),IW.n,0);IW.n++;if(performance.now()-t0>25)break}}finally{CAMT=at;RS=rs0}
 if(IW.n>b)IW.done=1},300);
+/* idle pre-render of the boil phases (layers whose boiling is playing while the animation is not): the boil clock steps through n phases (boilPhase) and each phase of a drawing is painted the first time it shows, a stutter of 100+ ms for a heavy drawing on every new frame. Once the pointer and keys have been still for a moment, every phase of the current frame and then of the frames next to it are painted into the render cache (only the cache is filled, nothing is drawn), a few ms at a time, so the boil keeps playing smoothly. Works with a camera layer too, the editor view has no camera */
+const BW={sig:'',tasks:[],i:0,o:0,order:[],cv:null};
+const bwPhases=f=>{/* the clock values that show each phase combination of the boiling strokes of a drawing: one cycle of the slowest config, sampled at the fastest rate */let rm=0,per=0;for(const st of f.strokes){const b=boilOf(st);if(b){rm=Math.max(rm,b.r);per=Math.max(per,b.n/b.r)}}if(!rm)return[];const n=Math.min(24,Math.max(1,Math.ceil(per*rm-1e-6)));return Array.from({length:n},(_,i)=>(i+.5)/rm)};
+setInterval(()=>{if(APP!='scene'||!S.doc||S.play||X.busy||document.hidden||$('#ws').hidden||S.drawing||S.xf||S.fl||S.cv||performance.now()-IW.last<500)return;
+const d=S.doc,vl=d.layers.filter(l=>l.vis&&l.type=='vector'&&!l.boilStop);if(!vl.length)return;
+const sg=iwSig()+'|'+S.cur+'|'+vl.map(l=>l.id+':'+l.boilStop).join();if(sg!==BW.sig){BW.sig=sg;BW.i=0;BW.o=0;BW.tasks=[];BW.order=[0];for(let k=1;k<=d.end-d.start;k++)BW.order.push(k,-k)}
+if(vfcPx()>VFMAX*.7||VFULL)return;
+const t0=performance.now(),at=BOILAT;BW.cv=BW.cv||document.createElement('canvas');BW.cv.width=BW.cv.height=1;const c=BW.cv.getContext('2d');
+try{while(performance.now()-t0<25){if(BW.i>=BW.tasks.length){/* the next frame out from the current one, its phases worked out only now so a long animation costs nothing up front */if(BW.o>=BW.order.length)break;const t=S.cur+BW.order[BW.o++];if(t<d.start||t>d.end)continue;BW.tasks=[];BW.i=0;for(const l of vl){const f=fa(l,t);if(f&&f.strokes&&f.strokes.length)for(const tau of bwPhases(f))BW.tasks.push([f,tau])}continue}
+const[f,tau]=BW.tasks[BW.i++];BOILAT=tau;vecFrame(c,f)}}finally{BOILAT=at}},200);
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
 const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);o.setLineDash([]);
