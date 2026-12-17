@@ -8,12 +8,14 @@ A free and open-source 2D animation software that runs in the browser on compute
 
 ## Support Takure
 
-Takure is free and open source. Donations go toward its next step:
+Takure is free and open source. Donations will help fund:
 
-- **A desktop app.** Moving off the web means better performance: a native app isn't held back by what a browser tab can do.
-- **A Steam release,** so Takure is easy to find, install and keep up to date.
+- **Steam Release** – Preparing and publishing Takure on Steam, making it easier for users to discover, install, and access the software.
+- **Official Platform Releases** – Bringing Takure to more platforms, including Windows, macOS, Linux, and eventually mobile platforms such as iOS and Android.
+- **Continuous Development and Improvements** – Supporting ongoing development, bug fixes, performance optimizations, new features, and regular updates.
+- **Long-Term Project Sustainability** – Helping cover development-related expenses and ensuring Takure remains free, accessible, and actively maintained.
 
-Both are goals for now, and every donation helps get there.
+**Thank you for supporting independent software development and helping Takure grow!**
 
 ## The apps
 
