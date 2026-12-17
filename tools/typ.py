@@ -1,5 +1,7 @@
 import asyncio,json
 from playwright.async_api import async_playwright
+import os
+ROOT='file://'+os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))+'/'
 JS='''async()=>{
 Store.fs=false;
 const W=1280,H=720,d=newDoc({w:W,h:H,bl:0,name:'typ',fps:24,bg:'#ffffff'});d.layers=[];
@@ -26,6 +28,6 @@ async def main():
         b=await p.chromium.launch(args=['--enable-precise-memory-info'])
         pg=await b.new_page(viewport={'width':1400,'height':900})
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.goto('file:///home/claude/t/takure-animate.html');await pg.wait_for_timeout(400)
+        await pg.goto(ROOT+'takure-animate.html');await pg.wait_for_timeout(400)
         print(json.dumps(await pg.evaluate(JS)),errs);await b.close()
 asyncio.run(main())

@@ -18,7 +18,7 @@ await open(d.id);
 const t={};
 t.docMB=+(JSON.stringify(S.doc).length/1e6).toFixed(1);
 let a=performance.now();for(let i=0;i<5;i++)snap();t.snapMs=+((performance.now()-a)/5).toFixed(0);
-t.histMB=+(S.hist.reduce((s,h)=>s+h.j.length,0)/1e6).toFixed(0);
+t.histN=S.hist.length;
 a=performance.now();change();t.changeMs=+(performance.now()-a).toFixed(0);
 a=performance.now();undo();t.undoMs=+(performance.now()-a).toFixed(0);
 a=performance.now();thumbURL('image/png');t.thumbMs=+(performance.now()-a).toFixed(0);

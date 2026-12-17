@@ -77,6 +77,8 @@ After the first visit it also opens without a connection. Installing does not ch
 | `takure-movie-maker.html` | Takure Movie Maker (movie app) |
 | `takure-core.js` / `takure-core.css` | Code and styles shared by both apps |
 | `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md` | Developer notes: architecture, conventions, specs, plan |
+| `manual/` | The user manual, published at [evitto.github.io/Takure/manual](https://evitto.github.io/Takure/manual/) |
+| `Takure-features.csv` | List of every tool and feature, with where to find it and its shortcut |
 | `tools/` | Dev-only benchmark and smoke tests (Python and Playwright) |
 
 Project files are JSON with the `.takure` extension. Shortcut sets use `.takureks`, and brushes use `.tkbrush` / `.tkbundle`.

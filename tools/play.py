@@ -1,7 +1,9 @@
 import asyncio,json,sys
 from playwright.async_api import async_playwright
+import os
+ROOT='file://'+os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))+'/'
 CORE=sys.argv[1] if len(sys.argv)>1 else None
-JS=open('tools/typ.py').read().split("JS='''")[1].split("//")[0]+"""
+JS=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'typ.py')).read().split("JS='''")[1].split("//")[0]+"""
 IC.clear();S.cur=0;S.loop=0;
 window.__b=0;window.__f=0;
 S.doc.end=N-1;
@@ -17,6 +19,6 @@ async def main():
         b=await p.chromium.launch()
         pg=await b.new_page(viewport={'width':1400,'height':900})
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.goto('file:///home/claude/t/takure-animate.html');await pg.wait_for_timeout(400)
+        await pg.goto(ROOT+'takure-animate.html');await pg.wait_for_timeout(400)
         print(json.dumps(await pg.evaluate("async()=>{"+JS.split("async()=>{",1)[1])),errs);await b.close()
 asyncio.run(main())

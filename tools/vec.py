@@ -1,10 +1,12 @@
 import asyncio,json
 from playwright.async_api import async_playwright
+import os
+ROOT='file://'+os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))+'/'
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1400,'height':900})
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.goto('file:///home/claude/t/takure-animate.html');await pg.wait_for_timeout(400)
+        await pg.goto(ROOT+'takure-animate.html');await pg.wait_for_timeout(400)
         await pg.evaluate("""async()=>{Store.fs=false;const d=newDoc({w:800,h:500,bl:0,name:'v',fps:24,bg:'#ffffff'});d.layers=[mkLayer('V','vector')];Store.mem.set(d.id,d);await open(d.id);S.lid=S.doc.layers[0].id;tool('brush');S.size=8;S.a=1;S.op=1;const br=drawBr();br.ps=1;br.pmin=20;br.pmax=100;br.sm=0}""")
         await pg.wait_for_timeout(300)
         r=await pg.locator('#stage').bounding_box();cx,cy=r['x']+r['width']/2,r['y']+r['height']/2
