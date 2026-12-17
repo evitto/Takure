@@ -963,11 +963,11 @@ $('#hset').innerHTML=ic('set');$('#hset').onclick=openSettings;
 /* Settings > Timeline: with 2+ frames (or a cycle) selected, playback stays inside the selection. On by default */
 let LSEL=true;try{LSEL=localStorage.getItem('takure.loopsel')!='0'}catch(e){}
 $('#s_lsel').checked=LSEL;$('#s_lsel').onchange=e=>{LSEL=e.target.checked;try{localStorage.setItem('takure.loopsel',LSEL?'1':'0')}catch(x){}};
-/* app frame rate (Settings > General, off by default): how many frames per second the whole app is actually getting, measured on the browser's own animation frames, so it drops whenever anything (playing, drawing, panning, a heavy project) keeps the page busy. Always visible while on, above everything including dialogs. Green 50+, amber 30+, red below */
-let FPSM=false;try{FPSM=localStorage.getItem('takure.fps2')=='1'}catch(e){}
-const fpsE=document.createElement('div');fpsE.id='fpsm';fpsE.hidden=true;fpsE.title='Frames per second the app is getting';try{fpsE.popover='manual'}catch(e){}document.body.appendChild(fpsE);
+/* app frame rate (Settings > General, on by default): how many frames per second the whole app is actually getting, measured on the browser's own animation frames, so it drops whenever anything (playing, drawing, panning, a heavy project) keeps the page busy. Always visible while on, bottom right of the canvas (the pressed-keys chips move up to make room). Green 50+, amber 30+, red below */
+let FPSM=true;try{FPSM=localStorage.getItem('takure.fps2')!='0'}catch(e){}
+const fpsE=document.createElement('div');fpsE.id='fpsm';fpsE.hidden=true;fpsE.title='Frames per second the app is getting';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(fpsE);
 let FPSR=0;
-const fpsShow=on=>{fpsE.hidden=!on;try{if(fpsE.popover){if(on)fpsE.showPopover();else fpsE.hidePopover()}}catch(e){}},
+const fpsShow=on=>{fpsE.hidden=!on;document.body.classList.toggle('fpson',!!on)},
 fpsLoop=()=>{let n=0,t0=0;const f=t=>{if(!FPSM)return;FPSR=requestAnimationFrame(f);if(!t0){t0=t;return}n++;if(t-t0<500)return;const r=n*1000/(t-t0);n=0;t0=t;fpsE.className=r>=50?'ok':r>=30?'mid':'bad';fpsE.textContent=Math.round(r)+' fps'};cancelAnimationFrame(FPSR);FPSR=requestAnimationFrame(f)},
 fpsSet=on=>{FPSM=on;if(on){fpsE.textContent='… fps';fpsE.className='ok';fpsShow(1);fpsLoop()}else{cancelAnimationFrame(FPSR);fpsShow(0)}};
 document.addEventListener('visibilitychange',()=>{if(FPSM&&!document.hidden)fpsLoop()});
