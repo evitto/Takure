@@ -63,7 +63,7 @@ dialog button{width:auto;padding:4px 10px;border:1px solid var(--b)}
 #ds .sb{display:flex;height:340px;max-height:70vh}#ds nav{display:flex;flex-direction:column;width:120px;flex:none;border-right:1px solid var(--b);padding:6px;gap:2px;overflow:auto}
 #ds nav button{border:0;text-align:left;height:auto}#ds section{flex:1;min-width:0;overflow:auto;padding:12px 14px}
 #ds label,#ds p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;min-height:24px}#ds label input[type=number]{width:56px}#ds label input[type=range]{width:130px}#ds .pvr{display:flex;align-items:center;gap:8px}#ds .pvr b{min-width:24px;text-align:right;font-weight:400}#ds p.hint{display:block;font-size:12px;opacity:.7}@media (max-width:480px){#ds nav{width:88px}#ds nav button{padding-left:6px;padding-right:4px}#ds section{padding:10px 8px}#ds label,#ds p{flex-wrap:wrap;gap:4px 8px}#ds select{max-width:100%}#ds label input[type=range]{width:100px}#ds #sc_list *{min-width:0}}
-#ds kbd{font:inherit;color:var(--a);text-align:right}
+#ds kbd{font:inherit;color:var(--a);text-align:right}#ds #s_w,#ds #s_h{width:64px}
 .rg{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;z-index:1}.rg.s{background:#2f81f7}.rg.e{background:#e5484d;margin-left:-2px}
 .rg b{position:absolute;top:0;width:10px;height:14px;pointer-events:auto;cursor:ew-resize;touch-action:none;background:inherit}.rg.s b{left:0;border-radius:0 7px 7px 0}.rg.e b{right:0;border-radius:7px 0 0 7px}
 #tl.tiny .cells i{border:0}#tl.tiny .lane,#tl.tiny .clip{background-image:none}
@@ -248,7 +248,7 @@ input[type=color]:disabled{opacity:.35}
 @media (max-width:820px),(max-height:500px){#tb .grp,#mvb .grp{display:flex}
 #mvb [data-a=tsc],#mvb [data-a=taud],#mvb [data-a=tvid],#mvb [data-a=tvid]+i,#mvb [data-a=imp],#mvb [data-a=impv]{display:none}
 #tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lcam],#tb [data-a=lcam]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
-#tb #cw,#tb #fps,#mvb #mvz{display:none}
+#tb #fps{display:none}
 /* the onion skin row: tighter, and its boxes shrink so it never runs off the screen */
 /* boiling settings: one drag / tap box each, so the panel is narrower */
 #boil{width:216px}#boil .br>input{display:none}#boil .br>span{width:96px}

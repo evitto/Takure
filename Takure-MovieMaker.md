@@ -19,7 +19,7 @@ Two project types share the `.takure` extension; the `kind` field tells them apa
 - **Preview view tools** (top bar `#mvt`, after undo / redo): zoom out, zoom slider (10% to 1600%, middle = 100% = actual pixels), zoom in, % label, fit to screen, actual pixels. Wheel zooms around the mouse, middle-drag pans; shown pixelated above 100% (`mvApply`, `mvZ`, `mvZset`, `MV.z/vx/vy`, `MV.fz` = still in fit mode, so it refits on resize). Shortcuts reuse the scene's ids: `zin` / `zout` (timeline when the pointer is over it, else the preview), `fit`, and new `actual` (Actual pixels, no key by default, also works in the scene editor).
 - **Multi-clip drag**: selected scene / audio clips can be dragged to another layer together (they keep their layer spacing, only same-type unlocked layers; if they don't fit on drop they go back and a notice says so).
 - **Import audio** button fixed (its action id was wrong, `imp`).
-- **Timeline zoom**: slider, buttons, wheel (around the mouse), shortcuts `tzin` / `tzout` / `zall` / `zsel`; keyboard and buttons follow Settings > Timeline > Zoom around.
+- **Timeline zoom**: buttons (no slider; `#mvz` is a hidden value holder), wheel (around the mouse), shortcuts `tzin` / `tzout` / `zall` / `zsel`; keyboard and buttons follow Settings > Timeline > Zoom around.
 - **Layer color**: options menu (⋮) has the scene's color swatches (`track.color`, shown as left stripe and clip underline). Adding / editing palette colors is not available for movies yet.
 - Layer shortcuts shared with the scene: `laup` / `ladn` (select layer above / below), `lalk` lock, `lavis` visibility, `lsc` / `la` / `lvid` add layer, `impa`, `impv`, `slice`, `fdup`, `del`, `selall`, `cut`, `copy`, `play`, `prev` / `next`, `first`, `gss` / `gse`, `loop`, `clean`, `set`, `home`, `save`, `undo` / `redo`.
 - Text in the movie editor is not selectable (scrubbing used to select the ruler numbers); names being renamed and the search box stay selectable.
@@ -40,7 +40,7 @@ Two project types share the `.takure` extension; the `kind` field tells them apa
 - Not done yet: ripple delete, insert / remove time, transitions / fades, clip-level volume, editing the layer color palette, a scene edited later is re-read only when the movie is reopened.
 
 **Settings in the movie editor** (Settings opens from the movie too and acts on the open movie):
-- General: Off-canvas area color also colors the preview area. Canvas: size, background color (no transparent option), Mirror view (`MV.flip`, key `flip`), Fit. Timeline: FPS, Loop, Play selected frames only, Timeline zoom (slider = the movie's zoom). Appearance: Show actual pixels also applies to the preview. Export: same tab, no GIF. Shortcuts are shared.
+- Canvas: Off-canvas area color (also colors the preview area), size (read-only in movies), background color (no transparent option). Mirror view (`MV.flip`, key `flip`) and Fit are on the toolbar and keys only. Timeline: FPS, Loop, Play selected frames only. Export has MP4 where the browser can record it. Appearance: Show actual pixels also applies to the preview. Export: same tab, no GIF. Shortcuts are shared.
 - Hidden for movies: Tools and Onion skin tabs, Overscan.
 - Rule: when a scene setting is added, check whether it applies to movies and wire it (`openSettings` has `mv` for the open movie).
 
