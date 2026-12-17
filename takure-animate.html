@@ -817,21 +817,21 @@ $('.pfd',BOILP).onclick=e=>{e.currentTarget.blur();boilShow(BOILTAB,BOILOPEN?0:1
 /* ----- Stroke & Fill rows: the picked paths, or the strokes drawn next ----- */
 function apUI(g){const q=k=>$(`[data-a=${k}]`,BOILP),sts=g&&g.sts,box=(k,n,all)=>{const c=q(k);c.checked=n==all;c.indeterminate=n>0&&n<all};
 if(g){const n=sts.length;box('st',sts.filter(s=>!s.ns).length,n);box('fl',sts.filter(s=>s.fc).length,n);box('z',sts.filter(s=>s.z).length,n)}else{box('st',APNEW.ns?0:1,1);box('fl',APNEW.fill?1:0,1);box('z',APNEW.z?1:0,1)}
-q('stc').style.background=g?sts[0].c:S.color;q('stc').classList.toggle('on',S.pt!='fl'||!fillOf());q('flc').classList.toggle('on',S.pt=='fl'&&!!fillOf());const fc=g?(sts.find(s=>s.fc)||{}).fc:APNEW.fill&&APNEW.fc;q('flc').style.background=fc||'';q('flc').classList.toggle('none',!fc);
+q('stc').style.background=g?sts[0].c:S.color;q('stc').classList.toggle('on',S.pt!='fl'||!fillOf());q('flc').classList.toggle('on',S.pt=='fl'&&!!fillOf());const fc=g?(sts.find(s=>s.fc)||{}).fc:APNEW.fill&&(APNEW.fc||S.color2);q('flc').style.background=fc||'';q('flc').classList.toggle('none',!fc);
 const sel=q('br'),id=g?(sts.every(s=>s.br&&s.br.id==(sts[0].br||{}).id)?sts[0].br.id:''):BID;sel.innerHTML=(BR.some(b=>b.id==id)?'':'<option value="" hidden></option>')+BR.map(b=>`<option value="${escH(b.id).replace(/"/g,'&quot;')}">${escH(b.name)}</option>`).join('');sel.value=BR.some(b=>b.id==id)?id:'';
 const[r,num]=$$('[data-a=o]',BOILP),o=Math.round((g?sts[0].o:S.op)*100);r.value=o;if(num!==document.activeElement)num.value=o;r.style.setProperty('--v',(o-1)/99*100);
 const x=$('[data-b=op]',BOILP),t=$('span',x);x.style.setProperty('--f',(o-1)/99*100+'%');if(t)t.textContent=o}
 function apSet(up,slide){if(vsPick()){if(!slide)S.vap=0;vApply('ap',up)}else{if('ns'in up)APNEW.ns=up.ns?1:0;if('fc'in up){APNEW.fill=up.fc?1:0;if(up.fc)APNEW.fc=up.fc}if('z'in up)APNEW.z=up.z?1:0;if('o'in up){S.op=up.o;$('#bop').value=$('#bopn').value=Math.round(up.o*100)}}}
 /* the picker (top toolbar or the colour panel) edits the fill colour while S.pt=='fl' and there is a fill to edit */
-const fillOf=()=>{const g=vsPick();return g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fill&&APNEW.fc};
+const fillOf=()=>{const g=vsPick();return g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fill&&(APNEW.fc||S.color2)};
 window.fillOk=()=>!BOILP.hidden&&!!fillOf();
 window.fillSet=c=>{if(vsPick())vApply('fc',c);else{APNEW.fc=c;APNEW.fill=1}boilUI()};
 BOILP.addEventListener('input',e=>{const i=e.target,k=i.dataset.a;if(!k)return;const g=vsPick();
-if(k=='o'){if(i.type=='number'&&!(+i.value>=1&&+i.value<=100))return;apSet({o:+i.value/100},1)}else if(k=='st')apSet({ns:i.checked?0:1});else if(k=='z')apSet({z:i.checked?1:0});else if(k=='fl')apSet({fc:i.checked?(g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fc)||S.color:''});
+if(k=='o'){if(i.type=='number'&&!(+i.value>=1&&+i.value<=100))return;apSet({o:+i.value/100},1)}else if(k=='st')apSet({ns:i.checked?0:1});else if(k=='z')apSet({z:i.checked?1:0});else if(k=='fl')apSet({fc:i.checked?(g?(g.sts.find(s=>s.fc)||{}).fc:APNEW.fc)||S.color2:''});
 else if(k=='br'){const b=BR.find(b=>b.id==i.value);if(!b)return;if(g){S.vap=0;vApply('b',b)}else{BID=b.id;S.hardB=null;brSave()}ui()}boilUI()});
 /* the colour squares: the Stroke square makes the picker edit the stroke colour, the Fill square the fill colour (turning the fill on if it was off). They also open the colour panel */
 BOILP.addEventListener('click',e=>{const b=e.target.closest('button.sw');if(!b)return;b.blur();const g=vsPick(),fl=b.dataset.a=='flc';
-if(fl){if(!fillOf())apSet({fc:S.color});S.pt='fl';setColor(fillOf(),0,1)}
+if(fl){if(!fillOf())apSet({fc:S.color2});S.pt='fl';setColor(fillOf(),0,1)}
 else{S.pt='st';if(g){S.vap=0;snap();for(const s of g.sts)s.c=S.color;change()}setColor(S.color,0,1)}
 const cp=$('#cp');cp.hidden=false;cp.style.left=Math.max(0,Math.min(BOILP.getBoundingClientRect().left-214,innerWidth-210))+'px';boilUI();render()});
 function boilSet(up){if(vsPick())vApply('boil',up);else{BOILNEW={...BOILNEW,...up}}}
@@ -977,7 +977,7 @@ if(h){if(h.k=='mv')S.xg={t:'mv',p,q0,alt:e.altKey};else{const H=h.H;S.xg={t:H.t,
 if(t=='fill'){if(l.type=='vector')return vBucket(p);if(l.type!='raster')return note('This tool only works on raster and vector layers');snap();const f=ensure();floodSel(p.x,p.y);f.img=work.toDataURL();img(f.img);recent();change();return}
 /* every brush / eraser press made during one continuous Shift hold shares a single undo step (S.sg = that history entry; any other history change ends the group) */
 {const sh=e.shiftKey&&(t=='brush'||t=='eraser')&&!((t=='brush'||t=='eraser')&&S.shape!='free');if(!(sh&&S.sg&&S.sg===S.hist[S.hist.length-1]))snap();S.sg=sh?S.hist[S.hist.length-1]:null}const f=ensure();S.sc=l.type=='raster'&&S.sel&&(t=='brush'||t=='eraser')?selRuns(S.sel):null;S.drawing=1;S.fast=t=='brush'||t=='eraser'?{}:null;S.sn=e.shiftKey&&(t=='brush'||t=='eraser')?{x:e.clientX,y:e.clientY,ax:null}:null;S.shu=0;S.mvd=0;S.dq={x:e.clientX,y:e.clientY};S.last=p;S.sp={...p};S.raw=p;S.bs={next:0,seed:Math.random()*1e9|0};recent();
-if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.penIn=e.pointerType=='pen';S.st={c:S.color,o:S.a*S.op,s:S.size,br:vBr(drawBr()),k:[vNode(p.x,p.y,w)]};if(BOILNEW.on)S.st.boil={...BOILNEW,sd:boilRand()};if(APNEW.ns)S.st.ns=1;if(APNEW.fill)S.st.fc=APNEW.fc||S.color;if(brRand(S.st.br)||S.st.br.du)S.st.br.seed=S.bs.seed;S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
+if(l.type=='raster'){base.width=tmp.width=work.width;base.height=tmp.height=work.height;base.getContext('2d').drawImage(work,0,0)}else if(t=='brush'){const w=vW(p.pr);S.penIn=e.pointerType=='pen';S.st={c:S.color,o:S.a*S.op,s:S.size,br:vBr(drawBr()),k:[vNode(p.x,p.y,w)]};if(BOILNEW.on)S.st.boil={...BOILNEW,sd:boilRand()};if(APNEW.ns)S.st.ns=1;if(APNEW.fill)S.st.fc=APNEW.fc||S.color2;if(brRand(S.st.br)||S.st.br.du)S.st.br.seed=S.bs.seed;S.sraw=[{x:p.x,y:p.y,w}];f.strokes.push(S.st)}
 /* with a start point (same layer and frame) a Shift press draws the line to here at once; dragging on continues as a hor/ver stroke from here */
 const lp=e.shiftKey&&(t=='brush'||t=='eraser')&&S.lp&&S.lp.lid==l.id&&S.lp.at==S.cur?S.lp:null;
 if((t=='brush'||t=='eraser')&&S.shape!='free')S.shp={a:{x:p.x,y:p.y},last:p,moved:0};else{S.shp=null;if(lp)shiftLine(lp,p);else seg(p,p)}});
