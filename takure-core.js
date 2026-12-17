@@ -474,7 +474,10 @@ function vfcTrim(id,e){const now=performance.now();e.t=now;let n=0;for(const v o
 const ZK=new WeakMap();let ZOFF=0;/* when the zoomed caches of a loop do not fit, building them is wasted work: paint straight for a few seconds, then try again */
 /* the cache scale (pixels per project pixel) for what is on screen: the camera zoom times RS. Up to 1 in steps of 1/8, then the 1.25 / 1.5 / 2 steps */
 const vScale=()=>{const e=RS*CAMZ;return e<=1.001?Math.max(.25,Math.ceil(e*8-1e-6)/8):e<=1.25?1.25:e<=1.5?1.5:e<=2?2:0};
-function vecZ(c,f,list){const s=vScale();if(!s||performance.now()<ZOFF){vec(c,list);return}
+/* the strokes that can show on a canvas c with its current transform (camera zoom, rotation, pan): a zoomed-in camera sees only a small part of the drawing, and painting the rest is wasted work. The box of a stroke (vBox) already includes its width and boil. */
+function vCull(c,list){const m=c.getTransform(),inv=m.inverse(),w=c.canvas.width,h=c.canvas.height;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of[[0,0],[w,0],[0,h],[w,h]]){const q=inv.transformPoint({x,y});x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}
+return list.filter(st=>{if(!st.k||!st.k.length)return false;const b=vBox(st);return b[2]>=x0&&b[0]<=x1&&b[3]>=y0&&b[1]<=y1})}
+function vecZ(c,f,list){const s=vScale();if(!s||performance.now()<ZOFF){vec(c,vCull(c,list));return}
 const W=CW(),H=CH(),key=[W,H,s];for(const q of list)key.push(q.k,q.k&&q.k.length,q.c,q.o,q.s,q.z,q.br,q.boil,q.fc,q.ns);const id=boilKey(f,list);let m=ZK.get(id);if(!m)ZK.set(id,m={});const kk=m[s]||(m[s]={});let e=VFC.get(kk);VFC.delete(kk);
 if(!e||e.key.length!=key.length||e.key.some((v,i)=>v!==key[i])){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of list)if(q.k&&q.k.length){const b=vBox(q);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
 x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);x1=Math.min(W,Math.ceil(x1)+2);y1=Math.min(H,Math.ceil(y1)+2);e={key,x:x0,y:y0,c:null};const w=Math.ceil((x1-x0)*s),h=Math.ceil((y1-y0)*s);if(w>0&&h>0){e.c=document.createElement('canvas');e.c.width=w;e.c.height=h;const q=e.c.getContext('2d');q.scale(s,s);q.translate(-x0,-y0);vec(q,list)}}
@@ -968,7 +971,7 @@ let FPSM=true;try{FPSM=localStorage.getItem('takure.fps2')!='0'}catch(e){}
 const fpsE=document.createElement('div');fpsE.id='fpsm';fpsE.hidden=true;fpsE.title='Frames per second the app is getting';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(fpsE);
 let FPSR=0;
 const fpsShow=on=>{fpsE.hidden=!on;document.body.classList.toggle('fpson',!!on)},
-fpsLoop=()=>{let n=0,t0=0;const f=t=>{if(!FPSM)return;FPSR=requestAnimationFrame(f);if(!t0){t0=t;return}n++;if(t-t0<500)return;const r=n*1000/(t-t0);n=0;t0=t;fpsE.className=r>=50?'ok':r>=30?'mid':'bad';fpsE.textContent=Math.round(r)+' fps'};cancelAnimationFrame(FPSR);FPSR=requestAnimationFrame(f)},
+fpsLoop=()=>{let n=0,t0=0;const f=t=>{if(!FPSM)return;FPSR=requestAnimationFrame(f);if(!t0){t0=t;return}n++;if(t-t0<500)return;const r=n*1000/(t-t0);n=0;t0=t;fpsE.className=r>=50?'ok':r>=30?'mid':'bad';fpsE.textContent=Math.round(r)+' fps'+(RS<1?' · '+Math.round(RS*100)+'%':'')/* the playback quality in use, so it is visible that the setting is applied */};cancelAnimationFrame(FPSR);FPSR=requestAnimationFrame(f)},
 fpsSet=on=>{FPSM=on;if(on){fpsE.textContent='… fps';fpsE.className='ok';fpsShow(1);fpsLoop()}else{cancelAnimationFrame(FPSR);fpsShow(0)}};
 document.addEventListener('visibilitychange',()=>{if(FPSM&&!document.hidden)fpsLoop()});
 $('#s_fpsm').checked=FPSM;$('#s_fpsm').onchange=e=>{fpsSet(e.target.checked);try{localStorage.setItem('takure.fps2',FPSM?'1':'0')}catch(x){}};if(FPSM)fpsSet(1);
