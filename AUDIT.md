@@ -1,14 +1,15 @@
 # Unused and unnecessary files: audit
 
-Audited 2026-12-15 on `main` at `349efd2` (29 tracked files). **Nothing has been deleted or changed**; this file is the only addition.
+Audited 2026-12-18 on `main` at `87228f0` (129 tracked files), for issue #86. This replaces the audit of 2026-12-15, which predated `manual/`, `Takure-features.csv`, `manual-button.svg`, `tools/boil.py` and `tools/brushes.py`. The cleanup it led to is on branch `cleanup-86`.
 
 ## Summary
 
-- **Every file the apps load is in use.** There are no orphaned scripts, stylesheets or icons.
-- **One file is safe to delete:** `draw.png`, a test screenshot that got committed.
-- **Six dev scripts need your call.** They are undocumented and only run from a `/home/claude/t/` folder, but they work once the path is fixed.
-- **Dead code is small:** an old storage object, one function, four icons, a few unreachable branches and two CSS selectors.
-- **No unused dependencies or configs.** The project has no package manifest, build step or third-party code.
+- **Every file the apps and the manual load is in use.** There are no orphaned scripts, stylesheets, icons or screenshots.
+- **One file was deleted:** `draw.png`, a test screenshot that `tools/func.py` writes on every run. It is now in `.gitignore`.
+- **Small dead code was removed** (listed below).
+- **The six dev scripts that only ran from `/home/claude/t/` now run from any folder.**
+- **Left for you to decide:** `Takure-features.csv` (kept, nothing loads it) and this file.
+- No package manifest, build step, third-party code or unused dependency exists.
 
 ## Entry points
 
@@ -20,66 +21,65 @@ Audited 2026-12-15 on `main` at `349efd2` (29 tracked files). **Nothing has been
 | `pwa.js` | registers `sw.js` (http and https only) |
 | `sw.js` | pre-caches the list in `FILES` |
 | `manifest.webmanifest` | `icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, both app pages |
-| `README.md` (on GitHub) | `takure-button.svg`, `takure-donate.svg`, `LICENSE` |
+| `manual/index.html` | `css/guide.css`, 24 scripts in `content/`, 3 in `js/`, `../icons/icon-192.png`; the screenshots and video in `assets/` are named in `content/` and `js/` |
+| `README.md` (on GitHub) | `takure-button.svg`, `takure-donate.svg`, `manual-button.svg`, `LICENSE` |
 
-The only "routes" are these three pages.
+The only "routes" are these pages. Nothing is loaded dynamically except through the places in the table (no injected scripts; the only `fetch` is the service worker's).
 
 ## 1. Files
 
-### Safe to delete
+### Deleted
 
-| File | Why it looks unused | Risks and dependencies |
-|---|---|---|
-| `draw.png` (63 KB) | `tools/func.py` writes this screenshot on every run. Nothing reads it, so each test run also dirties the working tree. | None. `func.py` recreates it, so also add `draw.png` to a `.gitignore` or have the script write to a temp folder. |
+| File | Why |
+|---|---|
+| `draw.png` (63 KB) | `tools/func.py` writes it; nothing reads it. Tracking it made every test run change a tracked file. `CLAUDE.md` no longer tells you to restore it. |
 
-### Needs your decision
+### Kept, needs your decision
 
-None of these are part of the app, and no app file refers to them. `README.md` and `Takure.md` document only `func.py` and `bench.py`. As committed, all six fail at once because they open `file:///home/claude/t/...`. With the path corrected in a scratch copy, all six ran without page errors.
-
-| File | What it checks | Recommendation |
-|---|---|---|
-| `tools/vec.py` | Vector drawing, cutting eraser, shapes, file round trip | **Keep and fix the path.** The only test of these. |
-| `tools/vsel.py` | Vector select, move, scale, rotate, copy, node tool | **Keep and fix the path.** The only test of these. |
-| `tools/cur.py` | Cursor size setting. Prints state, asserts nothing. | Delete if you no longer work on that setting. |
-| `tools/mv.py` | `docBlob` equals `docJSON`, in the movie app | Likely removable: `bench.py` checks the same function, though only in Animate. |
-| `tools/play.py` | Playback buffering | Optional. It reads `tools/typ.py`, so keep or delete the two together. |
-| `tools/typ.py` | Timeline, UI and render timings | Optional. Overlaps `bench.py`. `play.py` depends on it. |
+| File | Note |
+|---|---|
+| `Takure-features.csv` | No file references it. It is a reference list of every tool and feature, so it is kept and now listed in `Takure.md` and the README. Delete it if you do not use it. |
+| `AUDIT.md` | Report only. Delete it once you have read it, if you like. |
 
 ### In use: keep
 
 | File | Why it stays |
 |---|---|
-| `index.html`, `takure-animate.html`, `takure-movie-maker.html` | The three pages |
+| `index.html`, `takure-animate.html`, `takure-movie-maker.html` | The three app pages |
 | `takure-core.js`, `takure-core.css` | Shared by both apps |
 | `brushes/brushes.js` | Holds an empty list, so it looks removable. It is loaded by Animate, read and rewritten by the Brush folder feature, and listed in `sw.js`. |
 | `manifest.webmanifest`, `pwa.js`, `sw.js` | Installable app and offline use |
-| `icons/` (4 files) | Referenced by the manifest, the pages and `sw.js` |
-| `takure-button.svg`, `takure-donate.svg` | Only `README.md` uses them |
-| `LICENSE`, `README.md` | Licence and project page |
+| `icons/` (4 files) | Manifest, pages, `sw.js`, and `manual/index.html` (`icon-192.png`) |
+| `manual/` (all 28 scripts and styles, 63 screenshots, the video and its poster) | Loaded by `manual/index.html` or named in its scripts. It is not in `sw.js` and does not need to be. |
+| `takure-button.svg`, `takure-donate.svg`, `manual-button.svg` | Only `README.md` uses them |
+| `LICENSE`, `README.md`, `CLAUDE.md` | Licence, project page, working rules |
 | `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md` | Developer notes, never loaded by the app |
-| `tools/func.py`, `tools/bench.py` | Documented checks, both run clean |
+| `tools/` (10 scripts) | Dev checks, all run clean; see section 3 |
 
 **If you ever delete or rename a file listed in `sw.js`, update `FILES` and change `CACHE`.** One missing entry makes the whole offline install fail.
 
-## 2. Unused code inside files
+## 2. Unused code removed
 
-All of these are safe to remove. I removed them in a throwaway copy: `func.py`, `vec.py` and `vsel.py` passed, and screenshots of both apps in both themes were identical before and after.
+| Where | Removed | Left in place on purpose |
+|---|---|---|
+| `takure-core.js` | `const Old={...}` (IndexedDB `callipeg`), never called | Data already in that database is not touched. |
+| `takure-core.js` | Icons `xd`, `dup0`, `hup`, `hdn`, drawn by no button | The `hup` / `hdn` shortcuts and the "Duplicate empty" menu item (`data-m="dup0"`) are live. |
+| `takure-animate.html` | `function vdEnd`, never called | |
+| `takure-animate.html` | `hup:` and `hdn:` in the `act` map (no button has these actions) | Shortcuts use their own handlers in `takure-core.js`. |
+| `takure-animate.html` | `trash`, `copy`, `dup0` branches in the layer row click handler (layer rows have no such buttons any more) | `delLayer` and `dupLayer`, which the Layer options menu uses. |
+| `takure-core.css` | `.l2` in two selectors, and the `#bcur.dot` rule (class never added) | The rest of both selectors. |
 
-| Where | Item | Why it is unused | Risk |
-|---|---|---|---|
-| `takure-core.js:43` | `const Old={...}` (IndexedDB `callipeg`) | Declared, never called | None. Removing it does not touch data in that database. |
-| `takure-animate.html:634` | `function vdEnd` | Never called | None |
-| `takure-core.js:26` | icon `xd` | No reference. `AUDIO.xd` is unrelated. | None |
-| `takure-core.js:29` | icon `dup0` | No button draws it. The menu item `data-m="dup0"` is text only and **is live**. | Low: remove only the icon. |
-| `takure-core.js:30` | icons `hup`, `hdn` | No button draws them | Low: the `hup` / `hdn` **shortcuts are live**. Remove only the icons. |
-| `takure-animate.html:325` | `hup:` and `hdn:` in the button click map | No button has these actions. Shortcuts use their own handlers. | Low |
-| `takure-animate.html:31` | `trash`, `copy`, `dup0` branches in the layer row click handler | Layer rows no longer have these buttons; the actions moved into Layer options | Low: keep `delLayer` and `dupLayer`, which the menu uses. |
-| `takure-core.css:142, 235` | `.mh .l2` parts of two selectors | No element gets class `l2` | None, but edit the selectors; do not delete the whole rules. |
-| `takure-core.css:177` | `#bcur.dot` rule | The class is no longer added | None |
+Not changed, cosmetic only: local variables that are assigned and never read, and a ternary in `btn()` whose two branches are identical.
 
-Cosmetic only, not worth a change on their own: local variables that are assigned and never read (`takure-core.js` lines 447, 868, 1006, 1051, 1060, 1070; `takure-animate.html` lines 123, 329), and a ternary in `btn()` whose two branches are identical.
+## 3. Dev scripts
 
-## 3. Looks unused, but is not
+- `cur.py`, `mv.py`, `play.py`, `typ.py`, `vec.py` and `vsel.py` opened `file:///home/claude/t/...` and failed from a clone. They now find the app files from their own location, like `func.py`.
+- `play.py` reads the scene builder inside `typ.py`; keep the two together.
+- `vec.py` and `vsel.py` are the only tests of vector drawing and the select / node tools.
+- `cur.py` prints state and asserts nothing.
+- `bench.py` printed `histMB: NaN` (history entries no longer hold a `j` string). It now prints `histN`, the number of history entries.
+
+## 4. Looks unused, but is not
 
 Do not remove these:
 
@@ -89,18 +89,17 @@ Do not remove these:
 - **Icons in general.** They are looked up as `I[name]`, so searching for `I.name` misses most of them.
 - **`apple-touch-icon.png`.** It is not in the manifest, but all three pages link it.
 
-## 4. Noticed along the way (not unused files)
+## 5. Notes that were out of date (fixed in `Takure.md`)
 
-- `tools/bench.py` reports `histMB: NaN`: it reads a history field that no longer exists.
-- `Takure.md` says the core is "740 dense lines"; it is now about 1,180.
-- `Takure.md` says both "all in one folder with no subfolder" and that `brushes/`, `icons/` and `tools/` are subfolders.
+- It said the core is "740 dense lines"; it is about 1,300.
+- It said the app files have "no subfolder" and "at most 3 HTML files", and listed only `brushes/`, `icons/` and `tools/` as subfolders; `manual/` has its own `index.html`.
+- `manual/`, `Takure-features.csv` and `AUDIT.md` were missing from the file table.
 
 ## How this was checked, and limits
 
-- Searched every tracked file name across the repository, and recorded what each page requests when it opens from disk.
-- Checked for dynamic loading: injected scripts, `fetch`, the service worker list, the manifest and the brush folder's file access.
-- Ran ESLint over each app's combined script, then traced which top-level names are reachable.
-- Checked object keys, icons, CSS classes, ids, variables and keyframes, and matched the shortcut table against its handlers (no gaps).
-- Ran all eight scripts in `tools/`.
+- Searched every tracked file name across the repository, and followed every `<script>`, `<link>`, `<img>` and `<video>` reference in the three apps and the manual.
+- Checked every `manual/` script, stylesheet, screenshot and video for a reference.
+- Re-checked each dead-code item for callers (including the `act()` map and the shortcut table) before removing it.
+- After the changes: `node --check` on every inline and external script, then `func.py`, `bench.py`, `vec.py`, `vsel.py`, `mv.py`, `cur.py`, `play.py` and `typ.py` ran clean (no page errors, undo and redo correct, `docBlob` equals `docJSON` in both apps).
 
-Limits: tests ran in headless Chromium only, not on a real touch device, Safari, Firefox or an installed copy. The CSS check finds class names that are never applied, not rules whose combination of classes can never match. Branches inside live functions were not checked exhaustively, so there may be a few more small leftovers.
+Limits: the tests ran in headless Google Chrome, because Playwright's own Chromium could not be downloaded in the session, and not on a real touch device, Safari, Firefox or an installed copy. `boil.py` and `brushes.py` were not changed and not re-run. The CSS check finds class names that are never applied, not rules whose combination of classes can never match. Branches inside live functions were not checked exhaustively, so there may be a few more small leftovers.
