@@ -291,7 +291,7 @@ btn('fadd','New frame'),btn('copy','Duplicate frame').replace('data-a="copy"','d
 btn('tadd','Insert time'),btn('tdel','Remove time'),'<i></i>',
 btn('onion','Onion skin').replace('data-a="onion"','data-a="onionp"'),'<i></i>',
 btn('first','First frame'),btn('gss','Go to selection start'),btn('play','Play (Enter)'),btn('gse','Go to selection end'),btn('last','Last frame'),btn('loop','Loop','on'),'<input type="number" id="fps" min="1" max="60" title="FPS">','<i></i>',
-btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="range" id="cw" min="2" max="96" value="22" title="Timeline zoom">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
+btn('zout','Zoom out timeline').replace('data-a="zout"','data-a="tzout"'),'<input type="hidden" id="cw" value="22">',btn('zin','Zoom in timeline').replace('data-a="zin"','data-a="tzin"'),btn('zall','Zoom all'),btn('zsel','Zoom to selection')].join('');
 
 tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer'],['la','aud','Audio layer'],['lvid','vid','Video layer'],['lcam','cam','Camera layer']],impm:[['impa','impa','Import audio'],['impv','impv','Import video']]},act);
 /* small screens: the tool options fold away to a single bar */

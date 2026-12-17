@@ -11,7 +11,7 @@ page('movie-maker','Create a movie, use the scene library and watch the preview.
 <div class="tipbox"><p>In Safari, Firefox and some phones, a scene may not appear in the library by itself. Save a copy of the scene in Takure Animate, then use <strong>Open file</strong> in Movie Maker.</p></div>
 <div class="note"><p>If you change a scene later, close the movie and open it again to see the change.</p></div>
 <h2 id="preview">The preview</h2>
-<p>Zoom with the wheel or the top buttons, pan with the middle mouse button or <kbd>Space</kbd> + drag, fit with <kbd>Shift+F</kbd>. <strong>Mirror view</strong> is under Settings, Canvas, and on <kbd>F2</kbd>.</p>
+<p>Zoom with the wheel or the top buttons, pan with the middle mouse button or <kbd>Space</kbd> + drag, fit with <kbd>Shift+F</kbd>. <strong>Mirror view</strong> is on the top toolbar and on <kbd>F2</kbd>.</p>
 <h2 id="next">Next</h2>
 <p><a href="#/timeline">Arrange the timeline</a>, then <a href="#/audio-video">add sound and video</a>.</p>
 `);
