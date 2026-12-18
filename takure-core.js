@@ -1009,7 +1009,7 @@ function xfHit(p,Q,Z){Z=Z||S.z;const hs=xfHandles(Q,Z),r=11/Z,H=[hs[8],...hs.sli
 const q=Q||S.xf.q;cx.beginPath();q.forEach((a,i)=>i?cx.lineTo(a[0],a[1]):cx.moveTo(a[0],a[1]));cx.closePath();if(cx.isPointInPath(p.x,p.y))return{k:'mv'};
 if(q.some(a=>Math.hypot(a[0]-p.x,a[1]-p.y)<=34/Z))return{k:'rot',H:{t:'rot',c:hs[8].c}};return null}
 const ROTCUR=`url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M20 12a8 8 0 11-2.5-5.8M20 4v5h-5' stroke='#fff' stroke-width='4.5'/><path d='M20 12a8 8 0 11-2.5-5.8M20 4v5h-5' stroke='#000' stroke-width='2'/></svg>")}") 12 12, crosshair`;
-/* TRANSFORM BOX RULE (see Takure.md): everything that can be moved / scaled / rotated on a canvas uses xfHandles (where the
+/* TRANSFORM BOX RULE (see docs/Takure.md): everything that can be moved / scaled / rotated on a canvas uses xfHandles (where the
    handles are), drawXf (how they look), xfHit (what is under the pointer) and xfCursor (which cursor). No tool draws its own */
 const xfCursor=h=>!h?'':h.k=='rot'?ROTCUR:h.k=='mv'?'move':'pointer';
 const xfCur=(p,Q,Z)=>xfCursor(xfHit(p,Q,Z));

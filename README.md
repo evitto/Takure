@@ -2,9 +2,9 @@
 
 A free and open-source 2D animation software that runs in the browser on computers, tablets and phones, with mouse, pen or touch.
 
-<a href="https://evitto.github.io/Takure/"><img src="takure-button.svg" alt="Open Takure" width="156" height="44"></a>
-<a href="https://evitto.github.io/Takure/manual/"><img src="manual-button.svg" alt="Open the user manual" width="190" height="44"></a>
-  <a href="https://paypal.me/EzraelVitto"><img src="takure-donate.svg" alt="Donate with PayPal" width="112" height="44"></a>
+<a href="https://evitto.github.io/Takure/"><img src="assets/takure-button.svg" alt="Open Takure" width="156" height="44"></a>
+<a href="https://evitto.github.io/Takure/manual/"><img src="assets/manual-button.svg" alt="Open the user manual" width="190" height="44"></a>
+  <a href="https://paypal.me/EzraelVitto"><img src="assets/takure-donate.svg" alt="Donate with PayPal" width="112" height="44"></a>
 
 ## Support Takure
 
@@ -76,16 +76,17 @@ After the first visit it also opens without a connection. Installing does not ch
 | `takure-animate.html` | Takure Animate (scene app) |
 | `takure-movie-maker.html` | Takure Movie Maker (movie app) |
 | `takure-core.js` / `takure-core.css` | Code and styles shared by both apps |
-| `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md` | Developer notes: architecture, conventions, specs, plan |
+| `docs/Takure.md`, `docs/Takure-Animate.md`, `docs/Takure-MovieMaker.md` | Developer notes: architecture, conventions, specs, plan |
+| `assets/` | The button images used at the top of this README |
 | `manual/` | The user manual, published at [evitto.github.io/Takure/manual](https://evitto.github.io/Takure/manual/) |
-| `Takure-features.csv` | List of every tool and feature, with where to find it and its shortcut |
+| `docs/Takure-features.csv` | List of every tool and feature, with where to find it and its shortcut |
 | `tools/` | Dev-only benchmark and smoke tests (Python and Playwright) |
 
 Project files are JSON with the `.takure` extension. Shortcut sets use `.takureks`, and brushes use `.tkbrush` / `.tkbundle`.
 
 ## Development
 
-Start with `Takure.md`. It describes how the apps are organized, the working conventions, and the current status and next steps.
+Start with `docs/Takure.md`. It describes how the apps are organized, the working conventions, and the current status and next steps.
 
 After changing shared code, run the checks in `tools/`:
 
