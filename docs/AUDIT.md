@@ -1,14 +1,15 @@
 # Unused and unnecessary files: audit
 
-Audited 2026-12-18 on `main` at `87228f0` (129 tracked files), for issue #86. This replaces the audit of 2026-12-15, which predated `manual/`, `Takure-features.csv`, `manual-button.svg`, `tools/boil.py` and `tools/brushes.py`. The cleanup it led to is on branch `cleanup-86`.
+Audited 2026-12-18 on `main` at `87228f0` (129 tracked files), for issue #86. This replaces the audit of 2026-12-15, which predated `manual/`, `docs/Takure-features.csv`, `assets/manual-button.svg`, `tools/boil.py` and `tools/brushes.py`. The cleanup it led to is on branch `cleanup-86`.
 
 ## Summary
 
 - **Every file the apps and the manual load is in use.** There are no orphaned scripts, stylesheets, icons or screenshots.
 - **One file was deleted:** `draw.png`, a test screenshot that `tools/func.py` writes on every run. It is now in `.gitignore`.
 - **Small dead code was removed** (listed below).
+- **Follow-up:** the notes, this file and `Takure-features.csv` were then moved to `docs/`, and the three button SVGs to `assets/`. The paths in this report use the new locations.
 - **The six dev scripts that only ran from `/home/claude/t/` now run from any folder.**
-- **Left for you to decide:** `Takure-features.csv` (kept, nothing loads it) and this file.
+- **Left for you to decide:** `docs/Takure-features.csv` (kept, nothing loads it) and this file.
 - No package manifest, build step, third-party code or unused dependency exists.
 
 ## Entry points
@@ -22,7 +23,7 @@ Audited 2026-12-18 on `main` at `87228f0` (129 tracked files), for issue #86. Th
 | `sw.js` | pre-caches the list in `FILES` |
 | `manifest.webmanifest` | `icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, both app pages |
 | `manual/index.html` | `css/guide.css`, 24 scripts in `content/`, 3 in `js/`, `../icons/icon-192.png`; the screenshots and video in `assets/` are named in `content/` and `js/` |
-| `README.md` (on GitHub) | `takure-button.svg`, `takure-donate.svg`, `manual-button.svg`, `LICENSE` |
+| `README.md` (on GitHub) | `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/manual-button.svg`, `LICENSE` |
 
 The only "routes" are these pages. Nothing is loaded dynamically except through the places in the table (no injected scripts; the only `fetch` is the service worker's).
 
@@ -38,8 +39,8 @@ The only "routes" are these pages. Nothing is loaded dynamically except through 
 
 | File | Note |
 |---|---|
-| `Takure-features.csv` | No file references it. It is a reference list of every tool and feature, so it is kept and now listed in `Takure.md` and the README. Delete it if you do not use it. |
-| `AUDIT.md` | Report only. Delete it once you have read it, if you like. |
+| `docs/Takure-features.csv` | No file references it. It is a reference list of every tool and feature, so it is kept and now listed in `docs/Takure.md` and the README. Delete it if you do not use it. |
+| `docs/AUDIT.md` | Report only. Delete it once you have read it, if you like. |
 
 ### In use: keep
 
@@ -51,9 +52,9 @@ The only "routes" are these pages. Nothing is loaded dynamically except through 
 | `manifest.webmanifest`, `pwa.js`, `sw.js` | Installable app and offline use |
 | `icons/` (4 files) | Manifest, pages, `sw.js`, and `manual/index.html` (`icon-192.png`) |
 | `manual/` (all 28 scripts and styles, 63 screenshots, the video and its poster) | Loaded by `manual/index.html` or named in its scripts. It is not in `sw.js` and does not need to be. |
-| `takure-button.svg`, `takure-donate.svg`, `manual-button.svg` | Only `README.md` uses them |
+| `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/manual-button.svg` | Only `README.md` uses them |
 | `LICENSE`, `README.md`, `CLAUDE.md` | Licence, project page, working rules |
-| `Takure.md`, `Takure-Animate.md`, `Takure-MovieMaker.md` | Developer notes, never loaded by the app |
+| `docs/Takure.md`, `docs/Takure-Animate.md`, `docs/Takure-MovieMaker.md` | Developer notes, never loaded by the app |
 | `tools/` (10 scripts) | Dev checks, all run clean; see section 3 |
 
 **If you ever delete or rename a file listed in `sw.js`, update `FILES` and change `CACHE`.** One missing entry makes the whole offline install fail.
@@ -83,17 +84,17 @@ Not changed, cosmetic only: local variables that are assigned and never read, an
 
 Do not remove these:
 
-- **Scene editing code in the movie app.** About 50 names in `takure-core.js` are never reached from Movie Maker because only Animate uses them. `Takure.md` says this is by design.
+- **Scene editing code in the movie app.** About 50 names in `takure-core.js` are never reached from Movie Maker because only Animate uses them. `docs/Takure.md` says this is by design.
 - **`MVS` in the core.** It looks unused in Animate but is a stub the movie app relies on.
 - **Icon `boilhold`.** It is drawn through the `BOIL_BTN` list, not by name.
 - **Icons in general.** They are looked up as `I[name]`, so searching for `I.name` misses most of them.
 - **`apple-touch-icon.png`.** It is not in the manifest, but all three pages link it.
 
-## 5. Notes that were out of date (fixed in `Takure.md`)
+## 5. Notes that were out of date (fixed in `docs/Takure.md`)
 
 - It said the core is "740 dense lines"; it is about 1,300.
 - It said the app files have "no subfolder" and "at most 3 HTML files", and listed only `brushes/`, `icons/` and `tools/` as subfolders; `manual/` has its own `index.html`.
-- `manual/`, `Takure-features.csv` and `AUDIT.md` were missing from the file table.
+- `manual/`, `docs/Takure-features.csv` and `docs/AUDIT.md` were missing from the file table.
 
 ## How this was checked, and limits
 
