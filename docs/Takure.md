@@ -24,6 +24,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 | `assets/` | The three button images (`takure-button.svg`, `takure-donate.svg`, `manual-button.svg`) that only `README.md` uses. |
 | `docs/Takure-features.csv` | List of every tool and feature (app, category, where to find it, shortcut), for reference. Nothing loads it. |
 | `docs/AUDIT.md` | Report of the unused-file audit (issue #86). Nothing loads it. |
+| `docs/Takure-Paint.md` | Feature research for the planned Takure Paint app (issue #124). Only on the `takure-paint` branch; no code yet. Nothing loads it. |
 | `manifest.webmanifest`, `pwa.js`, `sw.js`, `icons/` | Installable app (PWA). `pwa.js` registers `sw.js` over http(s) only; `sw.js` is network first with an offline copy. Add a new app file to its `FILES` list. |
 
 - Load order in each app page: `const APP='scene'|'movie'` (inline) → `takure-core.js` → the app's inline script. The core runs first, so **core code may only call app code at event / call time, never while it loads** (a top-level call to a function that lives in an app file fails).
@@ -166,6 +167,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
+- **Takure Paint research (issue #124)**: branch `takure-paint` only (not merged to `main`): `docs/Takure-Paint.md` lists Procreate's features, what Takure could reuse, browser limits and open decisions. No app code, no milestones.
 - **Repo layout (issue #86, part 2)**: the notes, `AUDIT.md` and `Takure-features.csv` moved to `docs/`, and the three README button SVGs to `assets/`. The apps, `sw.js`, the manifest and `index.html` did not move, so no app URL, installed shortcut or saved project is affected. `CLAUDE.md` and the notes now name the notes as `docs/Takure.md` etc.
 - **Repo cleanup (issue #86)**: `draw.png` is no longer tracked (`.gitignore`; `tools/func.py` still writes it). Dead code removed: the old `Old` IndexedDB object (`callipeg`; data in that database is not touched), `vdEnd`, the icons `xd` / `dup0` / `hup` / `hdn` (the shortcuts and the Duplicate empty menu item are unchanged), the unreachable `hup` / `hdn` entries of Animate's `act` map and the `trash` / `copy` / `dup0` branches of the layer row click handler, the CSS selectors `.mh .l2` and `#bcur.dot`. `tools/cur.py`, `mv.py`, `play.py`, `typ.py`, `vec.py`, `vsel.py` no longer need `/home/claude/t/`; `bench.py` reports `histN` (history entries) instead of the always-NaN `histMB`. `docs/AUDIT.md` was redone for the current tree.
 - **Fill front / behind (issue #115)**: icon button after Expand in the fill options (`#fbk`, `S.fo.rb` raster default front, `S.fo.vb` vector default behind). See `docs/Takure-Animate.md`.
