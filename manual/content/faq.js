@@ -1,6 +1,6 @@
 page('faq','Short answers to common questions.',`
 <h1>Frequently Asked Questions</h1>
-<details class="faq" id="free"><summary>Is Takure free?</summary><p>Yes. It is free and open source under the MIT License. You can donate on <a href="https://ko-fi.com/voidclaw_">Ko-fi</a> or <a href="https://paypal.me/EzraelVitto">PayPal</a> if you like.</p></details>
+<details class="faq" id="free"><summary>Is Takure free?</summary><p>Yes. It is free and open source under the MIT License. You can <a href="https://ko-fi.com/voidclaw_">donate on Ko-fi</a> if you like.</p></details>
 <details class="faq" id="account"><summary>Do I need an account?</summary><p>No.</p></details>
 <details class="faq" id="offline"><summary>Does it work offline?</summary><p>Yes, after the first visit to the web address, or from a downloaded copy.</p></details>
 <details class="faq" id="upload"><summary>Is my work uploaded anywhere?</summary><p>Takure has no server for your projects. They stay in files on your device or inside your browser.</p></details>
