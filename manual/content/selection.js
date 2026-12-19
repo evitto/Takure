@@ -19,7 +19,7 @@ page('selection','Select parts of a drawing, then move, scale, rotate, warp, cop
 <div data-compare="transform-before,transform-after" data-cap="The ball moved with the Transform tool."></div>
 <ul>
 <li>Drag inside the box to move.</li>
-<li>Drag a corner or side to scale. Turn on <strong>Proportional</strong>, or hold Shift, to keep the shape.</li>
+<li>Drag a corner or side to scale. Turn on <strong>Proportional</strong>, or hold Shift, to keep the shape. Hold Alt to scale from the center of the box instead of the opposite corner or side. Alt + Shift does both. The same works for vector strokes, video clips, the camera and clips in Movie Maker. On a tablet or phone, while you drag a corner or side, touch the canvas with one more finger to keep the shape (Shift), or with two more fingers to keep the shape and scale from the center (Shift + Alt).</li>
 <li>Drag the round handle, or just outside a corner, to rotate.</li>
 <li>The tool bar also has Skew / perspective, Flip horizontal, Flip vertical, Relative flip, interpolation and antialiasing.</li>
 </ul>
