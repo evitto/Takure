@@ -33,6 +33,7 @@ Takure Animate,Selection,Apply and deselect,Finish the move/transform and drop t
 Takure Animate,Transform,"Scale, skew, perspective",Choose how dragging the handles transforms the selection.,Tool options bar: Skew / perspective menu,
 Takure Animate,Transform,Proportional,Keep the aspect ratio while scaling.,Tool options bar,
 Takure Animate,Transform,Flip horizontal / vertical / relative flip,Mirror the selection; Relative flip flips around its own centre.,Tool options bar,
+Takure Animate,Transform,Align left / horizontal center / right / top / vertical center / bottom,Moves the whole transform box against the canvas edges or centre (raster and vector).,Tool options bar,
 Takure Animate,Transform,Interpolation,Choose the quality used when the transformed picture is resampled.,Tool options bar: Interpolation,
 Both,View,Undo / Redo,Step back and forward through your changes.,Top toolbar; two-finger / three-finger tap on touch,Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z
 Takure Animate,View,Mirror view,"Flip the view to check your drawing (view only, does not change the file).",Top toolbar,F2 (Shift+F2 mirrors about screen centre)
