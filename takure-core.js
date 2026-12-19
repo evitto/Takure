@@ -992,6 +992,12 @@ let LSEL=true;try{LSEL=localStorage.getItem('takure.loopsel')!='0'}catch(e){}
 $('#s_lsel').checked=LSEL;$('#s_lsel').onchange=e=>{LSEL=e.target.checked;try{localStorage.setItem('takure.loopsel',LSEL?'1':'0')}catch(x){}};
 /* app frame rate (Settings > General, on by default): how many frames per second the whole app is actually getting, measured on the browser's own animation frames, so it drops whenever anything (playing, drawing, panning, a heavy project) keeps the page busy. Always visible while on, bottom right of the canvas (the pressed-keys chips move up to make room). Green 50+, amber 30+, red below */
 let FPSM=true;try{FPSM=localStorage.getItem('takure.fps2')!='0'}catch(e){}
+/* touch Shift / Alt: two chips at the bottom left of the canvas (touch and pen only). Hold one with a finger while another finger or the pen drags. Every handler reads e.shiftKey / e.altKey, so the chips make those read true on mouse and pointer events (TMOD) */
+const TMOD={shift:0,alt:0};
+for(const k of['shift','alt']){const d=Object.getOwnPropertyDescriptor(MouseEvent.prototype,k+'Key');if(d&&d.get)Object.defineProperty(MouseEvent.prototype,k+'Key',{configurable:true,get(){return d.get.call(this)||!!TMOD[k]}})}
+const tmE=document.createElement('div');tmE.id='tmod';tmE.hidden=!matchMedia('(pointer:coarse)').matches;tmE.innerHTML='<button data-m="shift" title="Shift">Shift</button><button data-m="alt" title="Alt">Alt</button>';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(tmE);
+for(const b of tmE.querySelectorAll('button')){const k=b.dataset.m,off=()=>{TMOD[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(x){}TMOD[k]=1;b.classList.add('on')});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
+addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'&&tmE.hidden)tmE.hidden=false},true);
 const fpsE=document.createElement('div');fpsE.id='fpsm';fpsE.hidden=true;fpsE.title='Frames per second the app is getting';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(fpsE);
 let FPSR=0;
 const fpsShow=on=>{fpsE.hidden=!on;document.body.classList.toggle('fpson',!!on)},
