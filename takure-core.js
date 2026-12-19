@@ -892,6 +892,7 @@ addEventListener('resize',()=>{if(!qm.hidden)place(parseFloat(qm.style.left),par
 function place(x,y){const at=(v,lo,hi)=>clamp(v,lo,Math.max(lo,hi)),s=Math.min(qmScale(),innerWidth/232,innerHeight/261)/* never bigger than the window */;qm.style.scale=s;qm.style.left=at(x,114*s,innerWidth-118*s)+'px';qm.style.top=at(y,147*s,innerHeight-114*s)+'px'}
 const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;place((a.x+b.x)/2,(a.y+b.y)/2)};
 /* end what the first finger started, as if it never touched */
+const modSet=()=>{const n=[...F.values()].filter(f=>f.use=='mod').length;TMOD.shift=n>0?1:0;TMOD.alt=n>1?1:0},modOff=()=>{for(const f of F.values())if(f.use=='mod')f.use='off';modSet()};
 const drop=()=>{const s=solo;if(!s)return;solo=null;fake=1;try{s.target.dispatchEvent(new PointerEvent('pointercancel',{pointerId:s.id,pointerType:'touch',bubbles:true}))}finally{fake=0}s.undo()};
 const move=()=>{const[a,b]=navs();if(!a||g.menu)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1;unhold()}
 const r=o.el.getBoundingClientRect(),mx=(b?(a.x+b.x)/2:a.x)-(r.left+r.width/2),my=(b?(a.y+b.y)/2:a.y)-(r.top+r.height/2),d=b?Math.hypot(b.x-a.x,b.y-a.y):0,an=b?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:0;
@@ -906,15 +907,18 @@ if(e.pointerType=='pen'){unhold();tnPut('takure.penseen',1);pen=e.pointerId;drop
 if(e.pointerType!='touch')return;bar.hidden=false;if(!o.on()||!o.el.contains(e.target)||e.target.closest('#sd,#tn,#cm,button,input,select'))return;
 if(e.isPrimary){unhold();F.clear();g=null;solo=null}
 const f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0,use:'off'};F.set(e.pointerId,f);
+if(pen!==null&&tmScaling()){f.use='mod';modSet();return stop(e)}
 if(pen!==null||e.timeStamp-penAt<300)return stop(e);
 const others=[...F.values()].filter(x=>x!==f&&x.use!='off').length;
 if(!others&&o.draws()){f.use='app';solo={id:e.pointerId,t:e.timeStamp,target:e.target,f,undo:o.mark()};return}
 let t0=e.timeStamp;
+/* more fingers while a scale handle is dragged are modifiers, not a pinch */
+if(tmScaling()&&!navs().length){f.use='mod';modSet();return stop(e)}
 /* a second finger takes over, unless the first one is well into a stroke */
 if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30)return stop(e);t0=solo.t;solo.f.use='nav';drop();o.resume&&o.resume()}
 stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length);unhold();if(qm&&g.max==2&&navs().length==2&&!g.moved)g.hold=setTimeout(openQM,450)},true);
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
-const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='app'){solo=null;return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
+const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;modOff();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
 if(navs().length)return;if(!g.moved&&!g.menu&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 /* clicking anywhere else ends a name edit (layer, scene, movie) */
@@ -992,12 +996,10 @@ let LSEL=true;try{LSEL=localStorage.getItem('takure.loopsel')!='0'}catch(e){}
 $('#s_lsel').checked=LSEL;$('#s_lsel').onchange=e=>{LSEL=e.target.checked;try{localStorage.setItem('takure.loopsel',LSEL?'1':'0')}catch(x){}};
 /* app frame rate (Settings > General, on by default): how many frames per second the whole app is actually getting, measured on the browser's own animation frames, so it drops whenever anything (playing, drawing, panning, a heavy project) keeps the page busy. Always visible while on, bottom right of the canvas (the pressed-keys chips move up to make room). Green 50+, amber 30+, red below */
 let FPSM=true;try{FPSM=localStorage.getItem('takure.fps2')!='0'}catch(e){}
-/* touch Shift / Alt: two chips at the bottom left of the canvas (touch and pen only). Hold one with a finger while another finger or the pen drags. Every handler reads e.shiftKey / e.altKey, so the chips make those read true on mouse and pointer events (TMOD) */
-const TMOD={shift:0,alt:0};
+/* touch Shift / Alt (like Procreate): while one finger or the pen drags a scale handle, one more finger on the canvas = Shift (proportional), two more = Shift + Alt (proportional, from the centre). touchNav counts those fingers into TMOD; every handler reads e.shiftKey / e.altKey, which read true on mouse and pointer events while TMOD says so. TMOD.sc = a scale handle is being dragged (set by the drags that scale) */
+const TMOD={shift:0,alt:0,sc:0};
 for(const k of['shift','alt']){const d=Object.getOwnPropertyDescriptor(MouseEvent.prototype,k+'Key');if(d&&d.get)Object.defineProperty(MouseEvent.prototype,k+'Key',{configurable:true,get(){return d.get.call(this)||!!TMOD[k]}})}
-const tmE=document.createElement('div');tmE.id='tmod';tmE.hidden=!matchMedia('(pointer:coarse)').matches;tmE.innerHTML='<button data-m="shift" title="Shift">Shift</button><button data-m="alt" title="Alt">Alt</button>';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(tmE);
-for(const b of tmE.querySelectorAll('button')){const k=b.dataset.m,off=()=>{TMOD[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(x){}TMOD[k]=1;b.classList.add('on')});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
-addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'&&tmE.hidden)tmE.hidden=false},true);
+const tmScaling=()=>!!(TMOD.sc||(S.xg&&(S.xg.t=='c'||S.xg.t=='e')));
 const fpsE=document.createElement('div');fpsE.id='fpsm';fpsE.hidden=true;fpsE.title='Frames per second the app is getting';(APP=='movie'?$('#mvs'):$('#stage')).appendChild(fpsE);
 let FPSR=0;
 const fpsShow=on=>{fpsE.hidden=!on;document.body.classList.toggle('fpson',!!on)},
@@ -1094,13 +1096,14 @@ const axisLock=(dx,dy,on)=>!on?[dx,dy]:Math.abs(dx)>=Math.abs(dy)?[dx,0]:[0,dy];
 function vxDrag(env,e,el){const it=env.items();if(!it.length)return false;const p=env.P(e),q0=vxGroup(it),h=xfHit(p,q0,env.z());if(!h)return false;e.preventDefault();el.setPointerCapture(e.pointerId);el.style.cursor=xfCursor(h);
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,ox=env.ox(),oy=env.oy(),multi=it.length>1,gc=[q0.reduce((a,b)=>a+b[0],0)/4,q0.reduce((a,b)=>a+b[1],0)/4],
 ini=it.map(i=>({c:i.c,w:i.w,h:i.h,px:i.c.px||0,py:i.c.py||0,rot:i.c.rot||0,sc:i.c.sc||1,sy:i.c.sy||1})),g=h.k=='mv'?{t:'mv'}:{t:h.H.t,i:h.H.i,c:h.H.c,a0:h.H.c?Math.atan2(p.y-h.H.c[1],p.x-h.H.c[0]):0};let m=0;
+if(g.t=='c'||g.t=='e')TMOD.sc=1;
 const mv=ev=>{const pp=env.P(ev),[dx,dy]=axisLock(Math.round(pp.x-p.x),Math.round(pp.y-p.y),g.t=='mv'&&ev.shiftKey);if(!m){if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;m=1;env.push();if(g.t=='mv'&&(e.altKey||ev.altKey))env.dup(it.map(i=>i.c))}
 if(g.t=='mv')for(const t of ini){t.c.px=t.px+dx;t.c.py=t.py+dy}
 else if(g.t=='rot'){const an=Math.atan2(pp.y-g.c[1],pp.x-g.c[0])-g.a0,co=Math.cos(an),si=Math.sin(an);for(const t of ini){const x=ox+t.px-g.c[0],y=oy+t.py-g.c[1];t.c.px=r1(g.c[0]+x*co-y*si-ox);t.c.py=r1(g.c[1]+x*si+y*co-oy);let r=t.rot+an*180/Math.PI;r=((r+180)%360+360)%360-180;t.c.rot=r1(r)}}
 else{const pr=multi||ev.shiftKey,q=g.t=='c'?scaleC(q0,g.i,[pp.x,pp.y],pr,ev.altKey):scaleE(q0,g.i,[pp.x,pp.y],pr,ev.altKey);
 if(!multi){const t=ini[0],c=t.c,e1=[q[1][0]-q[0][0],q[1][1]-q[0][1]],e2=[q[3][0]-q[0][0],q[3][1]-q[0][1]],wd=Math.hypot(e1[0],e1[1]),ht=Math.hypot(e2[0],e2[1]);if(wd<2||ht<2)return;const sc=wd/t.w,sy=ht/t.h/sc;c.px=r1((q[0][0]+q[2][0])/2-ox);c.py=r1((q[0][1]+q[2][1])/2-oy);c.sc=r3(sc);if(Math.abs(sy-1)<.002)delete c.sy;else c.sy=r3(sy)}
 else{const s=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])/(Math.hypot(q0[1][0]-q0[0][0],q0[1][1]-q0[0][1])||1);if(s<.01)return;const g1=[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2];for(const t of ini){t.c.px=r1(g1[0]+s*(ox+t.px-gc[0])-ox);t.c.py=r1(g1[1]+s*(oy+t.py-gc[1])-oy);t.c.sc=r3(t.sc*s)}}}
-env.live()},end=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(m)env.done()};
+env.live()},end=()=>{TMOD.sc=0;el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(m)env.done()};
 el.addEventListener('pointermove',mv);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);return true}
 for(const b of $$('#sub,#bp')){new MutationObserver(()=>vxUpd()).observe(b,{attributes:true,attributeFilter:['hidden','style','class']});if(window.ResizeObserver)new ResizeObserver(()=>vxUpd()).observe(b)}
 addEventListener('resize',()=>vxUpd());
