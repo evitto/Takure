@@ -56,6 +56,8 @@ Takure Movie Maker,Layers,Scene layer,Place scenes from your Takure Animate proj
 Both,Layers,Import media,Import audio or video files into a layer.,Timeline toolbar: Import,
 Both,Layers,"Rename, duplicate with content, duplicate empty, delete",Manage a layer.,Layer row (timeline): Layer options,
 Takure Animate,Layers,Convert to raster,Turn a vector layer into a raster layer; boiling drawings become frames held as long as each boil lasts.,Layer row (timeline): Layer options,
+Takure Animate,Vector,Draw order,"Bring picked strokes to the front, send to the back, or one step above / under.",Right-click the canvas with strokes picked: Draw order,
+Takure Animate,Vector,Draw behind,"New strokes go under the strokes already drawn.",Stroke & Fill panel (nothing picked): Draw behind,
 Takure Animate,Layers,Layer colour label,Colour-tag a layer in the timeline.,Layer row (timeline): Layer options,
 Both,Layers,Visibility (eye),Show or hide a layer.,Layer row (timeline),
 Both,Layers,Lock layer,Prevent edits to a layer.,Layer row (timeline),

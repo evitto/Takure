@@ -20,7 +20,7 @@ page('animate','How a scene is put together and how to move around the canvas.',
 <p>Rotating and mirroring change only how you see the drawing, not the drawing itself. Mirroring is a good way to spot lopsided shapes.</p>
 <div data-shot="rotate" data-cap="Rotating the view, with the protractor in the middle of the screen."></div>
 <h2 id="quick-menu">Right-click menu</h2>
-<p>Right-click the canvas for quick tools: cut, copy, paste, paste in place, transform, select all, deselect, undo, redo and reset rotation.</p>
+<p>Right-click the canvas for quick tools: cut, copy, paste, paste in place, transform, select all, deselect, undo, redo and reset rotation. With vector strokes picked it also has <strong>Draw order</strong>.</p>
 <div data-shot="canvas-menu" data-cap="Right-click menu on the canvas."></div>
 <h2 id="images">Bring in pictures</h2>
 <p>Paste an image from the clipboard, or drop an image file onto the canvas.</p>

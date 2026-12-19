@@ -5,7 +5,8 @@ page('advanced','Vector lines, stroke and fill, node editing, boiling and conver
 <p>Draw with the brush as usual. When you lift the pen, the stroke is turned into a smooth, editable curve. The vector eraser cuts lines where it passes.</p>
 <div data-compare="vector-draw,vector-fill" data-cap="Vector outlines, then filled with the fill bucket."></div>
 <h2 id="stroke-fill">Stroke and Fill panel</h2>
-<p>The panel at the right of the canvas changes <strong>Stroke</strong>, <strong>Fill</strong>, <strong>Closed path</strong>, <strong>Brush</strong> and <strong>Opacity</strong> of the picked strokes, or of the ones you draw next.</p>
+<p>The panel at the right of the canvas changes <strong>Stroke</strong>, <strong>Fill</strong>, <strong>Closed path</strong>, <strong>Brush</strong>, <strong>Size</strong> and <strong>Opacity</strong> of the picked strokes, or of the ones you draw next. For the ones you draw next it also has <strong>Draw behind</strong> (new strokes go under the ones already there), <strong>Hardness</strong> and <strong>Show paths</strong>.</p>
+<p>To change the draw order of picked strokes, right-click the canvas, choose <strong>Draw order</strong>, then <strong>Bring to front</strong>, <strong>Bring above</strong> (one step), <strong>Send under</strong> (one step) or <strong>Send to back</strong>. It works on one stroke or several.</p>
 <p>The fill bucket on a vector layer makes a filled shape under the lines. Filling the same area again replaces it. To remove a fill, pick it with Select and press Delete.</p>
 <h2 id="nodes">Edit nodes</h2>
 <p>Press <kbd>N</kbd> and click a stroke to see its <dfn data-term="node">nodes</dfn>.</p>
