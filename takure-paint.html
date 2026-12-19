@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Takure Paint</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#232325"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="pwa.js" defer></script>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="takure-paint.css">
+</head><body>
+<div id="home"><header><a class="lg" href="index.html" title="Takure launcher"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f1efe8"/><circle cx="32" cy="32" r="14" fill="#000"/></svg></a><h1>Takure Paint</h1><span class="sp"></span><button id="hImp" class="bt"></button><button id="hNew" class="bt pri"></button></header><main id="gal"></main></div>
+<div id="ws" hidden>
+ <div id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
+ <div id="top"><div class="grp" id="tl"></div><div class="grp" id="tr"></div></div>
+ <div id="side"></div>
+ <div id="bar" hidden></div>
+</div>
+<div id="pops"></div><div id="dlg" hidden></div><div id="toast"></div>
+<input id="file" type="file" hidden>
+<script src="takure-paint.js"></script><script src="takure-paint-brush.js"></script><script src="takure-paint-tools.js"></script><script src="takure-paint-fx.js"></script><script src="takure-paint-io.js"></script>
+</body></html>
