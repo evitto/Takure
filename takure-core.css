@@ -84,6 +84,7 @@ dialog button{width:auto;padding:4px 10px;border:1px solid var(--b)}
 .ctl .ty{width:14px;height:14px;flex:none;margin:0 2px;opacity:.7;display:flex}.ctl .ty svg{width:100%;height:100%}
 #lm .cl{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--b)}#lm .cl button{width:18px;height:18px;padding:0;border:1px solid #777;border-radius:50%}
 #lm .cl button[data-col=""]{background:linear-gradient(135deg,transparent 45%,#e5484d 45% 55%,transparent 55%)}#lm .cl button.on{outline:2px solid var(--a);outline-offset:0}
+.lane.col,.mr.col .ml{background-color:color-mix(in srgb,var(--lc) 9%,transparent)}.lane.col.a,.mr.col.act .ml{background-color:color-mix(in srgb,var(--lc) 17%,transparent)}
 .ctl.col{box-shadow:inset 4px 0 0 var(--lc)}.lane.col .clip{background-color:color-mix(in srgb,var(--lc) 40%,#2a2a2d)}.lane.col .clip.h{background-color:var(--lc)}
 #lm .cl{flex-wrap:wrap;max-width:200px}
 .ctl.col{background:color-mix(in srgb,var(--lc) 14%,var(--p))}.ctl.col.a{background:color-mix(in srgb,var(--lc) 24%,#2d2d31)}
