@@ -2,7 +2,9 @@
 
 **Status: research only. No app code exists yet, no milestones are set.** This file lives on the `takure-paint` branch. Issue #124 says it might move to its own repo; if it does, move this file with it.
 
-Goal from the issue: a painting app inspired by Procreate, a different app from Takure Animate and Takure Movie Maker. The "Procreate features" list comes from Procreate's own pages (sources at the end); the last paragraph of this file names the parts I did not read in detail and listed from the handbook's table of contents or from memory. Everything under "Takure today" and "Browser notes" is from this repo or is my engineering judgement, and is marked so.
+Goal from the issue: a painting app inspired by Procreate. **Takure Paint is a separate app.** It shares only the Takure look (section 2: icons, panels, theme) with Takure Animate and Takure Movie Maker. It takes no feature and no code from them (no brush engine, colour picker, selection or transform), so every feature below is specified from Procreate. **Procreate's animation features are left out.**
+
+The "Procreate features" list comes from Procreate's own pages (sources at the end); the last paragraph of this file names the parts I did not read in detail and listed from the handbook's table of contents or from memory. "Browser notes" is my engineering judgement.
 
 ## 1. Procreate features (the reference)
 
@@ -11,7 +13,7 @@ Goal from the issue: a painting app inspired by Procreate, a different app from 
 - Gallery of artworks: create, preview, organize into stacks, import and share.
 - Continuous auto-save. 64-bit colour.
 - Import: PSD, JPG, PNG, TIFF, PDF, fonts, brushes (including Photoshop brushes), ASE and ACO palettes.
-- Export: `.procreate`, PSD, TIFF, transparent PNG, multi-page PDF, web JPEG, animated GIF / PNG / MP4, 3D models (OBJ, USDZ).
+- Export: `.procreate`, PSD, TIFF, transparent PNG, multi-page PDF, web JPEG, 3D models (OBJ, USDZ). (Procreate's animated GIF / PNG / MP4 export is left out with animation.)
 - Time-lapse replay of the drawing process, exported as 4K video or a shorter 30-second clip.
 
 ### Gestures and interface
@@ -56,18 +58,19 @@ Goal from the issue: a painting app inspired by Procreate, a different app from 
 - Liquify (Push, Twirl, Pinch, Expand, Crystals, Edge, Reconstruction), Clone.
 - Applied on the layer or on a pencil-painted area ("Pencil" mode) and previewed live.
 
-### Animation and comics
-- Animation Assist: frame-by-frame with onion skin, per-frame hold, loop / ping-pong / one-shot, GIF / PNG / MP4 / HTML export. (Takure Animate already covers this ground, so Paint should not repeat it.)
+### Pages and 3D
+- *Animation Assist (frame-by-frame animation) is not part of Takure Paint.*
 - Page Assist: multi-page documents (comics, storyboards) with a page grid and PDF export.
 - 3D painting and Lighting Studio on imported models.
 
-## 2. Takure today (what Paint could reuse)
+## 2. Takure look to match (UI only)
 
-From `docs/Takure-Animate.md` and `docs/Takure.md`:
-- **Brush engine**: raster dabs with spacing, size and opacity from pressure, max opacity, antialiasing, hardness, texture (paper, grain, canvas, imported) with scale, depth, brightness, contrast; smoothing; preview strip; brush import / export (`.tkbrush`, `.tkbundle`); 10 starter brushes; per-project tool settings.
-- **Selection**: freehand lasso, rectangle, ellipse, add / subtract, mask selection, moving, marching ants, brush / eraser / fill clipped to it. **Transform** box with move, scale, rotate, flip. **Fill** (flood). **Colour picker.**
-- Layers (raster, vector, video, camera) with opacity, history (undo / redo, tested by `tools/func.py`), zoom / pan / rotate / mirror view navigation, shortcut system, cursor options, PWA shell, storage (files in a folder through the File System Access API), PNG export.
-- Not present: blend modes, layer groups, masks / clipping / alpha lock, guides and symmetry, QuickShape, filters and adjustments, liquify, colour palettes beyond one picker, text, canvas rotation by touch gesture, touch undo / redo gestures, PSD export.
+Taken from `docs/Takure.md` and the launcher (`index.html`); this is the only thing Paint takes from the other apps:
+- **Icons**: 24 x 24 outline icons, 1.6 stroke, round caps and joins, drawn in `currentColor` (the launcher tiles show the style).
+- **Theme**: dark and light themes through CSS variables (`--bg --p --b --t --a --h`), following the saved `takure.theme` setting.
+- **Panels and dialogs**: floating panels with rounded corners (the brush panel look), a floating tool options bar, small collapse chevrons, and notices that appear at the bottom centre of the canvas.
+- **Launcher tile**: Takure Paint sits first on the welcome page, greyed with "Coming soon" until the app exists.
+- Not taken: any tool, setting or behaviour of Animate or Movie Maker.
 
 ## 3. Browser notes (engineering judgement, not verified here)
 
@@ -75,25 +78,25 @@ From `docs/Takure-Animate.md` and `docs/Takure.md`:
 - **Canvas size**: browsers cap canvas size per device (often around 16k per side and a memory limit), so 16k x 8k with many layers is not a realistic target. Layer count would have to follow memory, as in Procreate.
 - **Blend modes, wet mix, liquify, blur, curves, bloom** are per-pixel work; 2D canvas has `globalCompositeOperation` for about 16 modes, and the rest (and every filter) are better done in WebGL shaders.
 - **Multi-touch gestures** (two-finger undo, pinch / twist) can be built on Pointer Events; they must not conflict with pen drawing.
-- **PSD** import / export needs a library or custom writer. `.procreate` is a proprietary format and out of scope; a Takure Paint file needs its own format (compatible with `.takure` ideas: layers, settings, brushes in one file).
+- **PSD** import / export needs a library or custom writer. `.procreate` is a proprietary format and out of scope; a Takure Paint file needs its own format (layers, settings and brushes in one file), separate from `.takure`.
 
 ## 4. Candidate grouping (proposal only, issue says no milestones yet)
 
-1. **Core painting**: canvas, pen input, brush engine (reuse), eraser, smudge, layers with opacity and blend modes, undo / redo, zoom / rotate, PNG export, save to file.
+1. **Core painting**: canvas, pen input, brush engine (new, built from Brush Studio's model), eraser, smudge, layers with opacity and blend modes, undo / redo, zoom / rotate, PNG export, save to file.
 2. **Colour**: Disc, Classic, Harmony, Value, Palettes, history, eyedropper, ColorDrop, secondary colour.
 3. **Layer power**: groups, alpha lock, clipping mask, layer mask, reference layer, merge / multi-select.
 4. **Selection and transform**: automatic selection, feather, save / load, invert, copy to new layer, uniform / distort / warp, snapping.
 5. **Drawing aids**: QuickShape, StreamLine / stabilization, 2D / isometric / perspective / symmetry guides, Drawing Assist, reference window.
 6. **Brush Studio**: the remaining settings groups (taper, shape, grain behaviors, rendering, wet mix, color dynamics, dynamics), dual brush, brush sets.
 7. **Adjustments and effects**: HSB, curves, color balance, gradient map, blur, noise, sharpen, bloom, halftone, glitch, chromatic aberration, liquify, clone.
-8. **Extras**: text, time-lapse replay, PSD / PDF export, Page Assist, accessibility options. Left out on purpose: animation (Takure Animate) and 3D painting.
+8. **Extras**: text, time-lapse replay, PSD / PDF export, Page Assist, accessibility options. Left out on purpose: animation (all of Procreate's animation features) and 3D painting.
 
 ## 5. Open decisions for the owner
 
-- Separate repo or this one? (Issue #124 says either.) In this repo the app would join `takure-core.*`, the `sw.js` list and the launcher; in its own repo it can have its own engine (likely WebGL) with no constraint from the shared core.
-- Share the `.takure` format and brush files with Animate, or a new format?
+- Separate repo or this one? (Issue #124 says either.) In this repo it would be its own page and script (not built on `takure-core.*`) plus a `sw.js` entry and the launcher tile; in its own repo it also gets its own launcher link, PWA and engine (likely WebGL).
+- Which existing formats Paint should import and export besides its own: PSD, brush files, palettes? (Procreate's `.procreate` is out of scope.)
 - Target devices: tablet with pen first, or desktop too? It decides how much of the gesture list is needed.
-- Canvas 2D first (faster to ship, reuses the brush engine) or WebGL first (blend modes, wet mix, filters, large canvases)?
+- Canvas 2D first (faster to ship, simpler) or WebGL first (blend modes, wet mix, filters, large canvases)?
 
 ## Sources
 

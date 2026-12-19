@@ -14,7 +14,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 
 | File | What it is |
 |---|---|
-| `index.html` | Launcher only: Takure logo and two tiles. No project code. Follows the saved theme (`takure.theme`). |
+| `index.html` | Launcher only: Takure logo and three tiles (Takure Paint first, a greyed "Coming soon" `div.tile.soon` that is not a link until the app exists; then Animate and Movie Maker). No project code. Follows the saved theme (`takure.theme`). |
 | `takure-animate.html` | **Takure Animate**: the scene app. Its inline script holds the scene-only code: timeline UI, toolbars, brush engine, selection / transform / fill, paste and drop, zoom tool, the New scene dialog `#dn`. |
 | `takure-movie-maker.html` | **Takure Movie Maker**: the movie app. Its inline script holds the movie editor (`mv*` functions, `MV` state, `#mv` markup, New movie dialog `#dmv`). |
 | `takure-core.js` | Code both apps need: util + icons, Storage, project model, state, clip model, cycles, renderer, history, frame / layer managers, audio + video layers, palette, settings, playback, transform geometry + video transform panel, keyboard shortcut system, project manager (home), export, home helpers. It also injects the shared HTML (home, `#ws`, dialogs). |
@@ -167,7 +167,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
-- **Takure Paint research (issue #124)**: branch `takure-paint` only (not merged to `main`): `docs/Takure-Paint.md` lists Procreate's features, what Takure could reuse, browser limits and open decisions. No app code, no milestones.
+- **Takure Paint research (issue #124)**: branch `takure-paint` only (not merged to `main`): `docs/Takure-Paint.md` lists Procreate's features (without animation), the Takure look Paint takes (icons, panels, theme only), browser limits and open decisions. Paint is a separate app: it takes no feature or code from Animate or Movie Maker. No app code, no milestones. The launcher (`index.html`) now shows a Takure Paint tile marked Coming soon; turn it into `<a class="tile" href=...>` and add the page to the `sw.js` `FILES` list when the app exists.
 - **Repo layout (issue #86, part 2)**: the notes, `AUDIT.md` and `Takure-features.csv` moved to `docs/`, and the three README button SVGs to `assets/`. The apps, `sw.js`, the manifest and `index.html` did not move, so no app URL, installed shortcut or saved project is affected. `CLAUDE.md` and the notes now name the notes as `docs/Takure.md` etc.
 - **Repo cleanup (issue #86)**: `draw.png` is no longer tracked (`.gitignore`; `tools/func.py` still writes it). Dead code removed: the old `Old` IndexedDB object (`callipeg`; data in that database is not touched), `vdEnd`, the icons `xd` / `dup0` / `hup` / `hdn` (the shortcuts and the Duplicate empty menu item are unchanged), the unreachable `hup` / `hdn` entries of Animate's `act` map and the `trash` / `copy` / `dup0` branches of the layer row click handler, the CSS selectors `.mh .l2` and `#bcur.dot`. `tools/cur.py`, `mv.py`, `play.py`, `typ.py`, `vec.py`, `vsel.py` no longer need `/home/claude/t/`; `bench.py` reports `histN` (history entries) instead of the always-NaN `histMB`. `docs/AUDIT.md` was redone for the current tree.
 - **Fill front / behind (issue #115)**: icon button after Expand in the fill options (`#fbk`, `S.fo.rb` raster default front, `S.fo.vb` vector default behind). See `docs/Takure-Animate.md`.
