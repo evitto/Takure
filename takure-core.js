@@ -1336,3 +1336,9 @@ let DG=null;const GR=$('#grid');
 GR.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c||!c.draggable)return e.preventDefault();DG=c;c.classList.add('dg');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.dataset.id)});
 GR.addEventListener('dragover',e=>{if(!DG)return;e.preventDefault();const c=e.target.closest('.card');if(!c||c==DG)return;const r=c.getBoundingClientRect(),af=HOME_VIEW=='list'?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2;c.parentNode.insertBefore(DG,af?c.nextSibling:c)});
 GR.addEventListener('dragend',()=>{if(!DG)return;DG.classList.remove('dg');DG=null;HOME_ORD=$$('#grid .card').map(c=>c.dataset.id);nsSet('takure.order',JSON.stringify(HOME_ORD))});
+
+/* middle mouse button pans the toolbars (their scroll bars are hidden) */
+{let D=null;document.addEventListener('pointerdown',e=>{if(e.button!=1)return;const el=e.target.closest('#top,#tb,#mvb,#sub');if(!el)return;e.preventDefault();D={el,x:e.clientX,y:e.clientY,sl:el.scrollLeft,st:el.scrollTop};el.classList.add('mpan');try{el.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!D)return;D.el.scrollLeft=D.sl-(e.clientX-D.x);D.el.scrollTop=D.st-(e.clientY-D.y)});
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,()=>{if(D){D.el.classList.remove('mpan');D=null}});
+document.addEventListener('mousedown',e=>{if(e.button==1&&e.target.closest('#top,#tb,#mvb,#sub'))e.preventDefault()})}
