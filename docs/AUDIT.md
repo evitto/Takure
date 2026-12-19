@@ -23,7 +23,7 @@ Audited 2026-12-18 on `main` at `87228f0` (129 tracked files), for issue #86. Th
 | `sw.js` | pre-caches the list in `FILES` |
 | `manifest.webmanifest` | `icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, both app pages |
 | `manual/index.html` | `css/guide.css`, 24 scripts in `content/`, 3 in `js/`, `../icons/icon-192.png`; the screenshots and video in `assets/` are named in `content/` and `js/` |
-| `README.md` (on GitHub) | `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/manual-button.svg`, `LICENSE` |
+| `README.md` (on GitHub) | `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/takure-paypal.svg`, `assets/manual-button.svg`, `LICENSE` |
 
 The only "routes" are these pages. Nothing is loaded dynamically except through the places in the table (no injected scripts; the only `fetch` is the service worker's).
 
@@ -52,7 +52,7 @@ The only "routes" are these pages. Nothing is loaded dynamically except through 
 | `manifest.webmanifest`, `pwa.js`, `sw.js` | Installable app and offline use |
 | `icons/` (4 files) | Manifest, pages, `sw.js`, and `manual/index.html` (`icon-192.png`) |
 | `manual/` (all 28 scripts and styles, 63 screenshots, the video and its poster) | Loaded by `manual/index.html` or named in its scripts. It is not in `sw.js` and does not need to be. |
-| `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/manual-button.svg` | Only `README.md` uses them |
+| `assets/takure-button.svg`, `assets/takure-donate.svg`, `assets/takure-paypal.svg`, `assets/manual-button.svg` | Only `README.md` uses them |
 | `LICENSE`, `README.md`, `CLAUDE.md` | Licence, project page, working rules |
 | `docs/Takure.md`, `docs/Takure-Animate.md`, `docs/Takure-MovieMaker.md` | Developer notes, never loaded by the app |
 | `tools/` (10 scripts) | Dev checks, all run clean; see section 3 |
