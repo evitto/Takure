@@ -60,6 +60,7 @@ window.SHORTCUTS=[
 ["Timeline", "Cycle frames", [], "a"],
 ["Timeline", "Edit cycle / done", [], "a"],
 ["Timeline", "Break cycle", [], "a"],
+["Timeline", "Reverse frames", [], "a"],
 ["Timeline", "Hold shorter", ["-"], "a"],
 ["Timeline", "First frame", [], "am"],
 ["Timeline", "Last frame", [], "am"],

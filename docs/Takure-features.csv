@@ -68,6 +68,7 @@ Takure Animate,Layers,Reorder layers,Drag the grip to reorder layers.,Layer row 
 Both,Layers,Layer above / below,Move the selection to another layer.,Keyboard,(unassigned)
 Both,Layers,Resize layer row,Make a layer row taller.,Layer row (timeline): handle on the row edge,
 Takure Animate,Frames,New frame,Add a blank frame after the current one.,Timeline toolbar; double-tap the lane on touch,
+Takure Animate,Frames,Reverse frames,Flip the order of the selected raster or vector frames so the animation plays backwards; inside Edit cycle it reverses the frames of the cycle.,Right-click / long-press selected frames > Reverse frames,
 Both,Frames,Duplicate frame,Copy the current frame (Movie Maker: duplicate clips).,Timeline toolbar,Ctrl+D (Movie Maker)
 Both,Frames,Delete frame,Delete the frame or selected clip.,Timeline toolbar,Del (Movie Maker)
 Takure Animate,Frames,Hold longer / shorter,Make the frame last more or fewer timeline frames.,Keyboard,= / -
