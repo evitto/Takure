@@ -267,9 +267,9 @@ input[type=color]:disabled{opacity:.35}
 #sub #g3 label{margin:0;justify-content:space-between;gap:8px}#sub #g3 select{margin:0;width:100%}
 #sub #g5{margin:0}#sub #g5 i{display:none}
 #sub #g6 label{display:grid;grid-template-columns:auto 1fr 54px auto;align-items:center;gap:6px}#sub #g6 input[type=range]{width:100%}
-#sub #g4{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center}
+#sub #g4{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:center}
 #sub #g4>label{grid-column:1;display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}#sub #g4>label>input,#sub #g3>label.fx>input{display:none}#sub #g3>label.fx{display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}
-#sub #g4>.lk{grid-column:2}#sub #g4>#bsel{grid-column:1/-1;width:100%;min-width:0;margin:0}
+#sub #g4>.lk{grid-column:2;margin-left:6px}#sub #g4 .bx,#sub #g3 .bx{margin:0}#sub #g1,#sub #g2{margin-left:-4px}#sub #g4>#bsel{grid-column:1/-1;width:100%;min-width:0;margin:0}
 #sub #g4 input[type=range]{width:100%;min-width:0}
 #sub .saa{margin-left:0}}
 /* a flag held by a finger, ready to move; and a roomier touch target around it */
