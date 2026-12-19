@@ -1,10 +1,39 @@
 # Takure Paint — feature research (issue #124)
 
-**Status: research only. No app code exists yet, no milestones are set.** This file lives on the `takure-paint` branch. Issue #124 says it might move to its own repo; if it does, move this file with it.
+**Status: version 1 is built (issue #124).** `takure-paint.html` runs on the `takure-paint` branch; it is not merged to `main`. This file is both the app's notes (section 0) and the Procreate feature research it was built from (sections 1 to 5).
 
 Goal from the issue: a painting app inspired by Procreate. **Takure Paint is a separate app.** It shares only the Takure look (section 2: icons, panels, theme) with Takure Animate and Takure Movie Maker. It takes no feature and no code from them (no brush engine, colour picker, selection or transform), so every feature below is specified from Procreate. **Procreate's animation features are left out.**
 
 The "Procreate features" list comes from Procreate's own pages (sources at the end); the last paragraph of this file names the parts I did not read in detail and listed from the handbook's table of contents or from memory. "Browser notes" is my engineering judgement.
+
+## 0. The app (notes for working on it)
+
+Files (all in the repo root, none shared with the other apps; none uses `takure-core.*`):
+
+| File | What it holds |
+|---|---|
+| `takure-paint.html`, `takure-paint.css` | Page shell (gallery `#home`, workspace `#ws`, canvases `#cv` and `#ov`) and the stylesheet (Takure look: same theme variables, outline icons, rounded floating panels). |
+| `takure-paint.js` | Utilities and icons, settings (`P.set`, `takure.paint.set`), IndexedDB storage (database `takure-paint`, store `art`), gallery and New canvas dialog, document model, compositing (`composeTo`, `layerImage`), view (pan / zoom / rotate, `s2d` / `d2s`), history (`hpush`, `hpx` for pixels, `sOp` for layer structure), layers panel and layer options, top bar, size / opacity sliders, pointer and touch gestures, keyboard. |
+| `takure-paint-brush.js` | Colour maths and the five colour panels, palettes, brush library (17 starter brushes in `BUILT`), the stamp engine `Eng`, paint / smudge / erase tools (`mkPaintTool`), brush panel and Brush Studio (`SCHEMA`). |
+| `takure-paint-tools.js` | Selection (`T.sel`), ColorDrop fill (`T.fill`, `fillAt`), eyedropper (`T.pick`), Transform (`T.xf`, `drawQuad`), drawing guides, symmetry and Drawing Assist (`drawGuide`, `symList`, `assistPt`), QuickShape (`quickShape`), text layers, reference window, crop / resize / flip canvas, the Actions and Adjustments menus. |
+| `takure-paint-fx.js` | Adjustments and effects (`FX` table, `fxOpen`) and Liquify (`T.liq`). |
+| `takure-paint-io.js` | Export (PNG, JPEG, PDF, PSD, `.tkpaint`) and import (images, `.tkpaint`, paste, drop). |
+| `tools/paint.py` | Regression check, run like the other tools (`python3 tools/paint.py [screenshot folder]`). Covers strokes of all brushes, undo / redo, layers, mask and clipping, selection, transform, ColorDrop, eyedropper, QuickShape, every effect, Liquify, symmetry, text, canvas resize, five exports, save and reopen. |
+
+Rules that matter when changing it:
+- **Layers are full-size canvases** (`l.cv`, optional `l.mask`). Pixel edits go through `pixOp(fn)` or `hpx(target, beforeCopy, rect)` so they are undoable; layer list and property edits go through `sOp(fn)`. When one action makes two history entries, join them with `mergeTop(2)`.
+- **Live edits** (a stroke, a transform, an effect preview) set `P.live={layer,onMask,direct,apply(ctx),modal?}`. `layerImage` draws the layer with `apply` on top, so the layer itself changes only on commit. While `P.live` is set, undo is handed to the tool (`T.x.undo`) and the tool switch is blocked for modal edits.
+- **A stroke** is stamped by `Eng` into the doc-size buffer `P.sb`, shown through `P.live`, and committed once (opacity, erase, alpha lock, mask and selection clip are applied at commit). The end taper re-stamps the stroke when the pen lifts. Eraser uses the same engine with `destination-out`. Smudge edits the layer directly (`direct`).
+- **Selections are immutable masks** (`P.sel={cv,ver}`); every change makes a new canvas, so history only stores references.
+- **Canvas 2D only.** Blend modes are the 17 that `globalCompositeOperation` has. Colour is 8 bit per channel.
+- The layer count is limited by memory: `maxLayers(doc)=floor(120e6 / (w*h))`, 2 to 100.
+- Saved data: one record per artwork in IndexedDB (layers as PNG blobs, masks, saved selections, guide, thumbnail). Settings, brushes, palettes and colour history are in `localStorage` keys that start with `takure.paint.`; the theme is the shared `takure.theme`.
+
+Built (from the Procreate list below): gallery with rename, duplicate, delete and import; canvases up to 8192 px; pan, zoom, rotate, fit; two-finger tap undo, three-finger tap redo, pinch / twist; QuickShape; StreamLine; 17 brushes plus Brush Studio (spacing, scatter, count, StreamLine, start / end taper, shape, hardness, roundness, angle, follow stroke, grain with scale / depth / moving, flow, pressure to size and opacity, minimum size, jitters, colour jitter), smudge and eraser with their own brush; Disc, Classic, Harmony, Value and Palettes colour panels, palette from an image, colour history; layers with opacity, 17 blend modes, alpha lock, clipping mask, layer mask, reference layer, merge down, duplicate, flip, invert, reorder; automatic / freehand / rectangle / ellipse selection with add, remove, invert, feather, copy to layer, save and load, colour fill; Transform (freeform, uniform, distort, snapping, interpolation, flip, rotate 45, fit); ColorDrop with threshold and grow; eyedropper; 2D grid, isometric, one-point perspective and symmetry guides (vertical, horizontal, quadrant, radial) with Drawing Assist; text layers; reference window; crop and resize canvas, flip canvas; HSB, Color Balance, Curves, Gradient Map, Gaussian and Motion blur, Sharpen, Noise, Bloom, Halftone, Glitch, Chromatic Aberration, Liquify (push, twirl, pinch, expand, reconstruct); export PNG, JPEG, PDF, PSD (layers, blend modes, opacity, clipping flag; masks baked in), `.tkpaint`.
+
+**Not built yet** (listed so nobody assumes it exists): layer groups and multi-select; Warp (mesh) transform and perspective-correct Distort (Distort is a bilinear quad); the other 9 Procreate blend modes (Linear burn, Darker color, Lighter color, Vivid light, Linear light, Pin light, Hard mix, Subtract, Divide); wet mix and dual brush; tilt, speed and barrel-roll dynamics; Clone and Recolor; 2 and 3-point perspective guides; EditShape; secondary colour; PSD and ASE / ACO import; Photoshop brush import; time-lapse; Page Assist; QuickMenu and customizable gestures and shortcuts; 64-bit colour; Liquify and Gradient Map ignore soft selections in places (Liquify only restores outside a selection after the stroke).
+
+Open questions from section 5 were answered by building it in this repo on Canvas 2D with its own file and brush formats (`.tkpaint`, `.tkpbrush`). Moving it to its own repository later only needs the files in the table above plus `icons/`, `pwa.js` and the manifest.
 
 ## 1. Procreate features (the reference)
 

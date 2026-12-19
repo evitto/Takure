@@ -21,6 +21,7 @@ Takure is free and open source. Donations will help fund:
 
 Takure is two apps that share one core:
 
+- **Takure Paint** is a painting app: brushes, layers with blend modes, selections, colour panels, drawing guides, effects, export to PNG, JPEG, PDF and layered PSD.
 - **Takure Animate** draws scenes frame by frame.
 - **Takure Movie Maker** puts scenes, audio and video on a timeline.
 
@@ -73,10 +74,11 @@ After the first visit it also opens without a connection. Installing does not ch
 | File | What it is |
 |---|---|
 | `index.html` | Launcher with the two apps |
+| `takure-paint.html` (+ `takure-paint*.js`, `takure-paint.css`) | Takure Paint (painting app, separate from the other two) |
 | `takure-animate.html` | Takure Animate (scene app) |
 | `takure-movie-maker.html` | Takure Movie Maker (movie app) |
 | `takure-core.js` / `takure-core.css` | Code and styles shared by both apps |
-| `docs/Takure.md`, `docs/Takure-Animate.md`, `docs/Takure-MovieMaker.md` | Developer notes: architecture, conventions, specs, plan |
+| `docs/Takure.md`, `docs/Takure-Animate.md`, `docs/Takure-MovieMaker.md`, `docs/Takure-Paint.md` | Developer notes: architecture, conventions, specs, plan |
 | `assets/` | The button images used at the top of this README |
 | `manual/` | The user manual, published at [evitto.github.io/Takure/manual](https://evitto.github.io/Takure/manual/) |
 | `docs/Takure-features.csv` | List of every tool and feature, with where to find it and its shortcut |

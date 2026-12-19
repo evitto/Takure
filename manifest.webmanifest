@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Takure",
  "short_name": "Takure",
- "description": "2D animation in the browser, on computers, tablets and phones",
+ "description": "Paint, animate and make movies in the browser, on computers, tablets and phones",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
@@ -29,6 +29,18 @@
   }
  ],
  "shortcuts": [
+  {
+   "name": "Takure Paint",
+   "url": "./takure-paint.html",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  },
   {
    "name": "Takure Animate",
    "url": "./takure-animate.html",
