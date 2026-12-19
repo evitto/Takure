@@ -258,7 +258,7 @@ input[type=color]:disabled{opacity:.35}
 [data-theme=light] #boil .br .bx,[data-theme=light] #g4 .bx{background:linear-gradient(to top,#9a9aa6 var(--f),transparent var(--f))}
 #op{max-width:100%;box-sizing:border-box;gap:2px;padding:6px 4px}#op button[data-s],#op i{flex:0 1 18px;min-width:0}#op i{margin:0 2px}#op u{flex:none;margin:0 1px}#op button[data-pg]{flex:none}
 /* the tool options: one control per row, and the whole panel folds down to its bar */
-#sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;width:min(280px,calc(100vw - 16px))}
+#sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;width:max-content;min-width:176px;max-width:calc(100vw - 16px)}
 #subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
 #subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
 #sub.fold{width:44px;justify-content:center;box-sizing:border-box;height:32px;padding:5px 6px}#sub.fold #subfold svg{transform:none}#sub.fold>:not(#subfold){display:none!important}
@@ -267,9 +267,9 @@ input[type=color]:disabled{opacity:.35}
 #sub #g3 label{margin:0;justify-content:space-between;gap:8px}#sub #g3 select{margin:0;width:100%}
 #sub #g5{margin:0}#sub #g5 i{display:none}
 #sub #g6 label{display:grid;grid-template-columns:auto 1fr 54px auto;align-items:center;gap:6px}#sub #g6 input[type=range]{width:100%}
-#sub #g4{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center}
+#sub #g4{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 6px;align-items:center}
 #sub #g4>label{grid-column:1;display:grid;grid-template-columns:62px auto;justify-content:start;align-items:center;gap:6px;margin:0}#sub #g4>label>input{display:none}
-#sub #g4>.lk{grid-column:2}#sub #g4>#bsel{grid-column:1/-1;width:100%}
+#sub #g4>.lk{grid-column:2}#sub #g4>#bsel{grid-column:1/-1;width:100%;min-width:0}
 #sub #g4 input[type=range]{width:100%;min-width:0}
 #sub .saa{margin-left:0}}
 /* a flag held by a finger, ready to move; and a roomier touch target around it */
