@@ -5,7 +5,6 @@ A free and open-source 2D animation software that runs in the browser on compute
 <a href="https://evitto.github.io/Takure/"><img src="assets/takure-button.svg" alt="Open Takure" width="156" height="44"></a>
 <a href="https://evitto.github.io/Takure/manual/"><img src="assets/manual-button.svg" alt="Open the user manual" width="190" height="44"></a>
 <a href="https://ko-fi.com/voidclaw_"><img src="assets/takure-donate.svg" alt="Donate on Ko-fi" width="112" height="44"></a>
-<a href="https://paypal.me/EzraelVitto"><img src="assets/takure-paypal.svg" alt="Donate with PayPal" width="44" height="44"></a>
 
 ## Support Takure
 
@@ -22,7 +21,7 @@ Takure is free and open source. Donations will help fund:
 
 Takure is two apps that share one core:
 
-- **Takure Paint** is a painting app: brushes, layers with blend modes, selections, colour panels, drawing guides, effects, export to PNG, JPEG, PDF and layered PSD.
+- **Takure Paint** is an experimental painting app (still early, expect rough edges and changes): brushes, layers with blend modes, selections, colour panels, drawing guides, effects, export to PNG, JPEG, PDF and layered PSD.
 - **Takure Animate** draws scenes frame by frame.
 - **Takure Movie Maker** puts scenes, audio and video on a timeline.
 
