@@ -43,7 +43,8 @@ Treat this as the spec. When touching one of these areas, check the code still m
 - Brush and eraser have separate size and opacity controls. The eraser has two toggles: link to brush size, link to brush opacity. `[` and `]` change size.
 
 **Layers and timeline**
-- Per-layer alpha lock, button next to Visibility.
+- Per-layer alpha lock (raster only), button right after Onion skin so the onion button stays in the same column on raster and vector rows (the vector boiling button sits where the lock does).
+- **Track tint** (issue #125): a layer with a colour also tints its whole timeline track (`.lane.col` in Animate, `.mr.col .ml` in Movie Maker) at 9% of `--lc`, 17% on the current layer, over the grid lines; frames / clips keep their own stronger tint.
 - Opacity fill UI in the layer row uses the layer's color.
 - **Lock layer** (`layer.locked`, separate from alpha lock `layer.lock`): padlock button right after onion skin on every layer row (audio rows: before the options button). When locked, the row shows only the reorder handle, name and the unlock button (everything else hidden by `.ctl.lk`; the handle is always visible and reordering still works), and a thick diagonal hatch (`.lkh`) covers the whole lane. A locked layer cannot be drawn on, erased, filled, selected into, transformed, pasted into, cut or deleted from, its frames cannot be moved, held, duplicated, deleted or renamed, and the picker still works. Clicking its lane only moves the playhead. Insert/remove time still ripples through it. Shortcut `Lock layer` (no key by default). The alpha lock icon is now a checker square so it differs from the padlock.
 - Layer color palette is project-specific, not global.
