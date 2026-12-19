@@ -21,7 +21,7 @@ Keep notes up to date: when a feature, shortcut default or convention changes, u
 | `takure-core.css` | All styles (one stylesheet for both apps). |
 | `manual/` | The user manual (its own static site, published at `https://evitto.github.io/Takure/manual/`; `index.html` loads `content/*.js`, `js/*.js` and `css/guide.css`, screenshots are in `assets/`). Not part of the apps and not in the `sw.js` list; it links `../icons/icon-192.png`. |
 | `docs/` | This file, `Takure-Animate.md`, `Takure-MovieMaker.md`, `AUDIT.md` and `Takure-features.csv`. `CLAUDE.md` (the AI working rules) and `README.md` stay in the repo root, where GitHub and Claude Code look for them. |
-| `assets/` | The three button images (`takure-button.svg`, `takure-donate.svg`, `manual-button.svg`) that only `README.md` uses. |
+| `assets/` | The four button images (`takure-button.svg`, `takure-donate.svg` (Ko-fi), `takure-paypal.svg`, `manual-button.svg`) that only `README.md` uses. |
 | `docs/Takure-features.csv` | List of every tool and feature (app, category, where to find it, shortcut), for reference. Nothing loads it. |
 | `docs/AUDIT.md` | Report of the unused-file audit (issue #86). Nothing loads it. |
 | `manifest.webmanifest`, `pwa.js`, `sw.js`, `icons/` | Installable app (PWA). `pwa.js` registers `sw.js` over http(s) only; `sw.js` is network first with an offline copy. Add a new app file to its `FILES` list. |
