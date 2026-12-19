@@ -8,7 +8,7 @@ const cx=(c,o)=>c.getContext('2d',o);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function h(tag,at,...kids){const e=document.createElement(tag);for(const k in at||{}){const v=at[k];if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
-const IC={gallery:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+const IC={vmore:'<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g>',vgrid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',vlist:'<path d="M4 6h16M4 12h16M4 18h16"/>',set:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',gallery:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 actions:'<path d="M14.7 6.3a4 4 0 0 0-5 5L3.5 17.5a2 2 0 0 0 3 3l6.2-6.2a4 4 0 0 0 5-5l-2.5 2.5-2.2-.6-.6-2.2z"/>',
 adjust:'<path d="M4 20L16 8"/><path d="M14 6l4 4"/><path d="M18 3v3M16.5 4.5h3M6 5v2M5 6h2M20 14v2M19 15h2"/>',
 sel:'<rect x="3.5" y="3.5" width="17" height="17" rx="2" stroke-dasharray="3 3"/>',
@@ -67,10 +67,39 @@ function changed(){if(!P.doc)return;P.doc.mod=Date.now();P.unsaved=true;clearTim
 async function saveNow(){clearTimeout(saveT);if(!P.doc||!P.unsaved||saving)return;saving=true;P.unsaved=false;try{await DB.put(await serialize(P.doc))}catch(e){P.unsaved=true;note('Could not save: '+(e&&e.message||e),4000)}saving=false;if(P.unsaved)saveT=setTimeout(saveNow,500)}
 addEventListener('pagehide',()=>{saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 /* ---------- gallery ---------- */
-async function gallery(){const g=$('#gal');g.innerHTML='';const all=(await DB.all()).sort((a,b)=>b.mod-a.mod);
- if(!all.length)g.append(h('div',{class:'empty'},'No artworks yet. Press New canvas to start painting.'));
- for(const r of all){const u=r.thumb?URL.createObjectURL(r.thumb):'';const c=h('div',{class:'card',onclick:()=>openId(r.id)},h('div',{class:'th'},u?h('img',{src:u,alt:''}):''),h('div',{class:'nm'},r.name),h('div',{class:'mt'},`${r.w} x ${r.h} px · ${r.layers.length} layers · ${new Date(r.mod).toLocaleDateString()}`),
-  h('button',{class:'mo tb',style:'width:30px;height:30px',title:'More',html:ic('more'),onclick:e=>{e.stopPropagation();menu(e.currentTarget,[['Rename',()=>rename(r)],['Duplicate',()=>dupArt(r)],['Export PNG',async()=>dl(await composeBlob(await hydrate(r)),r.name+'.png')],['Delete',()=>delArt(r)]])}}));g.append(c)}}
+let HV='grid',ORD=[],GURL=[];try{HV=localStorage.getItem('takure.hview')=='list'?'list':'grid';ORD=JSON.parse(localStorage.getItem('takure.paint.order')||'[]')}catch(e){}
+const nsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hvUpd(){const b=$('#hv');b.innerHTML=ic(HV=='list'?'vgrid':'vlist');b.title=HV=='list'?'Grid view':'List view'}
+async function gallery(){const g=$('#grid');GURL.forEach(u=>URL.revokeObjectURL(u));GURL=[];const all=await DB.all();
+ all.sort((a,b)=>{const i=ORD.indexOf(a.id),j=ORD.indexOf(b.id);return i<0&&j<0?b.mod-a.mod:i<0?-1:j<0?1:i-j});
+ g.className=HV=='list'?'ls':'';hvUpd();
+ g.innerHTML=all.map(r=>{const u=r.thumb?URL.createObjectURL(r.thumb):'';if(u)GURL.push(u);
+  return `<div class="card" draggable="true" data-id="${r.id}">${u?`<img src="${u}" alt="" draggable="false">`:'<div class="ph ck"></div>'}<span class="kd" title="Painting">${ic('brush')}<b>P</b></span><div class="ci"><div class="tx"><span class="nm" title="Rename">${esc(r.name)}</span><small>${new Date(r.mod).toLocaleDateString()} · ${r.w}×${r.h}<br>${r.layers.length} layer${r.layers.length==1?'':'s'}</small></div><button data-a="more" title="Options">${ic('vmore')}</button></div></div>`}).join('')||'<small>Create a canvas with +, or Import</small>'}
+let DG=null,CT=0;
+function homeInit(){const G=$('#grid');$('#nw').innerHTML=ic('plus');$('#nw').onclick=newDialog;$('#hopen').onclick=()=>pickFile('.tkpaint,image/*',importFile);$('#hset').innerHTML=ic('set');$('#hset').onclick=settingsDialog;
+ $('#hv').onclick=()=>{HV=HV=='list'?'grid':'list';nsSet('takure.hview',HV);gallery()};
+ G.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c||!c.draggable)return e.preventDefault();DG=c;c.classList.add('dg');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.dataset.id)});
+ G.addEventListener('dragover',e=>{if(!DG)return;e.preventDefault();const c=e.target.closest('.card');if(!c||c==DG)return;const r=c.getBoundingClientRect(),af=HV=='list'?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2;c.parentNode.insertBefore(DG,af?c.nextSibling:c)});
+ G.addEventListener('dragend',()=>{if(!DG)return;DG.classList.remove('dg');DG=null;ORD=$$('#grid .card').map(c=>c.dataset.id);nsSet('takure.paint.order',JSON.stringify(ORD))});
+ G.addEventListener('click',async e=>{const c=e.target.closest('.card');if(!c||e.target.isContentEditable)return;const id=c.dataset.id,m=e.target.closest('[data-a=more]');
+  if(m){const r=await DB.get(id);if(r)cardMenu(m,r)}else if(e.target.closest('.nm')){clearTimeout(CT);CT=setTimeout(()=>openId(id),260)}else openId(id)});
+ G.addEventListener('dblclick',e=>{const n=e.target.closest('.nm');if(!n)return;clearTimeout(CT);const c=n.closest('.card');n.contentEditable=true;c.draggable=false;n.focus();const rg=document.createRange();rg.selectNodeContents(n);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);
+  n.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();n.blur()}};n.onblur=async()=>{n.contentEditable=false;const r=await DB.get(c.dataset.id),t=n.textContent.trim();if(r&&t&&t!==r.name){r.name=t;r.mod=Date.now();await DB.put(r)}gallery()}})}
+function cardMenu(a,r){menu(a,[['Rename',()=>rename(r)],['Duplicate',()=>dupArt(r)],['Show details',()=>artInfo(r)],['Export PNG',async()=>{try{dl(await composeBlob(await hydrate(r)),r.name+'.png')}catch(e){note('Could not export')}}],['Export .tkpaint',async()=>dl(await tkpBlob(r),r.name+'.tkpaint')],['Remove',()=>delArt(r)]])}
+function artInfo(r){const row=(a,b)=>h('div',{},`${a}: ${b}`);dialog(r.name,[row('Size',`${r.w} x ${r.h} px (${(r.w*r.h/1e6).toFixed(1)} megapixels)`),row('Layers',r.layers.length),row('Created',new Date(r.created||r.mod).toLocaleString()),row('Modified',new Date(r.mod).toLocaleString())])}
+async function settingsDialog(){const d=$('#dlg');d.innerHTML='';const close=()=>{d.hidden=true;d.innerHTML=''};const S2=P.set,sv=()=>{saveSet();applySet()};
+ const chk=(t,k)=>h('label',{},t,h('input',{type:'checkbox',checked:!!S2[k],onchange:e=>{S2[k]=e.target.checked;sv()}}));
+ const sel=(t,opts,get,set)=>h('label',{},t,h('select',{onchange:e=>set(e.target.value)},opts.map(([n,v])=>h('option',{value:v,selected:String(get())===String(v)},n))));
+ let use='…';try{const e=await navigator.storage.estimate();use=`${(e.usage/1048576).toFixed(0)} MB of ${(e.quota/1073741824).toFixed(1)} GB`}catch(x){use='unknown'}
+ const link=(t,u,b)=>h('p',{},h('span',{},t),h('button',{class:'tx',type:'button',onclick:()=>window.open(u,'_blank','noopener')},b));
+ const secs={General:[chk('Right-hand interface','rh'),chk('Brush cursor ring','ring'),chk('QuickShape (hold at the end of a stroke)','qs'),h('label',{},'QuickShape hold',h('span',{class:'pvr'},h('input',{type:'range',min:200,max:1500,step:50,value:S2.qsMs,oninput:e=>{S2.qsMs=+e.target.value;e.target.nextSibling.textContent=S2.qsMs+' ms';saveSet()}}),h('b',{style:'font-weight:400;min-width:52px;text-align:right'},S2.qsMs+' ms'))),h('p',{},h('span',{},'Autosave'),h('span',{},'On')),h('p',{},h('span',{},'Storage'),h('span',{},use))],
+  'Pen & touch':[chk('Draw with finger','finger'),chk('Multi-touch gestures','gestures'),sel('Pressure',[['Soft',.6],['Default',1],['Firm',1.6]],()=>S2.curve,v=>{S2.curve=+v;saveSet()}),chk('Eyedropper samples the active layer only','pickLayer'),h('p',{class:'hint'},'Two-finger tap undoes, three-finger tap redoes, four-finger tap hides the interface.')],
+  Appearance:[sel('Theme',[['Dark','dark'],['Light','light']],()=>S2.theme,v=>{S2.theme=v;sv()})],
+  About:[h('p',{},h('span',{},'App'),h('span',{},'Takure Paint')),h('p',{},'A painting app that runs in your browser on computers, tablets and phones, with mouse, pen or touch.'),link('User manual','https://evitto.github.io/Takure/manual/','Open'),link('Support Takure','https://paypal.me/EzraelVitto','Donate'),h('p',{},h('span',{},'Created by'),h('span',{},'evitto'))]};
+ const nav=h('nav'),body=h('div',{class:'sb'});const sec=h('section');let cur='General';
+ const draw=()=>{nav.innerHTML='';for(const k in secs)nav.append(h('button',{class:k===cur?'on':'',onclick:()=>{cur=k;draw()}},k));sec.innerHTML='';sec.append(...secs[cur])};
+ body.append(nav,sec);draw();d.append(h('div',{class:'box set'},h('header',{},'Settings',h('button',{onclick:close},'Close')),body));d.hidden=false;d.onpointerdown=e=>{if(e.target===d)close()}}
 async function rename(r){const n=await ask('Rename artwork',r.name);if(n){r.name=n;await DB.put(r);gallery()}}
 async function dupArt(r){const c={...r,id:uid(),name:r.name+' copy',mod:Date.now(),created:Date.now()};await DB.put(c);gallery()}
 async function delArt(r){if(await confirmBox('Delete "'+r.name+'"? This cannot be undone.','Delete')){await DB.del(r.id);gallery()}}
@@ -267,7 +296,7 @@ addEventListener('keyup',e=>{if(e.key===' '){P.space=false;const t=T[P.tool];ov.
 addEventListener('resize',()=>{if(P.doc)resize()});
 addEventListener('beforeunload',e=>{if(P.unsaved){saveNow()}});
 /* ---------- boot ---------- */
-function boot(){applySet();$('#hNew').innerHTML=ic('plus')+' New canvas';$('#hImp').innerHTML=ic('imp')+' Import';$('#hNew').onclick=newDialog;$('#hImp').onclick=()=>pickFile('.tkpaint,image/*',importFile);gallery();frame();
+function boot(){applySet();homeInit();gallery();frame();
  const id=location.hash.slice(1);if(id)openId(id).catch(()=>{})}
 function pickFile(accept,cb,multi){const f=$('#file');f.accept=accept;f.multiple=!!multi;f.value='';f.onchange=()=>{const fs=[...f.files];if(fs.length)cb(multi?fs:fs[0])};f.click()}
 function dl(blob,name){const a=h('a',{href:URL.createObjectURL(blob),download:name.replace(/[^\w .-]+/g,'_')});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
