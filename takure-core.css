@@ -311,3 +311,7 @@ body.fpson #keyviz{bottom:42px}body.fpson #ws.tlc #keyviz{bottom:78px}
 #fpsm.mid::before{background:#ffc233}#fpsm.bad::before{background:#ff4d4d}
 
 label[hidden]{display:none!important}
+
+/* small screens: panels stay inside the window, left ones hug the left edge, narrower and compact */
+#bp{max-width:calc(100vw - 16px)}#boil{max-width:calc(100vw - 16px)}
+@media (max-width:600px){#bp{width:min(300px,calc(100vw - 16px))}#bp .f{grid-template-columns:92px 1fr 76px}}
