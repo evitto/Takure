@@ -17,6 +17,13 @@ page('advanced','Vector lines, stroke and fill, node editing, boiling and conver
 <li>Double-click the line to add a node. <kbd>Delete</kbd> removes picked nodes.</li>
 <li>Shift-click or drag a box to pick several.</li>
 </ul>
+<p>With Edit nodes on a vector layer, the <strong>Node tools</strong> panel at the top left of the canvas has three switches:</p>
+<ul>
+<li><strong>Auto-weld</strong>: drag a start or end node to within the <strong>Weld distance</strong> of another stroke's start or end, or of the other end of its own stroke, and the two merge. Strokes that look the same are joined into one; a stroke dragged onto its own other end becomes closed.</li>
+<li><strong>Slicer</strong>: drag a path across the canvas and every stroke it crosses gets a new node at each crossing. The shape does not change. Press <strong>Done</strong> or <kbd>Esc</kbd> to leave.</li>
+<li><strong>Trim</strong>: drag a path across the part of a stroke you want gone. It is removed up to where other strokes cross it, like Trim in a CAD program. A stroke with no crossing on one side is trimmed to its end. Press <strong>Done</strong> or <kbd>Esc</kbd> to leave.</li>
+</ul>
+<p>While the Slicer or Trim is on, the other switches are greyed out. Choosing another tool, or tapping the timeline, turns them off.</p>
 <h2 id="boiling">Boiling lines</h2>
 <p><dfn>Boiling</dfn> makes lines wobble without any extra drawing. Pick strokes (or choose the brush on a vector layer), open the <strong>Boiling</strong> tab and tick <strong>Enable</strong>.</p>
 <div data-shot="boiling" data-cap="Boiling settings."></div>
