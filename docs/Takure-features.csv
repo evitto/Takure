@@ -13,6 +13,7 @@ Takure Animate,Tools,Color picker,Pick a color from the canvas.,Top toolbar,I
 Takure Animate,Tools,Select,"Select part of the frame (lasso, rectangle or circle) to move, copy, cut or delete.",Top toolbar,S or M
 Takure Animate,Tools,Transform,"Scale, rotate, skew or add perspective to a selection or layer drawing.",Top toolbar,T
 Takure Animate,Tools,Edit nodes,Edit the points and handles of vector strokes.,Top toolbar,N
+Takure Animate,Tools,Edit nodes: Node tools panel,Auto-weld start / end anchors (with weld distance); Slicer adds anchors where a drawn path crosses strokes; Trim removes the part of a stroke up to where other strokes cross it.,Top left of the canvas with the Edit nodes tool on a vector layer,
 Both,Tools,Zoom tool,Click or drag on the canvas to zoom in or out.,Top toolbar,Z
 Takure Animate,Tools,Color swatch,Opens the color panel to choose the drawing color.,Top toolbar: square color button,
 Takure Animate,Brush options,"Brush shape: freehand, line, rectangle, circle","Draw free strokes or straight lines, rectangles and circles.",Tool options bar: Brush shape button,"1 freehand, 2 line, 3 rectangle, 4 circle"
