@@ -100,4 +100,4 @@ python3 tools/bench.py   # timings on a large scene
 
 ---
 
-<sub>Created by <a href="https://github.com/evitto">evitto</a> · <a href="LICENSE">MIT License</a></sub>
+<sub>Created by <a href="https://www.instagram.com/_voidclaw/">_voidclaw</a> · <a href="LICENSE">MIT License</a></sub>
