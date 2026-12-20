@@ -7,7 +7,9 @@ page('touch','Gestures for tablets and phones, pen use and the floating quick me
 <tr><td>Two-finger tap</td><td>Undo</td></tr>
 <tr><td>Three-finger tap</td><td>Redo</td></tr>
 <tr><td>Hold two fingers still</td><td>Open the quick menu (Animate)</td></tr>
+<tr><td>Brush tool: rest one more finger on the canvas</td><td>Erase for as long as it stays down (Animate)</td></tr>
 </tbody></table>
+<p><strong>Temporary eraser:</strong> with the Brush tool, keep a finger resting on the canvas while you draw with the pen, and the pen erases until you lift that finger. You can put the finger down before the pen or while the pen is drawing (the stroke already under way stays a brush stroke). With finger drawing, a second finger put down once the first is well into a stroke works the same way for the next strokes.</p>
 <p>The two small buttons at the bottom left of the canvas lock zoom or rotation.</p>
 <p>Once you have used a pen, fingers only move the view. Change this in Settings, Canvas, <strong>Finger drawing</strong>.</p>
 <h2 id="quick-menu">The floating quick menu</h2>
