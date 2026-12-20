@@ -170,6 +170,7 @@ Headless Chromium (Playwright) works. For `file://` testing of either app file, 
 
 ## Recent changes
 
+- Frame right-click menu (raster frames): **Select content** and **Add content to selection** turn the drawn pixels of the selected frames into the selection. Notes in `docs/Takure-Animate.md`.
 - Creator credit changed to `_voidclaw`, linked to its Instagram page (launcher, Settings > About in Animate / Movie Maker / Paint, README, manual footer). Branch `creator-credit`.
 - Timeline track tint (issue #125, branch `tools`): coloured layers tint their timeline track lightly (Animate and Movie Maker); raster layer rows now show Onion skin before Alpha lock. Notes in `docs/Takure-Animate.md`.
 - Transform align (issue #25, branch `tools`): six align buttons in the Transform options bar put the whole box against the canvas left / right / top / bottom edge or centre it. Notes in `docs/Takure-Animate.md`.

@@ -14,6 +14,7 @@ page('frames','Add frames, set timing, use onion skin, play back and make cycles
 <div data-shot="frame-menu" data-cap="Right-click menu on a frame."></div>
 <h2 id="selecting">Select several frames</h2>
 <p>Shift or Ctrl-click frames, or drag a rectangle on the timeline. A bar appears with Copy, Paste, Hold and Delete. Drag blocks to move them; hold Alt while dragging to copy them.</p>
+<p>To select what a raster frame contains, right-click it and choose <strong>Select content</strong>: everything drawn in it (and in any other frames you selected) becomes the selection. <strong>Add content to selection</strong> joins it to the selection you already have.</p>
 <p>To play a stretch backwards, select two or more neighbouring frames, right-click and choose <strong>Reverse frames</strong>. It works on raster and vector frames, and each frame keeps its own hold. A selected cycle moves as one block and is not changed inside: double-click it to Edit cycle, select the frames inside and reverse them there.</p>
 <h2 id="onion">Onion skin</h2>
 <p><dfn>Onion skin</dfn> shows nearby frames faintly, so you can see where the movement came from and where it goes.</p>
