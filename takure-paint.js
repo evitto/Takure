@@ -31,7 +31,7 @@ const BLEND=[['Normal','source-over','N'],['Multiply','multiply','M'],['Darken',
 const bmShort=v=>(BLEND.find(b=>b[1]===v)||BLEND[0])[2];
 function note(m,ms=2200){const t=h('div',{},m);$('#toast').append(t);setTimeout(()=>t.remove(),ms)}
 /* ---------- settings ---------- */
-const SET0={finger:true,gestures:true,rh:false,curve:1,pickLayer:false,qs:true,qsMs:600,ring:true,theme:'dark'};
+const SET0={finger:true,gestures:true,rh:false,curve:1,pickLayer:false,qs:true,qsMs:600,erHold:700,ring:true,theme:'dark'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const P={doc:null,tool:'brush',view:{x:0,y:0,z:1,r:0},set:{...SET0,...lsGet('takure.paint.set',{})},hist:[],hi:0,need:1,ovn:1,live:null,sel:null,editMask:false,penSeen:false,hov:null,space:false,gest:null,scr:{},clipb:null,col:{h:.58,s:.65,b:.85},colHist:lsGet('takure.paint.colhist',[])};
@@ -94,7 +94,7 @@ async function settingsDialog(){const d=$('#dlg');d.innerHTML='';const close=()=
  let use='…';try{const e=await navigator.storage.estimate();use=`${(e.usage/1048576).toFixed(0)} MB of ${(e.quota/1073741824).toFixed(1)} GB`}catch(x){use='unknown'}
  const link=(t,u,b)=>h('p',{},h('span',{},t),h('button',{class:'tx',type:'button',onclick:()=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}},b));
  const secs={General:[chk('Right-hand interface','rh'),chk('Brush cursor ring','ring'),chk('QuickShape (hold at the end of a stroke)','qs'),h('label',{},'QuickShape hold',h('span',{class:'pvr'},h('input',{type:'range',min:200,max:1500,step:50,value:S2.qsMs,oninput:e=>{S2.qsMs=+e.target.value;e.target.nextSibling.textContent=S2.qsMs+' ms';saveSet()}}),h('b',{style:'font-weight:400;min-width:52px;text-align:right'},S2.qsMs+' ms'))),h('p',{},h('span',{},'Autosave'),h('span',{},'On')),h('p',{},h('span',{},'Storage'),h('span',{},use))],
-  'Pen & touch':[chk('Draw with finger','finger'),chk('Multi-touch gestures','gestures'),sel('Pressure',[['Soft',.6],['Default',1],['Firm',1.6]],()=>S2.curve,v=>{S2.curve=+v;saveSet()}),chk('Eyedropper samples the active layer only','pickLayer'),h('p',{class:'hint'},'Two-finger tap undoes, three-finger tap redoes, four-finger tap hides the interface.')],
+  'Pen & touch':[chk('Draw with finger','finger'),chk('Multi-touch gestures','gestures'),sel('Hold a finger to erase',[['Off',0],['Short hold (0.4 s)',400],['Medium hold (0.7 s)',700],['Long hold (1 s)',1000]],()=>S2.erHold,v=>{S2.erHold=+v;saveSet()}),sel('Pressure',[['Soft',.6],['Default',1],['Firm',1.6]],()=>S2.curve,v=>{S2.curve=+v;saveSet()}),chk('Eyedropper samples the active layer only','pickLayer'),h('p',{class:'hint'},'Two-finger tap undoes, three-finger tap redoes, four-finger tap hides the interface. Keep one finger still on the canvas for the hold time, then draw with another finger to erase until you lift the first.')],
   Appearance:[sel('Theme',[['Dark','dark'],['Light','light']],()=>S2.theme,v=>{S2.theme=v;sv()})],
   About:[h('p',{},h('span',{},'App'),h('span',{},'Takure Paint (experimental)')),h('p',{},'An experimental painting app that runs in your browser on computers, tablets and phones, with mouse, pen or touch.'),link('User manual','https://evitto.github.io/Takure/manual/','Open'),link('Support Takure','https://ko-fi.com/voidclaw_','Donate'),h('p',{},h('span',{},'Created by'),h('span',{},h('a',{href:'https://www.instagram.com/_voidclaw/',target:'_blank',rel:'noopener'},'_voidclaw')))]};
  const nav=h('nav'),body=h('div',{class:'sb'});const sec=h('section');let cur='General';
@@ -249,22 +249,27 @@ function evPt(e){const R=ov.getBoundingClientRect(),sx=e.clientX-R.left,sy=e.cli
 function cancelStroke(){const t=T[active];if(t&&t.cancel)t.cancel();active=null;if(tempTool){const tt=tempTool;tempTool=null;P.tool=tt;}}
 ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),type:e.pointerType});if(e.pointerType==='pen')P.penSeen=true;
  const touches=[...ptr.values()].filter(p=>p.type==='touch');
- if(e.pointerType==='touch'&&touches.length>=2&&P.set.gestures){if(active)cancelStroke();startGest();return}
+ /* hold a finger to erase: one finger resting still for the hold time (its dot or stroke is taken back), then another finger draws, and its strokes erase until the held finger lifts */
+ let he=false;if(e.pointerType==='touch'&&P.set.finger&&P.set.erHold>0&&!P.gest&&!P.pan&&['brush','smudge','erase'].includes(P.tool)){const others=[...ptr.entries()].filter(([id,q])=>id!==e.pointerId&&q.type==='touch').map(x=>x[1]);let h=others.find(q=>q.hold);
+  if(!h&&others.length===1){const q=others[0];if(Math.hypot(q.x-q.x0,q.y-q.y0)<12&&performance.now()-q.t0>=P.set.erHold){if(active)cancelStroke();q.hold=true;h=q}}
+  he=!!h&&!active}
+ if(!he&&e.pointerType==='touch'&&touches.length>=2&&P.set.gestures){if(active)cancelStroke();startGest();return}
  if(P.gest)return;
  if(P.live&&P.live.modal)return;
  if(P.guideEdit&&window.guideDown&&guideDown(evPt(e))){active='_guide';return}
  if(e.pointerType==='touch'&&!P.set.finger){startGest(1);return}
  if(e.button===1||P.space){panDrag(e);return}
  let name=P.tool;if(e.pointerType==='pen'&&(e.buttons&32)&&['brush','smudge'].includes(name))name='erase';else if(e.altKey&&['brush','smudge','erase','fill'].includes(name))name='pick';
+ if(he&&['brush','smudge'].includes(name))name='erase';
  if(name!==P.tool){tempTool=P.tool;P.tool=name}
  active=P.tool;const t=T[active];if(t&&t.down)t.down(evPt(e))});
-ov.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}
+ov.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;if(p.hold)return}
  if(P.gest){gestMove();return}
  if(P.pan){panMove(e);return}
  const R=ov.getBoundingClientRect();P.hov={sx:e.clientX-R.left,sy:e.clientY-R.top,type:e.pointerType};
  if(active){const t=T[active];if(t&&t.move){const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];if(evs.length>1)for(const ev of evs)t.move(evPt(ev));else t.move(evPt(e))}}else if(window.drawRing)P.ovn=1;
  if(!active&&T[P.tool]&&T[P.tool].hover)T[P.tool].hover(evPt(e))});
-function endPtr(e){const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);
+function endPtr(e){const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(p&&p.hold)return;
  if(P.gest){const left=[...ptr.values()].filter(q=>q.type==='touch').length;const g=P.gest;if(g.tap&&p&&p.type==='touch'){const dt=performance.now()-g.t0,mv=Math.hypot(p.x-p.x0,p.y-p.y0);if(dt>350||mv>14||(p.moved))g.tap=false}
   if(left===0){const g2=P.gest;P.gest=null;if(g2.tap&&!g2.single&&e.type==='pointerup'){if(g2.max===2)undo();else if(g2.max===3)redo();else if(g2.max===4)toggleUI()}}return}
  if(P.pan){if(!ptr.size)P.pan=null;return}
