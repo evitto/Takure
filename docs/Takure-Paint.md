@@ -98,7 +98,7 @@ Open questions from section 5 were answered by building it in this repo on Canva
 
 Taken from `docs/Takure.md` and the launcher (`index.html`); this is the only thing Paint takes from the other apps:
 - **Icons**: 24 x 24 outline icons, 1.6 stroke, round caps and joins, drawn in `currentColor` (the launcher tiles show the style).
-- **Theme**: dark and light themes through CSS variables (`--bg --p --b --t --a --h`), following the saved `takure.theme` setting.
+- **Theme**: dark and light themes through CSS variables (`--bg --p --b --t --a --h`), following the shared `takure-theme.js` presets (Settings > Theme: preset, accent colour, interface size; see Takure.md).
 - **Panels and dialogs**: floating panels with rounded corners (the brush panel look), a floating tool options bar, small collapse chevrons, and notices that appear at the bottom centre of the canvas.
 - **Launcher tile**: Takure Paint sits first on the welcome page, greyed with "Coming soon" until the app exists.
 - Not taken: any tool, setting or behaviour of Animate or Movie Maker.
