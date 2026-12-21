@@ -1208,7 +1208,7 @@ function qmClip(k){if(S.play)play();vhideOff();const l=L();if(l.type!='raster'&&
 function qmDel(){if(S.play)play();if(!(S.asel.size||S.sel||S.fl||S.tool=='xf'||vsPick()))return note('Nothing selected');scDel({preventDefault(){}})}
 touchNav({menu:[['Clear frame',clearFrame,'qclear'],['Copy',()=>qmClip('copy'),'qcopy'],['Paste',()=>qmClip('paste'),'qpaste'],['Cut',()=>qmClip('cut'),'qcut'],['Delete selection',qmDel,'qdel']],el:stage,rot:1,on:()=>!!S.doc&&!$('#ws').hidden,draws:()=>S.tool=='zoom'||S.tool=='rot'||fingerDraws(),
 mark:()=>{const top=S.hist[S.hist.length-1],redo=S.redo,vs=S.vs,vn=S.vn;return()=>{const back=S.hist.length&&S.hist[S.hist.length-1]!==top;if(back){restore(S.hist.pop());S.redo=redo}/* the picked strokes and nodes are not part of history, so put them back by hand: a pinch never changes the selection */S.vs=vs;S.vn=vn;S.vdc=null;if(back)ui();render()}},
-erOk:()=>S.tool=='brush'&&!!S.doc&&!S.play&&!!L()&&(L().type=='raster'||L().type=='vector'),er:on=>{if(on){if(S.tool=='brush'){tool('eraser');S.erBack=1}}else if(S.erBack){S.erBack=0;if(S.tool=='eraser')tool('brush')}},
+erOk:()=>(S.tool=='brush'||S.tool=='eraser')&&!!S.doc&&!S.play&&!!L()&&(L().type=='raster'||L().type=='vector'),er:on=>{if(on){const b=S.tool;if(b=='brush'||b=='eraser'){tool(b=='brush'?'eraser':'brush');S.erBack=b}}else if(S.erBack){const b=S.erBack;S.erBack=0;if(S.tool==(b=='brush'?'eraser':'brush'))tool(b)}},
 resume:()=>{if(S.rp&&performance.now()-S.rp<700&&!S.play&&S.doc){S.rp=0;play()}},get:()=>({z:S.z,x:S.px,y:S.py,r:S.rot||0}),set:v=>{S.z=v.z;S.px=v.x;S.py=v.y;S.rot=v.r;view()},
 undo:()=>$('#top [data-a=undo]').click(),redo:()=>$('#top [data-a=redo]').click()});
 $('#nw').onclick=()=>$('#dn').showModal();

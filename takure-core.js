@@ -903,7 +903,7 @@ function place(x,y){const at=(v,lo,hi)=>clamp(v,lo,Math.max(lo,hi)),s=Math.min(q
 const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;place((a.x+b.x)/2,(a.y+b.y)/2)};
 /* end what the first finger started, as if it never touched */
 /* Eraser finger: with the Brush tool, a finger resting on the canvas while the pen draws (or while another finger is deep in a stroke) makes the strokes drawn meanwhile erase; lifting it gives the brush back. The app switches with o.er(true / false); that waits while a stroke is being drawn */
-let erOn=0;const erWant=()=>[...F.values()].some(f=>f.use=='er'),erApply=on=>{if(!o.er||erOn==on)return;erOn=on;o.er(!!on)},erLater=()=>setTimeout(erSync,0),erSync=()=>{const w=erWant()?1:0;if(w!=erOn&&pen===null&&!solo)erApply(w)};
+let erOn=0,penEr=0,rc=0;/* penEr: the pen erases though its resting finger is already gone (iPadOS may cancel a resting finger when the pen lands); rc: when a resting finger was cancelled */const erWant=()=>!!penEr||[...F.values()].some(f=>f.use=='er'),erApply=on=>{if(!o.er||erOn==on)return;erOn=on;o.er(!!on)},erLater=()=>setTimeout(erSync,0),erSync=()=>{const w=erWant()?1:0;if(w!=erOn&&pen===null&&!solo)erApply(w)};
 const modSet=()=>{const n=[...F.values()].filter(f=>f.use=='mod').length;TMOD.shift=n>0?1:0;TMOD.alt=n>1?1:0},modOff=()=>{for(const f of F.values())if(f.use=='mod')f.use='off';modSet()};
 const drop=()=>{const s=solo;if(!s)return;solo=null;fake=1;try{s.target.dispatchEvent(new PointerEvent('pointercancel',{pointerId:s.id,pointerType:'touch',bubbles:true}))}finally{fake=0}s.undo()};
 const move=()=>{const[a,b]=navs();if(!a||g.menu)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1;unhold()}
@@ -915,13 +915,13 @@ if(b&&o.rot&&!LK.rot){const t=norm(an-B.an);if(!B.turn&&Math.abs(t)>8)B.turn=Mat
 const c=Math.cos(dr*Math.PI/180),s=Math.sin(dr*Math.PI/180),ox=B.v.x-B.mx,oy=B.v.y-B.my;o.set({z,x:mx+k*(ox*c-oy*s),y:my+k*(ox*s+oy*c),r:rot})};
 addEventListener('pointerdown',e=>{
 if(qm&&qm.contains(e.target))return;
-if(e.pointerType=='pen'){unhold();tnPut('takure.penseen',1);const rest=o.er&&o.erOk()&&!tmScaling()&&[...F.values()].filter(f=>f.use=='nav'),er=rest&&rest.length==1&&rest[0].far<12&&!(g&&g.moved);pen=e.pointerId;drop();for(const f of F.values())f.use=f===(er&&rest[0])||f.use=='er'?'er':'off';if(er)g=null;else if(!erWant())g=null;if(erWant())erApply(1);return}
+if(e.pointerType=='pen'){unhold();tnPut('takure.penseen',1);const sf=solo&&solo.f.far<12?solo.f:null,rest=o.er&&o.erOk()&&!tmScaling()&&[...F.values()].filter(f=>f.use=='nav'||f===sf||f.pw&&f.far<12),er=rest&&rest.length==1&&rest[0].far<12&&!(g&&g.moved);penEr=!er&&o.er&&o.erOk()&&!F.size&&performance.now()-rc<250?1:0;pen=e.pointerId;drop();for(const f of F.values())f.use=f===(er&&rest[0])||f.use=='er'?'er':'off';if(er)g=null;else if(!erWant())g=null;if(erWant())erApply(1);return}
 if(e.pointerType!='touch')return;bar.hidden=false;if(!o.on()||!o.el.contains(e.target)||e.target.closest('#sd,#tn,#cm,button,input,select'))return;
 if(e.isPrimary){unhold();F.clear();g=null;solo=null}
-const f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0,use:'off'};F.set(e.pointerId,f);
+const f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0,use:'off',t:performance.now()};F.set(e.pointerId,f);
 if(pen!==null&&tmScaling()){f.use='mod';modSet();return stop(e)}
 if(pen!==null&&o.er&&o.erOk()){f.use='er';return stop(e)}
-if(pen!==null||e.timeStamp-penAt<300)return stop(e);
+if(pen!==null||e.timeStamp-penAt<300){f.pw=pen===null;return stop(e)}
 const others=[...F.values()].filter(x=>x!==f&&x.use!='off'&&x.use!='er').length;
 if(!others&&o.draws()){f.use='app';solo={id:e.pointerId,t:e.timeStamp,target:e.target,f,undo:o.mark()};return}
 let t0=e.timeStamp;
@@ -932,7 +932,7 @@ if(solo&&erHoldMs()&&o.er&&o.erOk()&&solo.f.far<12&&e.timeStamp-solo.t>=erHoldMs
 if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30){if(o.er&&o.erOk())f.use='er';return stop(e)}t0=solo.t;solo.f.use='nav';drop();o.resume&&o.resume()}
 stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length);unhold();if(qm&&g.max==2&&navs().length==2&&!g.moved)g.hold=setTimeout(openQM,450)},true);
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
-const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;modOff();erLater();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='er'){erLater();return stop(e)}if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;erLater();return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
+const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;penEr=0;modOff();erLater();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(e.type=='pointercancel'&&f.far<12&&performance.now()-f.t>100)rc=performance.now();if(f.use=='er'){erLater();return stop(e)}if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;erLater();return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
 if(navs().length)return;if(!g.moved&&!g.menu&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 /* clicking anywhere else ends a name edit (layer, scene, movie) */
