@@ -838,8 +838,13 @@ const hit=sts.map((st,si)=>{const A=CH[si];let near=null;const cr=[];for(const a
 const some=hit.some(h=>h.cr.length);let pick=-1;if(!some){let bd=1e9;hit.forEach((h,i)=>{if(h.near&&h.near.d<bd){bd=h.near.d;pick=i}})}
 sts.forEach((st,si)=>{const A=CH[si],h=hit[si];if(!A.length)return;const touch=some?h.cr:si==pick?[h.near.p]:[];if(!touch.length)return;const cuts=nSelf(A);sts.forEach((o,oi)=>{if(oi==si||!CH[oi].length)return;cuts.push(...nCross(A,CH[oi]));const t1=nEnds(st,CH[oi]),t2=nEnds(o,A);cuts.push(...t1.own,...t2.oth)});if(!cuts.length)return;const r=nTrimStroke(st,touch,cuts);if(r)jobs.push([st,r])});
 if(!jobs.length)return note('Nothing to trim here: the path must cross a stroke that is crossed by another stroke (or by itself)',3500);
-const g=vsGet(),keep=g?g.sts:[];snap();for(const[st,r]of jobs){if(r.k.length){st.k=r.k;if(r.open)delete st.z}else f.strokes=f.strokes.filter(s=>s!==st);cut++}
-S.vn=null;if(g){const idx=keep.map(s=>f.strokes.indexOf(s)).filter(i=>i>=0);S.vs=idx.length?{fid:f.id,idx}:null}change();note(cut==1?'1 stroke trimmed':cut+' strokes trimmed',2000)}
+const g=vsGet(),keep=g?g.sts:[];snap();
+/* a trimmed stroke that falls in pieces becomes separate strokes (the first keeps the original, like the eraser does); a fill stays as a fill-only copy of the shape */
+const jm=new Map(jobs),res=[],made=new Map();for(const s of f.strokes){const r=jm.get(s);if(!r){res.push(s);continue}cut++;
+const cs=[];for(const n of r.k){if(n[7]||!cs.length)cs.push([]);cs[cs.length-1].push(n.slice(0,7))}const{fc,fb,...line}=s;if(r.open)delete line.z;const add=k=>{const p={...line,k};res.push(p);(made.get(s)||made.set(s,[]).get(s)).push(p)};
+if(fc){s.ns=1;res.push(s);cs.forEach(add)}else if(cs.length){s.k=cs[0];if(r.open)delete s.z;res.push(s);cs.slice(1).forEach(add)}}
+f.strokes=res;
+S.vn=null;if(g){const all=[];for(const s of keep){all.push(s);if(made.has(s))all.push(...made.get(s))}const idx=all.map(s=>f.strokes.indexOf(s)).filter(i=>i>=0);S.vs=idx.length?{fid:f.id,idx}:null}change();note(cut==1?'1 stroke trimmed':cut+' strokes trimmed',2000)}
 /* drawing the path of the Slicer / Trim */
 function nmDraw(e){const l=L(),f=fa(l,S.cur),Z=S.z,pts=[];if(!f)return;const add=ev=>{const p=P(ev),q=pts[pts.length-1];if(!q||Math.hypot(p.x-q[0],p.y-q[1])>=2/Z)pts.push([p.x,p.y])};add(e);S.nmp=pts;try{stage.setPointerCapture(e.pointerId)}catch(x){}
 const mv=ev=>{if(ev.pointerId!=e.pointerId)return;add(ev);render()},end=ev=>{if(ev.pointerId!=e.pointerId)return;stage.removeEventListener('pointermove',mv);stage.removeEventListener('pointerup',end);stage.removeEventListener('pointercancel',end);try{stage.releasePointerCapture(e.pointerId)}catch(x){}
