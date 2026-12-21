@@ -246,6 +246,10 @@ function refresh(){if(!P.doc)return;const cs=$('#bCol .cs');if(cs)cs.style.backg
 function setTool(n){if(P.live&&(P.live.modal||active))return;const o=T[P.tool];if(o&&o.leave)o.leave();P.tool=n;P.editMask=P.editMask;const t=T[n];const bar=$('#bar');bar.innerHTML='';bar.hidden=true;if(t&&t.enter)t.enter();if(t&&t.bar){t.bar(bar);bar.hidden=false}ov.style.cursor=(t&&t.cursor)||'crosshair';refresh();inval()}
 /* ---------- input ---------- */
 const ptr=new Map();let tempTool=null,active=null,gestInfo=null;
+/* ?touchdebug in the address shows the latest pointer events and the touch state on screen, to see what a device really sends */
+if(/[?&]touchdebug/.test(location.search)){const d=document.createElement('pre'),Lg=[];d.style.cssText='position:fixed;left:6px;top:56px;z-index:99999;margin:0;padding:6px;background:#000c;color:#0f0;font:11px/1.3 monospace;pointer-events:none;white-space:pre';document.body.appendChild(d);
+const show=()=>{d.textContent=Lg.join('\n')+'\nptr='+[...ptr].map(([i,q])=>i+':'+q.type+(q.hold?':hold':'')+':'+(Math.hypot(q.x-q.x0,q.y-q.y0)|0)).join(' ')+' active='+(active&&active.type||'')};
+for(const t of['pointerdown','pointerup','pointercancel','pointerover'])addEventListener(t,e=>{Lg.push((e.timeStamp%100000|0)+' '+t.slice(7)+' '+e.pointerType+' #'+e.pointerId+(e.isPrimary?'*':'')+' b'+e.buttons+' p'+(e.pressure||0).toFixed(2));if(Lg.length>14)Lg.shift();setTimeout(show,0)},true)}
 function evPt(e){const R=ov.getBoundingClientRect(),sx=e.clientX-R.left,sy=e.clientY-R.top,[x,y]=s2d(sx,sy);let p=e.pressure;if(e.pointerType==='mouse')p=.7;else if(!(p>0))p=e.buttons?.5:0;p=Math.pow(clamp(p,0,1),P.set.curve||1);return{x,y,sx,sy,p,tx:e.tiltX||0,ty:e.tiltY||0,t:e.timeStamp,type:e.pointerType,alt:e.altKey,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey,e}}
 function cancelStroke(){const t=T[active];if(t&&t.cancel)t.cancel();active=null;if(tempTool){const tt=tempTool;tempTool=null;P.tool=tt;}}
 ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),type:e.pointerType});if(e.pointerType==='pen')P.penSeen=true;
@@ -263,7 +267,7 @@ ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.po
  if(e.pointerType==='touch'&&!P.set.finger){startGest(1);return}
  if(e.button===1||P.space){panDrag(e);return}
  let name=P.tool;if(e.pointerType==='pen'&&(e.buttons&32)&&['brush','smudge'].includes(name))name='erase';else if(e.altKey&&['brush','smudge','erase','fill'].includes(name))name='pick';
- if(he){if(['brush','smudge'].includes(name))name='erase';else if(name==='erase')name='brush'}
+ if(he){if(['brush','smudge'].includes(name))name='erase';else if(name==='erase')name='brush';const hq=[...ptr.values()].find(q=>q.hold);if(!hq||!hq.noted){if(hq)hq.noted=1;note('Temporary '+(name==='erase'?'Eraser':'Brush'),1200)}}
  if(name!==P.tool){tempTool=P.tool;P.tool=name}
  active=P.tool;const t=T[active];if(t&&t.down)t.down(evPt(e))});
 ov.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;if(p.hold)return}
