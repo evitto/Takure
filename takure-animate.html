@@ -802,6 +802,8 @@ function nCross(A,B){const o=[];for(const a of A)for(const b of B){const t=nSegX
 /* where a stroke crosses itself (a small hand drawn loop, an overshoot): both positions */
 function nSelf(A){const o=[];if(A.length>6000)return o;const same=(x,y,p,q)=>Math.abs(x-p)<1e-6&&Math.abs(y-q)<1e-6;
 for(let i=0;i<A.length;i++)for(let j=i+2;j<A.length;j++){const a=A[i],b=A[j];if(same(a.bx,a.by,b.ax,b.ay)||same(a.ax,a.ay,b.bx,b.by)||same(a.ax,a.ay,b.ax,b.ay)||same(a.bx,a.by,b.bx,b.by))continue;const r=nSegTU(a,b);if(r){o.push({c:a.c,pos:a.pa+(a.pb-a.pa)*r.t},{c:b.c,pos:b.pa+(b.pb-b.pa)*r.u})}}return o}
+/* strokes that only touch: a start or end of st that lies on another stroke (within both line widths) is a cut point on both: {own,other}, each [{c,pos}] */
+function nEnds(st,B){const own=[],oth=[];if(st.z||!st.k)return{own,oth};const r0=(st.s||2)/2;vSubs(st.k).forEach(([a,e],c)=>{if(e-a<2)return;for(const n of[a,e-1]){const P=st.k[n];let best=null;for(const b of B){const q=nPtSeg(P[0],P[1],b.ax,b.ay,b.bx,b.by);if(q.d<=r0+Math.max(b.ra,b.rb)+.5&&(!best||q.d<best.d))best={d:q.d,c:b.c,pos:b.pa+(b.pb-b.pa)*q.t}}if(best){own.push({c,pos:n});oth.push({c:best.c,pos:best.pos})}}});return{own,oth}}
 /* put new nodes into the node list at the given positions (curves are split, the shape does not change). Returns the new list and, for each position, the index of its node there (a position on an existing node uses that node) */
 function nSplit(k,ps){const subs=vSubs(k),E=1e-3,nk=k.map(a=>a.slice()),segs=new Map(),res=ps.map(()=>null);
 ps.forEach((p,pi)=>{const[a,e]=subs[p.c],n=Math.round(p.pos);if(Math.abs(p.pos-n)<E){res[pi]={n:n>=e?a:Math.max(a,n)};return}const i=Math.floor(p.pos);if(!segs.has(i))segs.set(i,[]);segs.get(i).push({t:p.pos-i,pi})});
@@ -817,9 +819,9 @@ function nSliceDo(f,pts){const ch=nPath(pts),jobs=[];let n=0;for(const st of f.s
 if(!n)return note('The path did not cross any stroke',2500);snap();for(const[st,k]of jobs)st.k=k;S.vn=null;change();note(n==1?'1 anchor added':n+' anchors added',2000)}
 /* Trim: the stretch of a stroke the path touches goes, up to the nearest crossings with other strokes (or the end of the stroke when there is no crossing on that side) */
 function nTrimStroke(st,touch,cuts){const k=st.k,subs=vSubs(k),z=!!st.z;if(z&&subs.length>1)return null;const plan=[];let any=0;
-subs.forEach(([a,e],c)=>{const ns=z?e-a:e-a-1,rel=l=>l.filter(x=>x.c==c).map(x=>{let r=x.pos-a;if(z&&r>=ns-1e-3)r=0;return Math.max(0,Math.min(ns,r))}).sort((p,q)=>p-q),cu=[];
-for(const r of rel(cuts)){if(!z&&(r<=2e-3||r>=ns-2e-3))continue;if(cu.length&&r-cu[cu.length-1]<=2e-3)continue;cu.push(r)}
-const m=cu.length,tc=rel(touch);if(!tc.length||(z?m<2:m<1)){plan.push(null);return}
+subs.forEach(([a,e],c)=>{let endT=0;const ns=z?e-a:e-a-1,rel=l=>l.filter(x=>x.c==c).map(x=>{let r=x.pos-a;if(z&&r>=ns-1e-3)r=0;return Math.max(0,Math.min(ns,r))}).sort((p,q)=>p-q),cu=[];
+for(const r of rel(cuts)){if(!z&&(r<=2e-3||r>=ns-2e-3)){endT=1;continue}if(cu.length&&r-cu[cu.length-1]<=2e-3)continue;cu.push(r)}
+const m=cu.length,tc=rel(touch);if(!tc.length||(z?m<2:m<1&&!endT)){plan.push(null);return}
 /* the stretches between crossings; the path removes every one it touches */
 const gone=new Set();for(const r of tc){let j=cu.filter(x=>x<=r+1e-9).length;if(z)j=j?j-1:m-1;gone.add(j)}plan.push({cu,gone,m});any=1});
 if(!any)return null;
@@ -834,7 +836,7 @@ function nTrimDo(f,pts,Z){const ch=nPath(pts),sts=f.strokes,CH=sts.map(st=>st.k&
 /* the strokes the path really crosses; only when it crosses none, the one stroke it ends up closest to (a path inside a thick line) */
 const hit=sts.map((st,si)=>{const A=CH[si];let near=null;const cr=[];for(const a of A)for(const b of ch){const lim=Math.max(a.ra,a.rb)+tol,r=nNear(a,b,lim);if(!r||r.d>lim)continue;const p={c:a.c,pos:a.pa+(a.pb-a.pa)*r.t};if(r.d==0)cr.push(p);if(!near||r.d<near.d)near={d:r.d,p}}return{cr,near}});
 const some=hit.some(h=>h.cr.length);let pick=-1;if(!some){let bd=1e9;hit.forEach((h,i)=>{if(h.near&&h.near.d<bd){bd=h.near.d;pick=i}})}
-sts.forEach((st,si)=>{const A=CH[si],h=hit[si];if(!A.length)return;const touch=some?h.cr:si==pick?[h.near.p]:[];if(!touch.length)return;const cuts=nSelf(A);sts.forEach((o,oi)=>{if(oi!=si&&CH[oi].length)cuts.push(...nCross(A,CH[oi]))});if(!cuts.length)return;const r=nTrimStroke(st,touch,cuts);if(r)jobs.push([st,r])});
+sts.forEach((st,si)=>{const A=CH[si],h=hit[si];if(!A.length)return;const touch=some?h.cr:si==pick?[h.near.p]:[];if(!touch.length)return;const cuts=nSelf(A);sts.forEach((o,oi)=>{if(oi==si||!CH[oi].length)return;cuts.push(...nCross(A,CH[oi]));const t1=nEnds(st,CH[oi]),t2=nEnds(o,A);cuts.push(...t1.own,...t2.oth)});if(!cuts.length)return;const r=nTrimStroke(st,touch,cuts);if(r)jobs.push([st,r])});
 if(!jobs.length)return note('Nothing to trim here: the path must cross a stroke that is crossed by another stroke (or by itself)',3500);
 const g=vsGet(),keep=g?g.sts:[];snap();for(const[st,r]of jobs){if(r.k.length){st.k=r.k;if(r.open)delete st.z}else f.strokes=f.strokes.filter(s=>s!==st);cut++}
 S.vn=null;if(g){const idx=keep.map(s=>f.strokes.indexOf(s)).filter(i=>i>=0);S.vs=idx.length?{fid:f.id,idx}:null}change();note(cut==1?'1 stroke trimmed':cut+' strokes trimmed',2000)}
