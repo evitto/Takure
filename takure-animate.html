@@ -789,8 +789,9 @@ const nwSave=()=>{try{localStorage.setItem('takure.nodeweld',JSON.stringify(S.nw
 /* the straight pieces a stroke is made of, with their positions and half widths; c = the contour */
 function nChords(st,step){const fl=vFlat(st,step),o=[];let c=-1;for(let j=0;j<fl.length;j++){if(!j||fl[j].j)c++;if(!j||fl[j].j)continue;const a=fl[j-1],b=fl[j];o.push({ax:a.x,ay:a.y,bx:b.x,by:b.y,pa:a.i+a.t,pb:b.i+b.t,ra:a.r,rb:b.r,c})}return o}
 const nPath=p=>{const o=[];for(let i=1;i<p.length;i++)o.push({ax:p[i-1][0],ay:p[i-1][1],bx:p[i][0],by:p[i][1],pa:0,pb:0,ra:0,rb:0,c:0});return o};
-function nSegX(a,b){if(Math.max(a.ax,a.bx)<Math.min(b.ax,b.bx)||Math.min(a.ax,a.bx)>Math.max(b.ax,b.bx)||Math.max(a.ay,a.by)<Math.min(b.ay,b.by)||Math.min(a.ay,a.by)>Math.max(b.ay,b.by))return null;
-const rx=a.bx-a.ax,ry=a.by-a.ay,sx=b.bx-b.ax,sy=b.by-b.ay,den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;const t=((b.ax-a.ax)*sy-(b.ay-a.ay)*sx)/den,u=((b.ax-a.ax)*ry-(b.ay-a.ay)*rx)/den;return t>=0&&t<=1&&u>=0&&u<=1?t:null}
+function nSegX(a,b){const r=nSegTU(a,b);return r&&r.t}
+function nSegTU(a,b){if(Math.max(a.ax,a.bx)<Math.min(b.ax,b.bx)||Math.min(a.ax,a.bx)>Math.max(b.ax,b.bx)||Math.max(a.ay,a.by)<Math.min(b.ay,b.by)||Math.min(a.ay,a.by)>Math.max(b.ay,b.by))return null;
+const rx=a.bx-a.ax,ry=a.by-a.ay,sx=b.bx-b.ax,sy=b.by-b.ay,den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;const t=((b.ax-a.ax)*sy-(b.ay-a.ay)*sx)/den,u=((b.ax-a.ax)*ry-(b.ay-a.ay)*rx)/den;return t>=0&&t<=1&&u>=0&&u<=1?{t,u}:null}
 const nPtSeg=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=t<0?0:t>1?1:t;return{d:Math.hypot(px-ax-dx*t,py-ay-dy*t),t}};
 /* distance of the stroke piece a from the path piece b, and where along a the closest point is */
 function nNear(a,b,lim){if(Math.max(a.ax,a.bx)+lim<Math.min(b.ax,b.bx)||Math.min(a.ax,a.bx)-lim>Math.max(b.ax,b.bx)||Math.max(a.ay,a.by)+lim<Math.min(b.ay,b.by)||Math.min(a.ay,a.by)-lim>Math.max(b.ay,b.by))return null;
@@ -798,6 +799,9 @@ const x=nSegX(a,b);if(x!=null)return{d:0,t:x};let r=null;const take=(d,t)=>{if(!
 for(const[px,py]of[[b.ax,b.ay],[b.bx,b.by]]){const q=nPtSeg(px,py,a.ax,a.ay,a.bx,a.by);take(q.d,q.t)}return r}
 /* where the path pieces cross the stroke pieces: [{c,pos}] */
 function nCross(A,B){const o=[];for(const a of A)for(const b of B){const t=nSegX(a,b);if(t!=null)o.push({c:a.c,pos:a.pa+(a.pb-a.pa)*t})}return o}
+/* where a stroke crosses itself (a small hand drawn loop, an overshoot): both positions */
+function nSelf(A){const o=[];if(A.length>6000)return o;const same=(x,y,p,q)=>Math.abs(x-p)<1e-6&&Math.abs(y-q)<1e-6;
+for(let i=0;i<A.length;i++)for(let j=i+2;j<A.length;j++){const a=A[i],b=A[j];if(same(a.bx,a.by,b.ax,b.ay)||same(a.ax,a.ay,b.bx,b.by)||same(a.ax,a.ay,b.ax,b.ay)||same(a.bx,a.by,b.bx,b.by))continue;const r=nSegTU(a,b);if(r){o.push({c:a.c,pos:a.pa+(a.pb-a.pa)*r.t},{c:b.c,pos:b.pa+(b.pb-b.pa)*r.u})}}return o}
 /* put new nodes into the node list at the given positions (curves are split, the shape does not change). Returns the new list and, for each position, the index of its node there (a position on an existing node uses that node) */
 function nSplit(k,ps){const subs=vSubs(k),E=1e-3,nk=k.map(a=>a.slice()),segs=new Map(),res=ps.map(()=>null);
 ps.forEach((p,pi)=>{const[a,e]=subs[p.c],n=Math.round(p.pos);if(Math.abs(p.pos-n)<E){res[pi]={n:n>=e?a:Math.max(a,n)};return}const i=Math.floor(p.pos);if(!segs.has(i))segs.set(i,[]);segs.get(i).push({t:p.pos-i,pi})});
@@ -827,9 +831,11 @@ else{const j0=[...p.gone][0];let s=null;for(let t=1;t<=m;t++){const j=(j0+t)%m,k
 for(const[s,t,cs,ce]of pieces){const nodes=[];for(let i=s;i<=t;i++)nodes.push(get(i).slice(0,7));if(cs){nodes[0][3]=nodes[0][0];nodes[0][4]=nodes[0][1]}if(ce){const l=nodes[nodes.length-1];l[5]=l[0];l[6]=l[1]}nodes.forEach((n,i)=>{if(!i&&out.length)n[7]=1;out.push(n)})}});
 return{k:out,open:z}}
 function nTrimDo(f,pts,Z){const ch=nPath(pts),sts=f.strokes,CH=sts.map(st=>st.k&&st.k.length>1?nChords(st,2):[]),jobs=[],tol=3/Z;let cut=0;
-sts.forEach((st,si)=>{const A=CH[si];if(!A.length)return;const touch=[];for(const a of A)for(const b of ch){const r=nNear(a,b,Math.max(a.ra,a.rb)+tol);if(r&&r.d<=Math.max(a.ra,a.rb)+tol)touch.push({c:a.c,pos:a.pa+(a.pb-a.pa)*r.t})}
-if(!touch.length)return;const cuts=[];sts.forEach((o,oi)=>{if(oi!=si&&CH[oi].length)cuts.push(...nCross(A,CH[oi]))});if(!cuts.length)return;const r=nTrimStroke(st,touch,cuts);if(r)jobs.push([st,r])});
-if(!jobs.length)return note('Nothing to trim here: the path must touch a stroke that crosses another one',3000);
+/* the strokes the path really crosses; only when it crosses none, the one stroke it ends up closest to (a path inside a thick line) */
+const hit=sts.map((st,si)=>{const A=CH[si];let near=null;const cr=[];for(const a of A)for(const b of ch){const lim=Math.max(a.ra,a.rb)+tol,r=nNear(a,b,lim);if(!r||r.d>lim)continue;const p={c:a.c,pos:a.pa+(a.pb-a.pa)*r.t};if(r.d==0)cr.push(p);if(!near||r.d<near.d)near={d:r.d,p}}return{cr,near}});
+const some=hit.some(h=>h.cr.length);let pick=-1;if(!some){let bd=1e9;hit.forEach((h,i)=>{if(h.near&&h.near.d<bd){bd=h.near.d;pick=i}})}
+sts.forEach((st,si)=>{const A=CH[si],h=hit[si];if(!A.length)return;const touch=some?h.cr:si==pick?[h.near.p]:[];if(!touch.length)return;const cuts=nSelf(A);sts.forEach((o,oi)=>{if(oi!=si&&CH[oi].length)cuts.push(...nCross(A,CH[oi]))});if(!cuts.length)return;const r=nTrimStroke(st,touch,cuts);if(r)jobs.push([st,r])});
+if(!jobs.length)return note('Nothing to trim here: the path must cross a stroke that is crossed by another stroke (or by itself)',3500);
 const g=vsGet(),keep=g?g.sts:[];snap();for(const[st,r]of jobs){if(r.k.length){st.k=r.k;if(r.open)delete st.z}else f.strokes=f.strokes.filter(s=>s!==st);cut++}
 S.vn=null;if(g){const idx=keep.map(s=>f.strokes.indexOf(s)).filter(i=>i>=0);S.vs=idx.length?{fid:f.id,idx}:null}change();note(cut==1?'1 stroke trimmed':cut+' strokes trimmed',2000)}
 /* drawing the path of the Slicer / Trim */
@@ -837,18 +843,22 @@ function nmDraw(e){const l=L(),f=fa(l,S.cur),Z=S.z,pts=[];if(!f)return;const add
 const mv=ev=>{if(ev.pointerId!=e.pointerId)return;add(ev);render()},end=ev=>{if(ev.pointerId!=e.pointerId)return;stage.removeEventListener('pointermove',mv);stage.removeEventListener('pointerup',end);stage.removeEventListener('pointercancel',end);try{stage.releasePointerCapture(e.pointerId)}catch(x){}
 S.nmp=null;if(ev.type=='pointerup'&&S.nm){add(ev);if(pts.length>1&&!cyBlock()){const m=S.nm;m=='trim'?nTrimDo(f,pts,Z):nSliceDo(f,pts)}}render()};
 stage.addEventListener('pointermove',mv);stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);render()}
-/* Auto-weld: dragging a start or end anchor to within the weld distance of another stroke's start or end (or of its own other end) merges the two anchors. */
+/* Auto-weld: dragging a start or end anchor to within the weld distance of the start or end of another stroke (or of its own other end) joins the two paths; onto a middle anchor of another stroke it only snaps there. */
 function nwFind(f,moved){const d=S.nw.d,mv=new Set();for(const t of moved.values())for(const n of t.ns)mv.add(t.st.k[n]);let best=null;
 for(const t of moved.values()){const st=t.st;if(st.z||!st.k)continue;const subs=vSubs(st.k);
 for(const n of t.ns){const sub=subs.find(([a,e])=>n>=a&&n<e);if(!sub||sub[1]-sub[0]<2||(n!=sub[0]&&n!=sub[1]-1))continue;const[a,e]=sub,A=st.k[n];
-for(const o of f.strokes){if(o.z||!o.k)continue;for(const[a2,e2]of vSubs(o.k)){if(e2-a2<2)continue;for(const mi of[a2,e2-1]){if(o===st&&!(a2==a&&e-a>=3&&mi!=n&&(n==a||n==e-1)))continue;const T=o.k[mi];if(mv.has(T))continue;const dd=Math.hypot(T[0]-A[0],T[1]-A[1]);if(dd<=d&&(!best||dd<best.d))best={st,ni:n,a,e,o,mi,d:dd}}}}}}
+for(const o of f.strokes){if(!o.k)continue;for(const[a2,e2]of vSubs(o.k))for(let mi=a2;mi<e2;mi++){const end=!o.z&&e2-a2>=2&&(mi==a2||mi==e2-1);
+if(o===st&&!(end&&a2==a&&e-a>=3&&mi!=n))continue;const T=o.k[mi];if(mv.has(T))continue;const dd=Math.hypot(T[0]-A[0],T[1]-A[1]);if(dd>d)continue;if(!best||dd<best.d-.5||(dd<best.d+.5&&end&&!best.end))best={st,ni:n,a,e,o,mi,a2,e2,end,d:dd}}}}}
 return best}
 const nwSty=s=>JSON.stringify({...s,k:0,boil:s.boil?{...s.boil,sd:0}:0});
-function nwDo(g,moved){const b=nwFind(g.f,moved);if(!b)return;const f=g.f,{st,ni,a,e,o,mi}=b,A=st.k[ni],T=o.k[mi],dx=T[0]-A[0],dy=T[1]-A[1];let msg='';
+function nwDo(g,moved){const b=nwFind(g.f,moved);if(!b)return;const f=g.f,{st,ni,a,e,o,mi,a2,e2,end}=b,A=st.k[ni],T=o.k[mi],dx=T[0]-A[0],dy=T[1]-A[1];let msg='';
 if(o===st){if(vSubs(st.k).length==1){const fi=st.k[a],la=st.k[e-1],M=vnode(T[0],T[1],T[2],la[3]+(ni==e-1?dx:0),la[4]+(ni==e-1?dy:0),fi[5]+(ni==a?dx:0),fi[6]+(ni==a?dy:0));st.k=[M,...st.k.slice(a+1,e-1).map(n=>n.slice(0,7))];st.z=1;msg='Closed the path'}}
-else if(vSubs(st.k).length==1&&vSubs(o.k).length==1&&nwSty(st)==nwSty(o)){const rev=k=>k.slice().reverse().map(n=>[n[0],n[1],n[2],n[5],n[6],n[3],n[4]]);let A2=st.k.map(n=>n.slice(0,7)),B2=o.k.map(n=>n.slice(0,7));if(ni==0)A2=rev(A2);if(mi==o.k.length-1)B2=rev(B2);
-const la=A2[A2.length-1],fb=B2[0],M=vnode(T[0],T[1],fb[2],la[3]+dx,la[4]+dy,fb[5],fb[6]);st.k=[...A2.slice(0,-1),M,...B2.slice(1)];f.strokes=f.strokes.filter(s=>s!==o);msg='Strokes joined'}
-if(!msg){const nk=st.k.map(n=>n.slice());nk[ni]=vKeep(vnode(T[0],T[1],A[2],A[3]+dx,A[4]+dy,A[5]+dx,A[6]+dy),A);st.k=nk;if(o!==st)msg='Anchors merged. The strokes look different, so they stay two strokes'}
+else if(end){/* the two contours become one; the other contours of both strokes come along, the line style of the dragged stroke stays */
+const rev=k=>k.slice().reverse().map(n=>[n[0],n[1],n[2],n[5],n[6],n[3],n[4]]);let A2=st.k.slice(a,e).map(n=>n.slice(0,7)),B2=o.k.slice(a2,e2).map(n=>n.slice(0,7));if(ni==a)A2=rev(A2);if(mi==e2-1)B2=rev(B2);
+const la=A2[A2.length-1],fb=B2[0],M=vnode(T[0],T[1],fb[2],la[3]+dx,la[4]+dy,fb[5],fb[6]),J=[...A2.slice(0,-1),M,...B2.slice(1)],out=[],put=ns=>ns.forEach((n,i)=>{const r=n.slice(0,7);if(!i&&out.length)r[7]=1;out.push(r)});
+for(const[x,y]of vSubs(st.k))put(x==a?J:st.k.slice(x,y));for(const[x,y]of vSubs(o.k))if(x!=a2)put(o.k.slice(x,y));
+const same=nwSty(st)==nwSty(o);st.k=out;f.strokes=f.strokes.filter(s=>s!==o);msg=same?'Strokes joined':'Strokes joined, with the line style of the dragged stroke'}
+if(!msg){const nk=st.k.map(n=>n.slice());nk[ni]=vKeep(vnode(T[0],T[1],A[2],A[3]+dx,A[4]+dy,A[5]+dx,A[6]+dy),A);st.k=nk}
 S.vn=null;S.vs={fid:f.id,idx:g.sts.map(s=>f.strokes.indexOf(s)).filter(i=>i>=0)};if(msg)note(msg,2200)}
 /* the panel: top left of the canvas while the Edit nodes tool is on a vector layer */
 const NP=document.createElement('div');NP.id='np';NP.hidden=true;
@@ -872,6 +882,7 @@ document.addEventListener('pointerdown',e=>{if(S.nm&&e.target.closest&&e.target.
 /* what the Slicer / Trim path and the weld target look like on the canvas */
 function nmOv(o,dpr,w,h){const l=S.doc&&L();if(!l||l.type!='vector'||S.play||S.tool!='node'||!(S.nm||S.nwh))return;o.save();o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);const Z=S.z;o.lineJoin=o.lineCap='round';
 if(S.nm){const f=fa(l,S.cur);if(f&&f.strokes&&!S.vhide){o.lineWidth=1/Z;o.strokeStyle='rgba(68,170,255,.55)';for(const st of f.strokes)if(st.k&&st.k.length>1){o.beginPath();vpath(o,st);o.stroke()}}
+if(S.nm=='slice'&&f&&f.strokes&&!S.vhide){const r=3.5/Z;o.lineWidth=1/Z;o.strokeStyle='#4af';o.fillStyle='#fff';for(const st of f.strokes)if(st.k)for(const n of st.k){o.beginPath();o.rect(n[0]-r,n[1]-r,2*r,2*r);o.fill();o.stroke()}}
 const p=S.nmp;if(p&&p.length>1){const col=S.nm=='trim'?'#f44':'#fc0';o.lineWidth=3/Z;o.strokeStyle='#000a';o.beginPath();p.forEach((q,i)=>i?o.lineTo(q[0],q[1]):o.moveTo(q[0],q[1]));o.stroke();o.lineWidth=1.5/Z;o.strokeStyle=col;o.setLineDash([5/Z,4/Z]);o.stroke()}}
 const t=S.nwh;if(t){const A=t.st.k[t.ni],T=t.o.k[t.mi];o.lineWidth=2/Z;o.strokeStyle='#f80';o.beginPath();o.moveTo(A[0],A[1]);o.lineTo(T[0],T[1]);o.stroke();o.beginPath();o.arc(T[0],T[1],8/Z,0,7);o.stroke()}
 o.restore()}
