@@ -50,7 +50,7 @@ Takure Animate,View,Lock zoom / Lock rotation,Stop pinch gestures from zooming o
 Takure Animate,View,Flip / reset canvas transform,Quick buttons that flip or reset the view transform.,Canvas bottom buttons,
 Both,Settings,Settings,"Ten tabs: General, Canvas, Cursor, Pen, Timeline, Onion skin, Export, Shortcuts, Appearance, About.",Top toolbar: gear button,K
 Both,Settings,Shortcuts editor,"Rebind, import, export or reset every keyboard shortcut.",Settings > Shortcuts,
-Both,Settings,Theme,"Preset themes (Dark, Light, Dirty white, Midnight, Mocha, Black), accent color slider and interface size slider for all apps.",Settings > Theme,
+Both,Settings,Theme,"Preset themes (Dark, Light, Dirty white, Midnight, Mocha, Black), accent color slider and interface size slider (everything except the canvas) for all apps.",Settings > Theme,
 Takure Animate,Layers,Raster layer,Pixel drawing layer with alpha lock.,Timeline toolbar: Add layer > Raster,
 Takure Animate,Layers,Vector layer,"Editable strokes, can boil; convert to raster when done.",Timeline toolbar: Add layer > Vector,
 Both,Layers,Audio layer,Layer that holds sound clips.,Timeline toolbar: Add layer > Audio,

@@ -15,6 +15,10 @@ const st=document.createElement('style');st.id='tkth';
 st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #sub,html[data-ui] #side,html[data-ui] #home{zoom:var(--ui)}'+
  'html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
+ 'html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
+ 'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
+ 'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
+ 'html[data-ui] .cells i{line-height:var(--ctlh);font-size:calc(10px*var(--ui))}html[data-ui] .ctl{font-size:calc(12px*var(--ui))}html[data-ui] .ctl button,html[data-ui] .ctl .grip,html[data-ui] .ctl .ty,html[data-ui] .ctl .ch{zoom:calc(1 + (var(--ui) - 1)*.5)}'+
  'html[data-ui] #sub{top:calc(48px/var(--ui));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
  '@media(max-width:599px){html[data-ui] #home,html[data-ui] body.tkhome{zoom:1!important;height:100%!important;min-height:0!important}}'+
  'input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--tk,auto)}';
@@ -46,6 +50,17 @@ const T={presets:PRE,
   ui.onchange=()=>T.set({ui:+ui.value});ui.oninput=()=>un.textContent=ui.value+'%';
   const u=e('span','pvr');u.append(ui,un);
   box.append(row('Preset',pr),row('Accent color',w),row('Interface size',u));
-  const n=e('p','tkn','Interface size scales the toolbars, menus and dialogs. The canvas and timeline keep their size.');n.style.cssText='font-size:12px;opacity:.7;margin:4px 0 0';box.append(n);return box}};
+  const n=e('p','tkn','Interface size scales the toolbars, panels, menus, dialogs and timeline. Only the canvas keeps its size.');n.style.cssText='font-size:12px;opacity:.7;margin:4px 0 0';box.append(n);return box}};
+
+/* floating panels are scaled with a transform (their left/top stay in window pixels); keep them inside the window after they open or move */
+const PAN='#bp,#boil,#np,#pp,#fm,#pm,#cp,#lm,#am,#cm,#tm,#om,#xmenu';let busy=0;
+function fit(el){if(busy||!document.documentElement.dataset.ui||el.hidden)return;const c=getComputedStyle(el);if(c.display=='none'||c.position!='fixed')return;
+ const r=el.getBoundingClientRect();if(!r.width)return;const W=innerWidth,H=innerHeight,u=+getComputedStyle(document.documentElement).getPropertyValue('--ui')||1;
+ busy=1;try{if(r.height>H-8){el.style.maxHeight=(H-8)/u+'px';el.style.overflowY='auto'}
+  const r2=el.getBoundingClientRect();let dx=0,dy=0;if(r2.right>W-2)dx=W-2-r2.right;if(r2.left+dx<2)dx=2-r2.left;if(r2.bottom>H-2)dy=H-2-r2.bottom;if(r2.top+dy<2)dy=2-r2.top;
+  if(dx)el.style.left=(parseFloat(c.left)||r2.left)+dx+'px';if(dy)el.style.top=(parseFloat(c.top)||r2.top)+dy+'px'}finally{busy=0}}
+function watch(){new MutationObserver(l=>{if(busy)return;const seen=new Set();for(const m of l){const e=m.target;if(e.nodeType==1&&e.matches&&e.matches(PAN))seen.add(e)}seen.forEach(fit)}).observe(document.body,{attributes:true,attributeFilter:['style','hidden','class'],subtree:true,childList:false});
+ addEventListener('resize',()=>document.querySelectorAll(PAN).forEach(fit))}
+if(document.body)watch();else addEventListener('DOMContentLoaded',watch);
 window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());let e0=0;addEventListener('resize',()=>{const e=T.eff(T.get().ui);if(e!=e0){e0=e;T.apply()}});
 })();
