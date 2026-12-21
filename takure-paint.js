@@ -253,6 +253,8 @@ ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.po
  let he=false;if(e.pointerType==='touch'&&P.set.finger&&P.set.erHold>0&&!P.gest&&!P.pan&&['brush','smudge','erase'].includes(P.tool)){const others=[...ptr.entries()].filter(([id,q])=>id!==e.pointerId&&q.type==='touch').map(x=>x[1]);let h=others.find(q=>q.hold);
   if(!h&&others.length===1){const q=others[0];if(Math.hypot(q.x-q.x0,q.y-q.y0)<12&&performance.now()-q.t0>=P.set.erHold){if(active)cancelStroke();q.hold=true;h=q}}
   he=!!h&&!active}
+ /* pen with a finger resting on the canvas: the pen erases (no wait; the finger may be a one-finger pan that has not moved). The finger is then ignored until it lifts */
+ if(e.pointerType==='pen'&&P.set.erHold>0&&touches.length&&!P.pan&&['brush','smudge','erase'].includes(P.tool)&&touches.every(q=>q.hold||Math.hypot(q.x-q.x0,q.y-q.y0)<12)){if(active)cancelStroke();for(const q of touches)q.hold=true;P.gest=null;he=true}
  if(!he&&e.pointerType==='touch'&&touches.length>=2&&P.set.gestures){if(active)cancelStroke();startGest();return}
  if(P.gest)return;
  if(P.live&&P.live.modal)return;

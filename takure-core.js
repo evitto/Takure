@@ -903,7 +903,7 @@ function place(x,y){const at=(v,lo,hi)=>clamp(v,lo,Math.max(lo,hi)),s=Math.min(q
 const unhold=()=>{if(g){clearTimeout(g.hold);g.hold=0}},openQM=()=>{const[a,b]=navs();if(!b||navs().length!=2||g.moved||!o.on())return;g.menu=1;qm.hidden=false;place((a.x+b.x)/2,(a.y+b.y)/2)};
 /* end what the first finger started, as if it never touched */
 /* Eraser finger: with the Brush tool, a finger resting on the canvas while the pen draws (or while another finger is deep in a stroke) makes the strokes drawn meanwhile erase; lifting it gives the brush back. The app switches with o.er(true / false); that waits while a stroke is being drawn */
-let erOn=0;const erWant=()=>[...F.values()].some(f=>f.use=='er'),erApply=on=>{if(!o.er||erOn==on)return;erOn=on;o.er(!!on)},erSync=()=>{const w=erWant()?1:0;if(w!=erOn&&pen===null&&!solo)erApply(w)};
+let erOn=0;const erWant=()=>[...F.values()].some(f=>f.use=='er'),erApply=on=>{if(!o.er||erOn==on)return;erOn=on;o.er(!!on)},erLater=()=>setTimeout(erSync,0),erSync=()=>{const w=erWant()?1:0;if(w!=erOn&&pen===null&&!solo)erApply(w)};
 const modSet=()=>{const n=[...F.values()].filter(f=>f.use=='mod').length;TMOD.shift=n>0?1:0;TMOD.alt=n>1?1:0},modOff=()=>{for(const f of F.values())if(f.use=='mod')f.use='off';modSet()};
 const drop=()=>{const s=solo;if(!s)return;solo=null;fake=1;try{s.target.dispatchEvent(new PointerEvent('pointercancel',{pointerId:s.id,pointerType:'touch',bubbles:true}))}finally{fake=0}s.undo()};
 const move=()=>{const[a,b]=navs();if(!a||g.menu)return;if(!g.moved){if(!navs().some(f=>f.far>12))return;g.moved=1;unhold()}
@@ -932,7 +932,7 @@ if(solo&&erHoldMs()&&o.er&&o.erOk()&&solo.f.far<12&&e.timeStamp-solo.t>=erHoldMs
 if(solo){if(e.timeStamp-solo.t>500&&solo.f.far>30){if(o.er&&o.erOk())f.use='er';return stop(e)}t0=solo.t;solo.f.use='nav';drop();o.resume&&o.resume()}
 stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,navs().length);unhold();if(qm&&g.max==2&&navs().length==2&&!g.moved)g.hold=setTimeout(openQM,450)},true);
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
-const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;modOff();erSync();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='er'){erSync();return stop(e)}if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;erSync();return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
+const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;modOff();erLater();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(f.use=='er'){erLater();return stop(e)}if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;erLater();return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
 if(navs().length)return;if(!g.moved&&!g.menu&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 /* clicking anywhere else ends a name edit (layer, scene, movie) */
