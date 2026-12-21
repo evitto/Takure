@@ -47,7 +47,7 @@ Open questions from section 5 were answered by building it in this repo on Canva
 
 ### Gestures and interface
 - Two-finger tap = undo (hold = rapid undo, up to 250 steps), three-finger tap = redo, three-finger scrub = clear layer, three-finger swipe down = Cut / Copy / Paste menu, four-finger tap = full screen.
-- **Hold a finger to erase** (`P.set.erHold` ms: Off / 400 / 700 default / 1000; Settings > Pen & touch): with Brush, Smudge or Erase, one finger rests still (< 12 px) for that long, then a second finger draws and erases until the first lifts (`ptr` entry `.hold`; the held finger's moves and release are ignored by the stroke; `he` in the pointerdown handler). The first finger's dot is cancelled. Needs Draw with finger on; a second finger that lands sooner is still the gesture (undo tap, pinch).
+- **Hold a finger to erase** (`P.set.erHold` ms: Off / 150 default / 400 / 700 / 1000; Settings > Pen & touch): with Brush, Smudge or Erase, one finger rests still (< 12 px) for that long, then a second finger draws and erases until the first lifts (`ptr` entry `.hold`; the held finger's moves and release are ignored by the stroke; `he` in the pointerdown handler). The first finger's dot is cancelled. Needs Draw with finger on; a second finger that lands sooner is still the gesture (undo tap, pinch).
 - Pinch = zoom, twist = rotate canvas, quick pinch = fit to screen (and back).
 - Draw and hold = QuickShape. Slider dragged away from the sidebar = finer control.
 - Apple Pencil hover: pinch to change brush size, slide to change opacity. Apple Pencil Pro: barrel roll, squeeze, haptics.
