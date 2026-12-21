@@ -254,7 +254,7 @@ ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.po
   if(!h&&others.length===1){const q=others[0];if(Math.hypot(q.x-q.x0,q.y-q.y0)<12&&performance.now()-q.t0>=P.set.erHold){if(active)cancelStroke();q.hold=true;h=q}}
   he=!!h&&!active}
  /* pen with a finger resting on the canvas: the pen erases (no wait; the finger may be a one-finger pan that has not moved). The finger is then ignored until it lifts */
- if(e.pointerType==='pen'&&P.set.erHold>0&&touches.length&&!P.pan&&['brush','smudge','erase'].includes(P.tool)&&touches.every(q=>q.hold||Math.hypot(q.x-q.x0,q.y-q.y0)<12)){if(active)cancelStroke();for(const q of touches)q.hold=true;P.gest=null;he=true}
+ if(e.pointerType==='pen'&&P.set.erHold>0&&!P.pan&&['brush','smudge','erase'].includes(P.tool)&&(touches.length&&touches.every(q=>q.hold||Math.hypot(q.x-q.x0,q.y-q.y0)<12)||!touches.length&&performance.now()-(P.rc||0)<250)){if(active)cancelStroke();for(const q of touches)q.hold=true;P.gest=null;he=true}
  if(!he&&e.pointerType==='touch'&&touches.length>=2&&P.set.gestures){if(active)cancelStroke();startGest();return}
  if(P.gest)return;
  if(P.live&&P.live.modal)return;
@@ -262,7 +262,7 @@ ov.addEventListener('pointerdown',e=>{if(!P.doc)return;ov.setPointerCapture(e.po
  if(e.pointerType==='touch'&&!P.set.finger){startGest(1);return}
  if(e.button===1||P.space){panDrag(e);return}
  let name=P.tool;if(e.pointerType==='pen'&&(e.buttons&32)&&['brush','smudge'].includes(name))name='erase';else if(e.altKey&&['brush','smudge','erase','fill'].includes(name))name='pick';
- if(he&&['brush','smudge'].includes(name))name='erase';
+ if(he){if(['brush','smudge'].includes(name))name='erase';else if(name==='erase')name='brush'}
  if(name!==P.tool){tempTool=P.tool;P.tool=name}
  active=P.tool;const t=T[active];if(t&&t.down)t.down(evPt(e))});
 ov.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;if(p.hold)return}
@@ -271,7 +271,7 @@ ov.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.c
  const R=ov.getBoundingClientRect();P.hov={sx:e.clientX-R.left,sy:e.clientY-R.top,type:e.pointerType};
  if(active){const t=T[active];if(t&&t.move){const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];if(evs.length>1)for(const ev of evs)t.move(evPt(ev));else t.move(evPt(e))}}else if(window.drawRing)P.ovn=1;
  if(!active&&T[P.tool]&&T[P.tool].hover)T[P.tool].hover(evPt(e))});
-function endPtr(e){const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(p&&p.hold)return;
+function endPtr(e){const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(e.type==='pointercancel'&&p&&p.type==='touch'&&Math.hypot(p.x-p.x0,p.y-p.y0)<12&&performance.now()-p.t0>=100)P.rc=performance.now();if(p&&p.hold)return;
  if(P.gest){const left=[...ptr.values()].filter(q=>q.type==='touch').length;const g=P.gest;if(g.tap&&p&&p.type==='touch'){const dt=performance.now()-g.t0,mv=Math.hypot(p.x-p.x0,p.y-p.y0);if(dt>350||mv>14||(p.moved))g.tap=false}
   if(left===0){const g2=P.gest;P.gest=null;if(g2.tap&&!g2.single&&e.type==='pointerup'){if(g2.max===2)undo();else if(g2.max===3)redo();else if(g2.max===4)toggleUI()}}return}
  if(P.pan){if(!ptr.size)P.pan=null;return}
