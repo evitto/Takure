@@ -16,6 +16,7 @@ st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,htm
  'html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
  'html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
+ 'html[data-ui] #boil{transform-origin:100% 0}html[data-ui] .vxp{transform:scale(var(--ui));transform-origin:0 0;max-width:calc((100% - 16px)/var(--ui))}'+
  'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
  'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
  'html[data-ui] .cells i{line-height:var(--ctlh);font-size:calc(10px*var(--ui))}html[data-ui] .ctl{font-size:calc(12px*var(--ui))}html[data-ui] .ctl button,html[data-ui] .ctl .grip,html[data-ui] .ctl .ty,html[data-ui] .ctl .ch{zoom:calc(1 + (var(--ui) - 1)*.5)}'+
@@ -46,9 +47,9 @@ const T={presets:PRE,
   hue.oninput=()=>T.set({accent:+hue.value});
   const rs=e('button','tx','Reset');rs.type='button';rs.onclick=()=>{T.set({accent:null});hue.value=210};
   const w=e('span','pvr');w.append(hue,rs);
-  const ui=e('input');ui.type='range';ui.min=80;ui.max=150;ui.step=5;ui.value=s.ui;const un=e('b','',s.ui+'%');
-  ui.onchange=()=>T.set({ui:+ui.value});ui.oninput=()=>un.textContent=ui.value+'%';
-  const u=e('span','pvr');u.append(ui,un);
+  const ui=e('select');ui.innerHTML=[80,90,100,110,125,150].map(v=>'<option value="'+v+'">'+v+'%</option>').join('');ui.value=String(s.ui);if(ui.value!=String(s.ui)){const o=e('option',0,s.ui+'%');o.value=s.ui;ui.append(o);ui.value=String(s.ui)}
+  ui.onchange=()=>T.set({ui:+ui.value});
+  const u=ui;
   box.append(row('Preset',pr),row('Accent color',w),row('Interface size',u));
   const n=e('p','tkn','Interface size scales the toolbars, panels, menus, dialogs and timeline. Only the canvas keeps its size.');n.style.cssText='font-size:12px;opacity:.7;margin:4px 0 0';box.append(n);return box}};
 
