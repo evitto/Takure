@@ -12,8 +12,8 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e)
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const VARS=['--bg','--p','--b','--t','--a','--h','--ac','--sel','--ui'];
 const st=document.createElement('style');st.id='tkth';
-st.textContent='html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] #home,html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #sub,html[data-ui] #side,html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
- 'html[data-ui] #ds{max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
+st.textContent='@media(max-width:599px){html[data-ui] #home,html[data-ui] body.tkhome{zoom:1!important;height:100%!important;min-height:0!important}}html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] #home,html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #sub,html[data-ui] #side,html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
+ 'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
  'input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--ac,auto)}';
 document.head.appendChild(st);
 const T={presets:PRE,
@@ -22,7 +22,7 @@ const T={presets:PRE,
   r.dataset.theme=P.b;r.dataset.preset=s.preset;for(const v of VARS)sty.removeProperty(v);
   for(const v in P.v)sty.setProperty(v,P.v[v]);
   if(s.accent!=null){const l=P.b=='light'?42:66;sty.setProperty('--ac','hsl('+s.accent+',85%,'+l+'%)');sty.setProperty('--sel','hsl('+s.accent+',80%,58%)')}
-  if(s.ui!=100){r.dataset.ui='1';sty.setProperty('--ui',String(s.ui/100))}else delete r.dataset.ui;
+  if(s.ui!=100){r.dataset.ui='1';sty.setProperty('--ui',String((innerWidth<600?Math.min(s.ui,115):s.ui)/100))}else delete r.dataset.ui;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=P.v['--p']||(P.b=='light'?'#ffffff':'#232325');
   dispatchEvent(new Event('tkthemechange'))},
  set(o){if(o.preset!=null){put(K.preset,o.preset);put(K.theme,PRE[o.preset].b)}
@@ -42,5 +42,5 @@ const T={presets:PRE,
   const u=e('span','pvr');u.append(ui,un);
   box.append(row('Preset',pr),row('Accent color',w),row('Interface size',u));
   const n=e('p','tkn','Interface size scales the toolbars, menus and dialogs. The canvas and timeline keep their size.');n.style.cssText='font-size:12px;opacity:.7;margin:4px 0 0';box.append(n);return box}};
-window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());
+window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());let w0=innerWidth<600;addEventListener('resize',()=>{if((innerWidth<600)!=w0){w0=!w0;T.apply()}});
 })();
