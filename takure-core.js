@@ -934,7 +934,12 @@ stop(e);f.use='nav';if(!g)g={t:t0,max:0,moved:0};g.b=null;g.max=Math.max(g.max,n
 addEventListener('pointermove',e=>{const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(f.x-f.x0,f.y-f.y0));if(f.use=='app')return;stop(e);if(f.use=='nav'&&g)move()},true);
 const up=e=>{if(fake)return;if(e.pointerId===pen){pen=null;penAt=e.timeStamp;penEr=0;modOff();erLater();return}const f=e.pointerType=='touch'&&F.get(e.pointerId);if(!f)return;F.delete(e.pointerId);if(e.type=='pointercancel'&&f.far<12&&performance.now()-f.t>100)rc=performance.now();if(f.use=='er'){erLater();return stop(e)}if(f.use=='mod'){modSet();return stop(e)}if(f.use!='nav')modOff();if(f.use=='app'){solo=null;erLater();return}stop(e);if(f.use!='nav'||!g)return;unhold();g.b=null;
 if(navs().length)return;if(!g.moved&&!g.menu&&e.type=='pointerup'&&e.timeStamp-g.t<350){if(g.max==2)o.undo();else if(g.max==3)o.redo()}g=null};
-addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+/* ?touchdebug in the address shows the latest pointer events and the touch state on screen, to see what a device really sends */
+if(/[?&]touchdebug/.test(location.search)){const d=document.createElement('pre'),Lg=[];d.style.cssText='position:fixed;left:6px;top:56px;z-index:99999;margin:0;padding:6px;background:#000c;color:#0f0;font:11px/1.3 monospace;pointer-events:none;white-space:pre';document.body.appendChild(d);
+const show=()=>{d.textContent=Lg.join('\n')+'\npen='+pen+' solo='+!!solo+' erOn='+erOn+' penEr='+penEr+'\nF='+[...F].map(([i,f])=>i+':'+f.use+':'+(f.far|0)).join(' ')};
+for(const t of['pointerdown','pointerup','pointercancel','pointerover'])addEventListener(t,e=>{Lg.push((e.timeStamp%100000|0)+' '+t.slice(7)+' '+e.pointerType+' #'+e.pointerId+(e.isPrimary?'*':'')+' b'+e.buttons+' p'+(e.pressure||0).toFixed(2));if(Lg.length>14)Lg.shift();setTimeout(show,0)},true)}
+}
 /* clicking anywhere else ends a name edit (layer, scene, movie) */
 addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&a.isContentEditable&&!a.contains(e.target))a.blur()},true);
 /* layer color palette, editable in Settings > Appearance and remembered in this browser */
