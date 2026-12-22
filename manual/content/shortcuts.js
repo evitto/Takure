@@ -73,6 +73,7 @@ window.SHORTCUTS=[
 ["Timeline", "Remove time", [], "a"],
 ["Timeline", "Loop playback", [], "am"],
 ["Timeline", "Onion skin panel", ["O"], "a"],
+["Timeline", "Import image", [], "a"],
 ["Timeline", "Import audio", [], "am"],
 ["Timeline", "Import video", [], "am"],
 ["Timeline", "Slice audio at playhead", ["Shift+S"], "am"],

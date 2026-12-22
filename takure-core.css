@@ -247,7 +247,7 @@ input[type=color]:disabled{opacity:.35}
 #tb .grp,#mvb .grp{display:none}#subfold{display:none}
 @media (max-width:820px),(max-height:500px){#tb .grp,#mvb .grp{display:flex}
 #mvb [data-a=tsc],#mvb [data-a=taud],#mvb [data-a=tvid],#mvb [data-a=tvid]+i,#mvb [data-a=imp],#mvb [data-a=impv]{display:none}
-#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lcam],#tb [data-a=lcam]+i,#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
+#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lcam],#tb [data-a=lcam]+i,#tb [data-a=impi],#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
 #tb #fps{display:none}
 /* the onion skin row: tighter, and its boxes shrink so it never runs off the screen */
 /* boiling settings: one drag / tap box each, so the panel is narrower */
@@ -284,6 +284,7 @@ input[type=color]:disabled{opacity:.35}
 .tbm[hidden]{display:none}
 .tbm button{display:flex;align-items:center;gap:10px;width:100%;height:auto;padding:9px 12px;text-align:left;font:inherit;color:var(--a)}
 .tbm svg{width:18px;height:18px;flex:none}
+.tbm button:disabled{opacity:.4}
 /* phone on its side: a shorter timeline by default, and tool options scroll instead of covering it */
 @media (max-height:500px){#tlw{height:min(210px,42vh)}#sub{max-height:calc(58vh - 56px);overflow-y:auto}}
 
