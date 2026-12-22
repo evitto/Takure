@@ -22,7 +22,7 @@ st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,htm
  'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #sd{zoom:var(--ui);max-width:calc(96%/var(--ui))}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
  'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
  'html[data-ui] .cells i{line-height:var(--ctlh);font-size:calc(10px*var(--ui))}html[data-ui] .ctl{font-size:calc(12px*var(--ui))}html[data-ui] .ctl button,html[data-ui] .ctl .grip,html[data-ui] .ctl .ty,html[data-ui] .ctl .ch{zoom:calc(1 + (var(--ui) - 1)*.5)}'+
- 'html[data-ui] #sub{top:calc(var(--tbh,40px) + 8px/var(--ui));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
+ 'html[data-ui] #sub{top:var(--subtop,calc(var(--tbh,40px) + 8px/var(--ui)));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
  '@media(max-width:599px){html[data-ui] #home,html[data-ui] body.tkhome{zoom:1!important;height:100%!important;min-height:0!important}}'+
  'input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--tk,auto)}';
 document.head.appendChild(st);
