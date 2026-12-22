@@ -350,7 +350,7 @@ label[hidden]{display:none!important}
 #np .npd{width:auto;height:28px;padding:0 12px;white-space:nowrap;border-radius:4px;border:1px solid var(--b);background:none;color:var(--t);font:inherit}#np .npd:hover{background:var(--h)}#np .npd[hidden]{display:none}
 
 /* Node tools panel: header with a collapse chevron, and the size / brush row of picked strokes inside it */
-#np .nph{display:flex;align-items:center;justify-content:space-between;gap:6px}#np .npf{flex:none;width:22px;height:22px;padding:0;display:grid;place-items:center;background:none;border:0;color:inherit;border-radius:4px}#np .npf:hover{background:var(--h)}#np .npf svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#np .nph{display:flex;align-items:center;justify-content:flex-end;gap:6px}#np .npf{flex:none;width:22px;height:22px;padding:0;display:grid;place-items:center;background:none;border:0;color:inherit;border-radius:4px}#np .npf:hover{background:var(--h)}#np .npf svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #np .npbd{display:flex;flex-direction:column;gap:6px}#np.fold{width:auto;padding-bottom:6px}#np.fold .npbd{display:none}#np.fold .npf svg{transform:rotate(180deg)}
 #np #npsel{padding-bottom:6px;border-bottom:1px solid var(--b)}#np #g4{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
 #np #g4>label{margin:0;display:grid;grid-template-columns:auto 1fr 54px;gap:6px;align-items:center}#np #g4 .bx{display:none}#np #g4 input[type=range]{width:100%;min-width:0}#np #g4 input[type=number]{width:54px}
