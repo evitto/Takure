@@ -538,7 +538,7 @@ d.layers.forEach((l,i)=>{if(!l.vis||rg&&(i<rg[0]||i>=rg[1]))return;onionOf(c,l,t
 function liveDraw(fast){if(S.xf&&!S.xf.on)return S.xf.vec?null:c=>warp(c,S.xf.c,S.xf.q,fast);if(S.fl)return c=>c.drawImage(S.fl.c,S.fl.x,S.fl.y);return null}
 /* render() asks for a repaint, at most one per animation frame (a pen sends many events per frame); render.now() paints at once. While playing, the loop already runs once per frame */
 let RQ=0;function render(){if(S.play)return renderNow();RQ||(RQ=requestAnimationFrame(()=>{RQ=0;renderNow()}))}render.now=()=>{cancelAnimationFrame(RQ);RQ=0;renderNow()};
-function renderNow(){if(!S.doc)return;if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}const lv=S.play?null:liveDraw(),l=lv&&L();if(l){const i=S.doc.layers.indexOf(l);paint(cx,S.cur,1,0,[0,i+1]);cx.globalAlpha=l.op;lv(cx);cx.globalAlpha=1;paint(cx,S.cur,1,0,[i+1,1e9])}else paint(cx,S.cur,!PV());overlay()}
+function renderNow(){if(!S.doc)return;if(window.rpNav)rpNav();if(S.cmp){S.cmp=0;comp(S.drawing&&S.fast?S.fast.r:null)}vxUpd();opDots();if(S.xf&&S.xf.vec)vxfApply();if(fastPaint()||vdPaint()||rdPaint()){overlay();return}const lv=S.play?null:liveDraw(),l=lv&&L();if(l){const i=S.doc.layers.indexOf(l);paint(cx,S.cur,1,0,[0,i+1]);cx.globalAlpha=l.op;lv(cx);cx.globalAlpha=1;paint(cx,S.cur,1,0,[i+1,1e9])}else paint(cx,S.cur,!PV());overlay()}
 /* editor only, while not playing (drawing and dragging included): repaint when a boiling stroke in view moves on to its next phase */
 let BOILSEEN='';
 setInterval(()=>{if(APP!='scene'||!S.doc||S.play||X.busy||document.hidden||$('#ws').hidden)return;const at=BOILAT,now=performance.now()/1000;BOILAT=now;let k='';for(const l of S.doc.layers){if(!l.vis||l.type!='vector'||l.boilStop)continue;const f=fa(l,S.cur);if(f&&f.strokes)k+=boilSig(S.drawing&&S.st?f.strokes.filter(s=>s!==S.st):f.strokes)}BOILAT=at;if(k===BOILSEEN)return;BOILSEEN=k;
@@ -591,16 +591,16 @@ function fit(){const r=stage.getBoundingClientRect();S.z=Math.min((r.width-40)/S
 /* history keeps a structural copy of the scene: arrays / objects are copied, strings (the frame images) are shared by reference, so a snapshot costs the size of the structure, not of the pixels */
 const cl=v=>{if(v===null||typeof v!='object')return v;if(Array.isArray(v)){const n=new Array(v.length);for(let i=0;i<v.length;i++)n[i]=cl(v[i]);return n}const n={};for(const k in v)if(v[k]!==undefined)n[k]=k=='k'&&Array.isArray(v[k])?v[k]:cl(v[k]);return n};
 /* a stroke's node list (k) is shared between history entries: never change a node or a finished list in place, assign a new list */
-const sj=()=>{const d=S.doc,n={};for(const k in d)if(k!='aud'&&k!='pf')n[k]=cl(d[k]);return n};
+const sj=()=>{const d=S.doc,n={};for(const k in d)if(k!='aud'&&k!='pf'&&k!='rp')n[k]=cl(d[k]);return n};
 const selCopy=s=>{if(!s)return null;const n={...s};if(s.pts)n.pts=s.pts.map(q=>[...q]);return n},hent=()=>({j:sj(),sel:selCopy(S.sel)});
 function snap(){S.hist.push(hent());if(S.hist.length>40)S.hist.shift();S.redo=[];ui()}
-function restore(s){commitFloat();S.vs=S.vn=null;{const au=S.doc.aud,pf=S.doc.pf;S.doc=cl(s.j);S.doc.aud=au;if(pf)S.doc.pf=pf}{const q=$('#pp');if(q)q.hidden=true}renderPal();{const ids=new Set(S.doc.layers.flatMap(l=>l.clips.map(c=>c.id)));S.csel=new Set([...S.csel].filter(x=>ids.has(x)))}S.asel=new Set([...S.asel].filter(x=>S.doc.layers.some(l=>(l.aclips||[]).some(c=>c.id==x))));if(!L())S.lid=S.doc.layers[0].id;S.sel=selCopy(s.sel);S.selBase=null;syncWork();render();tl();save();ui()}
+function restore(s){commitFloat();S.vs=S.vn=null;{const au=S.doc.aud,pf=S.doc.pf,rp=S.doc.rp;S.doc=cl(s.j);S.doc.aud=au;if(pf)S.doc.pf=pf;if(rp)S.doc.rp=rp}{const q=$('#pp');if(q)q.hidden=true}renderPal();{const ids=new Set(S.doc.layers.flatMap(l=>l.clips.map(c=>c.id)));S.csel=new Set([...S.csel].filter(x=>ids.has(x)))}S.asel=new Set([...S.asel].filter(x=>S.doc.layers.some(l=>(l.aclips||[]).some(c=>c.id==x))));if(!L())S.lid=S.doc.layers[0].id;S.sel=selCopy(s.sel);S.selBase=null;syncWork();render();tl();save();ui()}
 const undo=()=>{if(S.hist.length){S.redo.push(hent());restore(S.hist.pop())}},redo=()=>{if(S.redo.length){S.hist.push(hent());restore(S.redo.pop())}};
 let st;function change(){fixN();S.doc.mod=Date.now();render();tl();ui();save()}
 function thumbURL(fmt){const d=S.doc,k=document.createElement('canvas');k.width=d.w;k.height=d.h;paint(k.getContext('2d'),S.cur,0,'c');const t=document.createElement('canvas');t.width=160;t.height=Math.round(160*d.h/d.w);const tx=t.getContext('2d');if(!d.bg){const n=8;for(let y=0;y*n<t.height;y++)for(let x=0;x*n<t.width;x++){tx.fillStyle=(x+y)%2?'#ccc':'#fff';tx.fillRect(x*n,y*n,n,n)}}tx.drawImage(k,0,0,t.width,t.height);return t.toDataURL(fmt)}
 let svMs=0;/* autosave waits at least 3x as long as the last save took, so a heavy scene is not re-serialized while the user is still drawing */
 async function saveDoc(){clearTimeout(st);const d=S.doc;if(!d)return;const t0=performance.now();d.lid=S.lid;d.cur=S.cur;d.thumb=thumbURL('image/png');await Store.put(d);svMs=performance.now()-t0}
-function save(){if(!Store.fs){S.dirty=1;Store.n++}clearTimeout(st);st=setTimeout(saveDoc,Math.max(600,Math.min(8000,svMs*3)))}
+function save(){if(window.rpSave)rpSave();if(!Store.fs){S.dirty=1;Store.n++}clearTimeout(st);st=setTimeout(saveDoc,Math.max(600,Math.min(8000,svMs*3)))}
 /* phones and tablets can close a hidden app without warning: write what is still waiting */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!='hidden')return;if(MV.on&&MV.d&&window.mvSave)mvSave();else if(S.doc&&S.dirty&&!S.drawing)saveDoc()});
 /* ---------- Frame / layer managers ---------- */
