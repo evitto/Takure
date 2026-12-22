@@ -316,7 +316,7 @@ function subTop(){const t=$('#top');if(t)$('#sub').style.setProperty('--subtop',
 subTop();addEventListener('resize',subTop);if(window.visualViewport)visualViewport.addEventListener('resize',subTop);if(window.ResizeObserver)new ResizeObserver(subTop).observe($('#top'));
 /* the brush panel goes under the tool options and stops at the bottom of the canvas area (never over the timeline); every floating panel is placed again when the tool options change size */
 function bpPlace(){const b=$('#bp'),s=$('#sub').getBoundingClientRect(),sb=$('#stage').getBoundingClientRect().bottom;let t=s.bottom+6,l='';/* short window: not enough room under the tool options, so the panel goes beside them */if(sb-t-8<200&&innerWidth-s.right-8>=b.offsetWidth+8){t=s.top;l=(s.right+8)+'px'}b.style.left=l;b.style.top=t+'px';b.style.maxHeight=Math.max(120,sb-t-8)+'px'}
-function panelsPos(){try{boilPos();npPos();if(!$('#bp').hidden)bpPlace()}catch(e){}}
+function panelsPos(){try{cmpUpd();boilPos();npPos();if(!$('#bp').hidden)bpPlace()}catch(e){}}
 if(window.ResizeObserver)new ResizeObserver(panelsPos).observe($('#sub'));addEventListener('resize',panelsPos);
 $('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
