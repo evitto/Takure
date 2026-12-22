@@ -120,3 +120,8 @@ Both,Touch,Hold a finger to erase,"Keep one finger still on the canvas, then dra
 Takure Animate,Touch,Quick menu,"Floating menu: clear frame, copy, paste, cut, delete selection, move, close.",Hold two fingers still on the canvas,
 Both,Touch,Finger drawing,Choose whether fingers draw after a pen is used.,Settings > Canvas,
 Both,Install,Install as app (PWA),Install Takure on a device and use it offline.,Browser install prompt or menu,
+Animate,Edit,Invert colors on several frames,"Invert all selected raster and vector frames at once.",Right-click canvas > Invert colors,
+Animate,Edit,Multi-frame vector selection,"Select, move, transform, recolour and invert strokes across several selected frames.",Select tool with 2+ frames selected,
+Both,Touch,Long press = right-click,"Hold a finger to open the right-click menu on touch devices.",Anywhere with a right-click menu,
+Animate,Timeline,Timeline label,"Show frame numbers or time on the ruler.",Settings > Timeline,
+Both,Interface,Separate toolbar wrap,"Wrap the top toolbar and the timeline toolbar independently on small screens.",Settings > Appearance,

@@ -1,6 +1,6 @@
 /* Shared look settings (issue #110): preset theme, accent colour, UI size. Loaded first on every page; saved in this browser. */
 (function(){
-const K={theme:'takure.theme',preset:'takure.preset',accent:'takure.accent',ui:'takure.ui',wrap:'takure.wrap'};
+const K={theme:'takure.theme',preset:'takure.preset',accent:'takure.accent',ui:'takure.ui',wrap:'takure.wrap',wt:'takure.wraptop',wl:'takure.wraptl'};
 const PRE={
  dark:{n:'Dark',b:'dark',v:{}},
  light:{n:'Light',b:'light',v:{}},
@@ -17,7 +17,7 @@ st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,htm
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
  'html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
  'html[data-ui] #bp{top:calc(var(--tbh,40px)*var(--ui) + 56px)}'+
- '@media (max-width:820px){html[data-wrap] #top,html[data-wrap] #mvt{flex-wrap:wrap;height:auto;min-height:40px;overflow:visible;padding-top:3px;padding-bottom:3px;row-gap:2px}html[data-wrap] #tb,html[data-wrap] #mvb{flex-wrap:wrap;overflow:visible;row-gap:2px}}'+
+ '@media (max-width:820px){html[data-wrap-top] #top,html[data-wrap-top] #mvt{flex-wrap:wrap;height:auto;min-height:40px;overflow:visible;padding-top:3px;padding-bottom:3px;row-gap:2px}html[data-wrap-tl] #tb,html[data-wrap-tl] #mvb{flex-wrap:wrap;overflow:visible;row-gap:2px}}'+
  'html[data-ui] #boil{transform-origin:100% 0}html[data-ui] .vxp{transform:scale(var(--ui));transform-origin:0 0;max-width:calc((100% - 16px)/var(--ui))}'+
  'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #sd{zoom:var(--ui);max-width:calc(96%/var(--ui))}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
  'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
@@ -29,17 +29,18 @@ document.head.appendChild(st);
 const T={presets:PRE,
  /* the size really used: never so big that the tool panels no longer fit the window (short or narrow screens get less) */
  eff(u){u/=100;return Math.round((u<=1?u:Math.max(1,Math.min(u,innerHeight/560,innerWidth/340)))*100)/100},
- get(){let p=ls(K.preset,'');if(!PRE[p])p=ls(K.theme,'dark')=='light'?'light':'dark';const a=ls(K.accent,'');return{preset:p,accent:a===''?null:+a,ui:Math.min(150,Math.max(80,+ls(K.ui,100)||100)),wrap:ls(K.wrap,'')=='1'}},
+ get(){let p=ls(K.preset,'');if(!PRE[p])p=ls(K.theme,'dark')=='light'?'light':'dark';const a=ls(K.accent,'');return{preset:p,accent:a===''?null:+a,ui:Math.min(150,Math.max(80,+ls(K.ui,100)||100)),wt:ls(K.wt,ls(K.wrap,''))=='1',wl:ls(K.wl,ls(K.wrap,''))=='1'}},
  apply(){const s=T.get(),P=PRE[s.preset],r=document.documentElement,sty=r.style;
   r.dataset.theme=P.b;r.dataset.preset=s.preset;for(const v of VARS)sty.removeProperty(v);
   for(const v in P.v)sty.setProperty(v,P.v[v]);
   if(s.accent!=null){const l=P.b=='light'?42:66;sty.setProperty('--tk','hsl('+s.accent+',85%,'+l+'%)');sty.setProperty('--sel','hsl('+s.accent+',80%,58%)')}
-  if(s.wrap)r.dataset.wrap='1';else{delete r.dataset.wrap;sty.removeProperty('--tbh')}
-  if(s.ui!=100||s.wrap){r.dataset.ui='1';sty.setProperty('--ui',String(T.eff(s.ui)))}else delete r.dataset.ui;
+  if(s.wt)r.dataset.wrapTop='1';else{delete r.dataset.wrapTop;sty.removeProperty('--tbh')}
+  if(s.wl)r.dataset.wrapTl='1';else delete r.dataset.wrapTl;
+  if(s.ui!=100||s.wt||s.wl){r.dataset.ui='1';sty.setProperty('--ui',String(T.eff(s.ui)))}else delete r.dataset.ui;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=P.v['--p']||(P.b=='light'?'#ffffff':'#232325');
   dispatchEvent(new Event('tkthemechange'))},
  set(o){if(o.preset!=null){put(K.preset,o.preset);put(K.theme,PRE[o.preset].b)}
-  if('accent' in o)put(K.accent,o.accent==null?'':o.accent);if(o.ui!=null)put(K.ui,o.ui);if('wrap' in o)put(K.wrap,o.wrap?'1':'');T.apply()},
+  if('accent' in o)put(K.accent,o.accent==null?'':o.accent);if(o.ui!=null)put(K.ui,o.ui);if('wt' in o)put(K.wt,o.wt?'1':'');if('wl' in o)put(K.wl,o.wl?'1':'');T.apply()},
  /* builds the settings controls; works in any page. part: 'theme' (preset + accent), 'size' (interface size), none = both */
  ui(part){const e=(t,c,h)=>{const n=document.createElement(t);if(c)n.className=c;if(h!=null)n.innerHTML=h;return n};
   const box=e('div','tkth');const s=T.get();
@@ -55,9 +56,7 @@ const T={presets:PRE,
   const u=ui;
   if(part!='size')box.append(row('Preset',pr),row('Accent color',w));
   if(part!='theme'){box.append(row('Interface size',u));
-  const n=e('p','tkn','Interface size scales the toolbars, panels, menus, dialogs and timeline. Only the canvas keeps its size.');n.style.cssText='font-size:12px;opacity:.7;margin:4px 0 0';box.append(n);
-  const wl=e('label','tkw');const wc=e('input');wc.type='checkbox';wc.checked=s.wrap;wc.onchange=()=>T.set({wrap:wc.checked});wl.append(wc,document.createTextNode(' Wrap the top toolbar and timeline toolbar on small screens'));wl.style.cssText='display:flex;align-items:center;gap:6px;margin-top:8px';box.append(wl);
-  const wn=e('p','tkn','Off: they scroll sideways. On: their buttons continue on a new line when the window is narrow.');wn.style.cssText='font-size:12px;opacity:.7;margin:2px 0 0';box.append(wn)}return box}};
+  for(const[k,t]of[['wt','Wrap top toolbar'],['wl','Wrap timeline toolbar']]){const c=e('input');c.type='checkbox';c.checked=s[k];c.onchange=()=>T.set({[k]:c.checked});box.append(row(t,c))}}return box}};
 
 /* floating panels are scaled with a transform (their left/top stay in window pixels); keep them inside the window after they open or move */
 const PAN='#bp,#boil,#np,#pp,#fm,#pm,#cp,#lm,#am,#cm,#tm,#om,#xmenu';let busy=0;
@@ -70,7 +69,19 @@ function watch(){new MutationObserver(l=>{if(busy)return;const seen=new Set();fo
  addEventListener('resize',()=>document.querySelectorAll(PAN).forEach(fit))}
 if(document.body)watch();else addEventListener('DOMContentLoaded',watch);
 /* with wrapping on, the top toolbar can be several rows tall: panels under it follow its height */
-function tbh(){const t=document.querySelector('#top,#mvt'),r=document.documentElement;if(!t||!r.dataset.wrap)return;const u=+getComputedStyle(r).getPropertyValue('--ui')||1,h=Math.round(t.getBoundingClientRect().height/u*10)/10,o=r.style.getPropertyValue('--tbh');if(o!=h+'px'){r.style.setProperty('--tbh',h+'px');dispatchEvent(new Event('tkthemechange'))}}
+function tbh(){const t=document.querySelector('#top,#mvt'),r=document.documentElement;if(!t||!r.dataset.wrapTop)return;const u=+getComputedStyle(r).getPropertyValue('--ui')||1,h=Math.round(t.getBoundingClientRect().height/u*10)/10,o=r.style.getPropertyValue('--tbh');if(o!=h+'px'){r.style.setProperty('--tbh',h+'px');dispatchEvent(new Event('tkthemechange'))}}
 addEventListener('DOMContentLoaded',()=>{const t=document.querySelector('#top,#mvt');if(t&&window.ResizeObserver)new ResizeObserver(tbh).observe(t);addEventListener('resize',tbh)});
+/* the page itself never pinch-zooms (only the canvas does, with its own gesture): iOS gesture events, two-finger touches outside the canvas, and ctrl + wheel / trackpad pinch */
+for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey&&!e.defaultPrevented)e.preventDefault()},{passive:false});
+/* touch: a long press (450 ms, finger still) is a right click, in every app. Safari on iPad never sends contextmenu for touch, and where a browser does send it the native one wins. Not started on inputs or on the timeline start / end flags (they have their own hold), nor when a second finger lands or the finger moves. A page can set window.TKLongSkip(e) to opt a spot out (Animate: the canvas while a finger could be drawing or resting for the erase hold). */
+(function(){let t=0,id=0,x0=0,y0=0,nat=0;const off=()=>{clearTimeout(t);t=0};
+addEventListener('contextmenu',e=>{if(e.isTrusted)nat=Date.now()},true);
+addEventListener('pointerdown',e=>{off();if(e.pointerType!='touch'||!e.isPrimary)return;const g=e.target;if(!g.closest||g.closest('input,select,textarea,[contenteditable],.rg,.mrg,#ldp')||window.TKLongSkip&&window.TKLongSkip(e))return;
+ id=e.pointerId;x0=e.clientX;y0=e.clientY;const t0=Date.now();
+ t=setTimeout(()=>{t=0;if(nat>=t0)return;const el=document.elementFromPoint(x0,y0)||g;if(!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true,clientX:x0,clientY:y0,button:2,view:window})))navigator.vibrate&&navigator.vibrate(12)},450)},true);
+addEventListener('pointermove',e=>{if(t&&e.pointerId==id&&Math.hypot(e.clientX-x0,e.clientY-y0)>8)off()},true);
+for(const k of['pointerup','pointercancel'])addEventListener(k,off,true)})();
 window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());let e0=0;addEventListener('resize',()=>{const e=T.eff(T.get().ui);if(e!=e0){e0=e;T.apply()}});
 })();
