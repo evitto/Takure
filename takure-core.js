@@ -1366,3 +1366,6 @@ GR.addEventListener('dragend',()=>{if(!DG)return;DG.classList.remove('dg');DG=nu
 document.addEventListener('pointermove',e=>{if(!D)return;D.el.scrollLeft=D.sl-(e.clientX-D.x);D.el.scrollTop=D.st-(e.clientY-D.y)});
 for(const t of['pointerup','pointercancel'])document.addEventListener(t,()=>{if(D){D.el.classList.remove('mpan');D=null}});
 document.addEventListener('mousedown',e=>{if(e.button==1&&e.target.closest('#top,#tb,#mvb,#sub'))e.preventDefault()})}
+/* compact layout: small screens use it, and so does any window too narrow for the whole tool options row (never wrapped or cropped); the class is on <html> and the rules are the html.cmp ones in takure-core.css. CMPW remembers the width where the row did not fit, so the layout does not flip between tools */
+let CMPW=0;function cmpUpd(){const R=document.documentElement,sub=document.querySelector('#sub');let c=matchMedia('(max-width:900px),(max-height:500px)').matches||(CMPW&&innerWidth<=CMPW);if(!c&&sub){R.classList.remove('cmp');const m=sub.style.maxWidth;sub.style.maxWidth='none';const w=sub.getBoundingClientRect().width;sub.style.maxWidth=m;if(w+16>innerWidth){CMPW=innerWidth;c=true}else CMPW=0}R.classList.toggle('cmp',c)}
+addEventListener('resize',cmpUpd);cmpUpd();
