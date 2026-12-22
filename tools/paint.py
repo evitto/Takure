@@ -127,7 +127,7 @@ async def main():
         check('rename by double click',await S("$$('.card .nm').some(n=>n.textContent=='Renamed')"))
         await pg.click('.card [data-a=more]');await pg.click('#pop-menu .li:nth-child(6)');await pg.wait_for_timeout(200);await pg.click('#dlg .ft .bt.pri');await pg.wait_for_timeout(500)
         check('remove',await S("$$('.card').length")==1)
-        await pg.click('#hset');await pg.wait_for_timeout(200);check('settings dialog',await S("$$('#dlg .set nav button').length==4"));await shot('6-settings')
+        await pg.click('#hset');await pg.wait_for_timeout(200);check('settings dialog',await S("$$('#dlg .set nav button').length==5"));await shot('6-settings')
         await pg.click('#dlg .set nav button:nth-child(3)');await pg.select_option('#dlg .set select','light');check('theme switch',await S("document.documentElement.dataset.theme=='light'"));await shot('7-light')
         await pg.select_option('#dlg .set select','dark');await pg.click('#dlg .set header button');check('settings closed',await S("$('#dlg').hidden"))
         await S("document.querySelector('.card').click()");await pg.wait_for_timeout(1200)

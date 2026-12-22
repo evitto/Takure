@@ -98,7 +98,7 @@ Open questions from section 5 were answered by building it in this repo on Canva
 
 Taken from `docs/Takure.md` and the launcher (`index.html`); this is the only thing Paint takes from the other apps:
 - **Icons**: 24 x 24 outline icons, 1.6 stroke, round caps and joins, drawn in `currentColor` (the launcher tiles show the style).
-- **Theme**: dark and light themes through CSS variables (`--bg --p --b --t --a --h`), following the shared `takure-theme.js` presets (Settings > Theme: preset, accent colour, interface size; see Takure.md).
+- **Theme**: dark and light themes through CSS variables (`--bg --p --b --t --a --h`), following the shared `takure-theme.js` presets (Settings > Theme: preset, accent colour; Settings > Appearance: interface size; see Takure.md).
 - **Panels and dialogs**: floating panels with rounded corners (the brush panel look), a floating tool options bar, small collapse chevrons, and notices that appear at the bottom centre of the canvas.
 - **Launcher tile**: Takure Paint sits first on the welcome page, greyed with "Coming soon" until the app exists.
 - Not taken: any tool, setting or behaviour of Animate or Movie Maker.
@@ -114,7 +114,7 @@ Taken from `docs/Takure.md` and the launcher (`index.html`); this is the only th
 ## 4. Candidate grouping (proposal only, issue says no milestones yet)
 
 1. **Core painting**: canvas, pen input, brush engine (new, built from Brush Studio's model), eraser, smudge, layers with opacity and blend modes, undo / redo, zoom / rotate, PNG export, save to file.
-2. **Colour**: Disc, Classic, Harmony, Value, Palettes, history, eyedropper, ColorDrop, secondary colour.
+2. **Colour**: Disc, Classic, Harmony, Value, Palettes, history, eyedropper (a dropper button at the end of the tab row arms `T.pick` for one pick, with `P.dropFrom` = the tool to go back to; the panel stays open), ColorDrop, secondary colour.
 3. **Layer power**: groups, alpha lock, clipping mask, layer mask, reference layer, merge / multi-select.
 4. **Selection and transform**: automatic selection, feather, save / load, invert, copy to new layer, uniform / distort / warp, snapping.
 5. **Drawing aids**: QuickShape, StreamLine / stabilization, 2D / isometric / perspective / symmetry guides, Drawing Assist, reference window.

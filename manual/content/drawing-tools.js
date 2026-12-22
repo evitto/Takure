@@ -25,6 +25,7 @@ page('drawing-tools','Brush, eraser, shapes and straight lines, fill, color pick
 </tbody></table>
 <h2 id="color">Color and color picker</h2>
 <p>The top toolbar has two overlapping color squares. The front one is the color you draw with, the back one is a second color, and the arrows button beside them swaps the two. Press either square to open the color panel and change it: a color field, hue slider, HEX and RGB boxes, opacity and swatches. Palette colors belong to the project. The color picker (<kbd>I</kbd>) takes a color from the canvas.</p>
+<p>The color panel has a <strong>dropper</strong> button. Press it, then press or drag on the canvas: a magnifier shows the pixel you will get (above your finger on a touch screen). Let go to take the color; the panel stays open. Pressing outside the panel without the dropper closes it.</p>
 <div data-shot="color-panel" data-cap="The color panel."></div>
 <h2 id="cursor">Size on cursor</h2>
 <p><kbd>Caps Lock</kbd> cycles how the brush size shows on the pointer: off, show size without the cursor, or both. Settings, Cursor has the same choice and the cursor type (system, predicted or none).</p>
