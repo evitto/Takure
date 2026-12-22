@@ -1,4 +1,4 @@
-"""Layout check: nothing may overlap, be cropped or sit outside the window at phone, tablet and desktop sizes.
+"""Layout check: nothing may overlap, be cropped or sit outside the window at phone, tablet and desktop sizes, and the Animate cases at interface sizes 110 / 125 / 150 %.
 Run from the repo root: python3 tools/layout.py   (prints every finding; exit code 1 if there is any).
 Checks, per size and per app state: (1) every visible panel / bar / dialog / home button is fully inside the window,
 (2) floating panels do not overlap each other or the bars they float under, (3) the page has no sideways scroll.
@@ -15,6 +15,8 @@ if(document.documentElement.scrollWidth>vw+1)out.push('PAGE SIDEWAYS SCROLL '+do
 OPEN="Store.fs=false;const d=newDoc({w:800,h:500,bl:0,name:'x',fps:24,bg:'#fff'});Store.mem.set(d.id,d);await open(d.id);"
 AN='#top,#sub,#tlw,#bp,#boil,#np,#cp,.vxp,dialog[open]'
 AF='#sub,#bp,#boil,#np,#cp,.vxp,#top,#tlw'
+SCALES=[(768,1024),(1024,768),(1180,820)]  # the interface size setting (Settings > Appearance) is also tried at these window sizes
+RUNS=[(w,h,100) for w,h in SIZES]+[(w,h,u) for u in (110,125,150) for w,h in SCALES]
 CASES=[
  ('takure-animate.html','Animate home','()=>{}','#hdir,#hv,#hset,#nw,#hopen,button','#hdir,#hv,#hset'),
  ('takure-animate.html','Animate raster brush','async()=>{'+OPEN+'}',AN,AF),
@@ -32,8 +34,10 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()
         for page,label,setup,inside,flt in CASES:
-            for vw,vh in SIZES:
+            for vw,vh,ui in RUNS:
+                if ui!=100 and page!='takure-animate.html':continue
                 c=await b.new_context(viewport={'width':vw,'height':vh},has_touch=vw<1200,is_mobile=vw<800)
+                if ui!=100:await c.add_init_script("try{localStorage.setItem('takure.ui','%d')}catch(e){}"%ui)
                 pg=await c.new_page();errs=[];pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e)[:80]))
                 await pg.goto(ROOT+page);await pg.wait_for_timeout(350)
                 try:
@@ -41,7 +45,7 @@ async def main():
                     o=await pg.evaluate(JS,[inside,flt])
                 except Exception as e:o=['ERR '+str(e)[:100]]
                 o=list(dict.fromkeys(o+errs))
-                if o:bad+=1;print(f'{label} @{vw}x{vh}: '+'; '.join(o))
+                if o:bad+=1;print(f'{label} @{vw}x{vh}{(' interface '+str(ui)+'%') if ui!=100 else ''}: '+'; '.join(o))
                 await c.close()
         await b.close()
     print('LAYOUT OK' if not bad else f'LAYOUT: {bad} size/state combinations with findings')
