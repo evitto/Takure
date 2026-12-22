@@ -311,6 +311,9 @@ tbGroups($('#tb'),{addm:[['lr','ras','Raster layer'],['lv','vec','Vector layer']
 /* small screens: the tool options fold away to a single bar */
 let SUBF=0;try{SUBF=+localStorage.getItem('takure.subfold')||0}catch(e){}
 function subUI(){$('#sub').classList.toggle('fold',!!SUBF);$('#subfold').title=$('#subfold').ariaLabel=SUBF?'Expand tool options':'Collapse tool options'}
+/* the tool options sit just under the top toolbar wherever it ends (iPad zoom, text size, safe areas), not at a fixed 48px */
+function subTop(){const t=$('#top');if(t)$('#sub').style.setProperty('--subtop',Math.round(t.getBoundingClientRect().bottom+8)+'px')}
+subTop();addEventListener('resize',subTop);if(window.visualViewport)visualViewport.addEventListener('resize',subTop);if(window.ResizeObserver)new ResizeObserver(subTop).observe($('#top'));
 $('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
 /* front square = colour in use, back square = the spare one; each opens the colour panel for its own colour */

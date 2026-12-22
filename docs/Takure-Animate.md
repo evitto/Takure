@@ -5,7 +5,7 @@ Read `docs/Takure.md` first (shared rules, file layout, navigation rule). This f
 ## What is in `takure-animate.html`
 Sections of its inline script, in order: Timeline UI (layers, frames, clips, cycles UI, audio clip dragging, rectangle select, zoom, layer reorder, opacity widget), Workspace toolbars (`#top`, `#sub`, `#tb`, `tool(name)`, `act(name)`, `ui()`), Drawing + selection + input (brush engine and brush panel, brush export / import, fill, selection masks, Transform, stage pointer events, zoom tool, paste / drop images), then the New scene dialog wiring, the home `+` button and `Store.init()`.
 
-- Toolbars: `#top` (main), `#sub` (tool options), `#tb` (timeline). Settings tabs: General, Canvas, Cursor, Timeline, Onion skin, Export, Shortcuts, Appearance, About.
+- Toolbars: `#top` (main), `#sub` (tool options), `#tb` (timeline). `#sub` floats under `#top`: its top comes from `subTop()` (the real bottom of `#top` plus 8px, as `--subtop`, refreshed on resize / `ResizeObserver`), not a fixed 48px, so a taller toolbar (iPad zoom, text size) is never overlapped; it is `width:max-content` with `max-width:100%-16px` and its groups wrap, so the options (brush box, Show paths) wrap to a second row instead of being cropped. Settings tabs: General, Canvas, Cursor, Timeline, Onion skin, Export, Shortcuts, Appearance, About.
 - A scene editor change that the movie editor also needs (renderer, clip model, audio / video layers, shortcuts, settings) goes in `takure-core.js`, not here.
 
 ## Requirements the user has specified
