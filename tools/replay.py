@@ -37,9 +37,17 @@ async def main():
         await pg.evaluate("()=>document.querySelector('#rp_x').click()");await pg.wait_for_timeout(200);print('back in settings:',await pg.evaluate("()=>document.querySelector('#ds').open&&!document.querySelector('#ds [data-p=Replay]').hidden"))
         # saved project keeps the recording, undo history does not hold it
         print('hist has rp:',await pg.evaluate("()=>S.hist.some(h=>'rp' in h.j)"),'size label:',await pg.evaluate("()=>{openSettings();return document.querySelector('#s_rpz').textContent}"))
+        # close, reload the page, reopen the saved project: the recording must still open (layer JSON survives safeJSON)
+        await pg.evaluate("()=>document.querySelector('#ds').open&&document.querySelector('#ds').close()")
+        pid=await pg.evaluate("async()=>{const i=S.doc.id;await Store.put(S.doc);await Store.q;return i}");await pg.wait_for_timeout(500)
+        await pg.reload();await pg.wait_for_timeout(600)
+        await pg.evaluate("async i=>{Store.fs=false;await open(i)}",pid);await pg.wait_for_timeout(600)
+        await pg.evaluate("()=>{openSettings();setTab('Replay')}");await pg.locator('#s_rpo').click(timeout=3000);await pg.wait_for_timeout(1500)
+        opened=await pg.evaluate("()=>document.querySelector('#rpd').open");print('reopened replay opens:',opened)
+        await pg.evaluate("()=>document.querySelector('#rp_x').click()");await pg.wait_for_timeout(300)
         await pg.evaluate("()=>{const c=document.querySelector('#s_rp');c.checked=false;c.dispatchEvent(new Event('change'))}");await pg.wait_for_timeout(200)
         print('off erases:',await pg.evaluate("()=>!S.doc.rp"))
-        ok=('diff px 0' in same)
+        ok=('diff px 0' in same) and opened
         print('REPLAY OK' if ok and not errs else 'PROBLEM',errs)
         await b.close()
 asyncio.run(main())

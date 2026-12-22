@@ -1,7 +1,7 @@
 /* Takure Animate: Replay (issue #156). Loaded by takure-animate.html only, after takure-core.js.
    Records what the user sees as small events inside the project (doc.rp), plays them back at a fixed framing (whole canvas, no zoom / pan / rotation / mirror) and exports an MP4.
    Only commits are recorded: a changed region of a drawing as a WebP crop, layer / canvas changes as small JSON, and playhead moves. No video is stored.
-   Event = [ms since the previous event, kind, ...]:  I fid x y w h url full | X fid | L layerJSON | O [layer ids] | D {w,h,bg,fps,bl,start,end,n} | C frame */
+   Event = [ms since the previous event, kind, ...]:  I fid x y w h url full | X fid | L layer (object, no picture data) | O [layer ids] | D {w,h,bg,fps,bl,start,end,n} | C frame */
 (()=>{
 const CAP=1200,/* longest pause kept in a replay (ms) */FPS=30,AUTO=60000;
 const strip=(k,v)=>k=='img'&&typeof v=='string'?1:v,lj=l=>JSON.stringify(l,strip);
@@ -13,7 +13,7 @@ const dec=async s=>{const i=new Image();i.src=s;await i.decode();const c=cvOf(i.
 let rec=null;
 const on=()=>!!(S.doc&&S.doc.rp&&S.doc.rp.on);
 function base(){const d=S.doc;rec={id:d.id,im:new Map(),ls:new Map(d.layers.map(l=>[l.id,lj(l)])),ord:d.layers.map(l=>l.id).join(),pr:props(d),cur:S.cur,t:Date.now(),q:0,full:0,tm:0,pre:new Set(d.rp.s0.ids)};for(const f of rasterFrames(d))if(f.img)rec.im.set(f.id,f.img)}
-function rpStart(){const d=S.doc;d.rp={v:1,on:1,t0:Date.now(),s0:{d:JSON.parse(props(d)),L:d.layers.map(lj),ids:rasterFrames(d).map(f=>f.id)},ev:[],b:{}};base();save()}
+function rpStart(){const d=S.doc;d.rp={v:1,on:1,t0:Date.now(),s0:{d:JSON.parse(props(d)),L:d.layers.map(l=>JSON.parse(lj(l))),ids:rasterFrames(d).map(f=>f.id)},ev:[],b:{}};base();save()}
 function rpStop(){if(S.doc)delete S.doc.rp;rec=null;save()}
 /* the part of b that differs from a (same size), as [x,y,w,h]; null = identical, 'full' = other size */
 function diff(a,b){if(a.width!=b.width||a.height!=b.height)return'full';const w=a.width,h=a.height,p=new Uint32Array(a.getContext('2d').getImageData(0,0,w,h).data.buffer),q=new Uint32Array(b.getContext('2d').getImageData(0,0,w,h).data.buffer);let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)if(p[o+x]!==q[o+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}}return x1<0?null:[x0,y0,x1-x0+1,y1-y0+1]}
@@ -21,7 +21,7 @@ const crop=(c,r)=>{const k=cvOf(r[2],r[3]);k.getContext('2d').drawImage(c,r[0],r
 async function run(){const d=S.doc,rp=d&&d.rp;if(!d||!rec||rec.id!==d.id||!rp||!rp.on)return;const full=rec.full;rec.full=0;const out=[],cur=S.cur;
 let frames=null;
 if(full){const pr=props(d);if(pr!==rec.pr){out.push(['D',JSON.parse(pr)]);rec.pr=pr}
-const ids=new Set();for(const l of d.layers){ids.add(l.id);const j=lj(l);if(rec.ls.get(l.id)!==j){out.push(['L',j]);rec.ls.set(l.id,j)}}for(const id of[...rec.ls.keys()])if(!ids.has(id))rec.ls.delete(id);
+const ids=new Set();for(const l of d.layers){ids.add(l.id);const j=lj(l);if(rec.ls.get(l.id)!==j){out.push(['L',JSON.parse(j)]);rec.ls.set(l.id,j)}}for(const id of[...rec.ls.keys()])if(!ids.has(id))rec.ls.delete(id);
 const ord=d.layers.map(l=>l.id).join();if(ord!==rec.ord){out.push(['O',d.layers.map(l=>l.id)]);rec.ord=ord}
 frames=rasterFrames(d).map(f=>[f.id,f.img])}
 if(frames){const seen=new Set(),keep=(id,a)=>{if(a&&rec.pre.has(id)&&!(id in rp.b))rp.b[id]=a};
@@ -41,12 +41,12 @@ window.rpSave=()=>{if(!on())return;if(!rec||rec.id!==S.doc.id)base();rec.full=1;
 window.rpNav=()=>{if(!rec||rec.id!==S.doc.id||!on()||S.cur===rec.cur)return;later()};
 /* a project that was opened with recording on keeps recording */
 setInterval(()=>{if(on()&&(!rec||rec.id!==S.doc.id))base()},1000);
-const rpSize=()=>{const rp=S.doc&&S.doc.rp;if(!rp)return 0;let n=JSON.stringify(rp.s0).length;for(const e of rp.ev){n+=24;for(const x of e)if(typeof x=='string')n+=x.length;else if(Array.isArray(x))n+=x.length*4}for(const k in rp.b)n+=rp.b[k].length;return n};
+const rpSize=()=>{const rp=S.doc&&S.doc.rp;if(!rp)return 0;let n=JSON.stringify(rp.s0).length;for(const e of rp.ev){n+=24;for(const x of e)if(typeof x=='string')n+=x.length;else if(Array.isArray(x))n+=x.length*4;else if(x&&typeof x=='object')n+=JSON.stringify(x).length}for(const k in rp.b)n+=rp.b[k].length;return n};
 const fmtSize=n=>n<1e3?n+' B':n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(1)+' MB';
 /* ---------- playback ---------- */
 let R=null;
 const reset=()=>{const rp=R.rp,s=rp.s0.d;R.doc={...s,layers:[],aud:R.live.aud,pal:R.live.pal};R.lj=new Map();R.cv=new Map();R.i=0;R.cur=s.start||0;R.tok++;for(const j of rp.s0.L)upsert(j)};
-function upsert(j){const l=JSON.parse(j);for(const f of framesOf(l))if(f.img)f.img='rp:'+f.id;const k=R.doc.layers.findIndex(x=>x.id==l.id);if(k<0)R.doc.layers.push(l);else R.doc.layers[k]=l}
+function upsert(j){let l;try{l=JSON.parse(typeof j=='string'?j:JSON.stringify(j))}catch(e){return}for(const f of framesOf(l))if(f.img)f.img='rp:'+f.id;const k=R.doc.layers.findIndex(x=>x.id==l.id);if(k<0)R.doc.layers.push(l);else R.doc.layers[k]=l}
 const liveFrame=id=>{for(const f of rasterFrames(R.live))if(f.id==id)return f;return null};
 async function initOf(id){let c=R.in.get(id);if(c!==undefined&&c!==0)return c;const s=R.rp.b[id]||(liveFrame(id)||{}).img;c=s?await dec(s):null;R.in.set(id,c);R.dirty=1;return c}
 function rimg(s){if(typeof s!='string'||s.slice(0,3)!='rp:')return null;const id=s.slice(3);if(R.cv.has(id))return R.cv.get(id);const c=R.in.get(id);if(c===undefined){R.in.set(id,0);initOf(id)}return c||null}
