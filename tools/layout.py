@@ -1,7 +1,7 @@
 """Layout check: nothing may overlap, be cropped or sit outside the window at phone, tablet and desktop sizes, and the Animate cases at interface sizes 110 / 125 / 150 %.
 Run from the repo root: python3 tools/layout.py   (prints every finding; exit code 1 if there is any).
 Checks, per size and per app state: (1) every visible panel / bar / dialog / home button is fully inside the window,
-(2) floating panels do not overlap each other or the bars they float under, (3) the page has no sideways scroll, (4) no drag / tap box is empty.
+(2) floating panels do not overlap each other or the bars they float under, (3) the page has no sideways scroll, (4) no drag / tap box is empty, (5) no tool panel has content wider than itself.
 Floating over the canvas (the stage) is fine, and bars that scroll on purpose (#top, #tb) are not checked for width."""
 import asyncio,os,sys
 ROOT='file://'+os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))+'/'
@@ -11,6 +11,7 @@ JS="""([inside,float])=>{const vw=innerWidth,vh=innerHeight,out=[],vis=e=>{const
 const nm=e=>e.id||e.className||e.tagName,all=s=>[...document.querySelectorAll(s)].filter(vis);
 for(const e of all(inside)){const r=e.getBoundingClientRect();if(r.left<-1||r.top<-1||r.right>vw+1||r.bottom>vh+1)out.push('OUTSIDE '+nm(e)+' '+[r.left,r.top,r.right,r.bottom].map(Math.round))}
 const F=all(float);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i].getBoundingClientRect(),b=F[j].getBoundingClientRect(),x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>4&&y>4&&!F[i].contains(F[j])&&!F[j].contains(F[i]))out.push('OVERLAP '+nm(F[i])+' x '+nm(F[j])+' '+Math.round(x)+'x'+Math.round(y))}
+for(const e of all('#sub,#boil,#np,#bp'))if(e.scrollWidth>e.clientWidth+1)out.push('CROPPED '+nm(e)+' '+e.scrollWidth+'>'+e.clientWidth);
 for(const e of all('.bx'))if(!e.querySelector('input')&&!e.textContent.trim())out.push('EMPTY drag box '+(e.dataset.b||e.getAttribute('aria-label')));
 if(document.documentElement.scrollWidth>vw+1)out.push('PAGE SIDEWAYS SCROLL '+document.documentElement.scrollWidth+'>'+vw);return out}"""
 OPEN="Store.fs=false;const d=newDoc({w:800,h:500,bl:0,name:'x',fps:24,bg:'#fff'});Store.mem.set(d.id,d);await open(d.id);"
