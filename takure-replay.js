@@ -13,7 +13,7 @@ const dec=async s=>{const i=new Image();i.src=s;await i.decode();const c=cvOf(i.
 let rec=null;
 const on=()=>!!(S.doc&&S.doc.rp&&S.doc.rp.on);
 function base(){const d=S.doc;rec={id:d.id,im:new Map(),ls:new Map(d.layers.map(l=>[l.id,lj(l)])),ord:d.layers.map(l=>l.id).join(),pr:props(d),cur:S.cur,t:Date.now(),q:0,full:0,tm:0,pre:new Set(d.rp.s0.ids)};for(const f of rasterFrames(d))if(f.img)rec.im.set(f.id,f.img)}
-function rpStart(){const d=S.doc;d.rp={v:1,on:1,t0:Date.now(),s0:{d:JSON.parse(props(d)),L:d.layers.map(l=>JSON.parse(lj(l))),ids:rasterFrames(d).map(f=>f.id)},ev:[],b:{}};base();save()}
+function rpStart(){const d=S.doc;d.rp={v:1,on:1,t0:Date.now(),s0:{d:JSON.parse(props(d)),L:d.layers.map(l=>JSON.parse(lj(l))),ids:rasterFrames(d).map(f=>f.id),c:S.cur},ev:[],b:{}};base();save()}
 function rpStop(){if(S.doc)delete S.doc.rp;rec=null;save()}
 /* the part of b that differs from a (same size), as [x,y,w,h]; null = identical, 'full' = other size */
 function diff(a,b){if(a.width!=b.width||a.height!=b.height)return'full';const w=a.width,h=a.height,p=new Uint32Array(a.getContext('2d').getImageData(0,0,w,h).data.buffer),q=new Uint32Array(b.getContext('2d').getImageData(0,0,w,h).data.buffer);let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)if(p[o+x]!==q[o+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}}return x1<0?null:[x0,y0,x1-x0+1,y1-y0+1]}
@@ -45,10 +45,10 @@ const rpSize=()=>{const rp=S.doc&&S.doc.rp;if(!rp)return 0;let n=JSON.stringify(
 const fmtSize=n=>n<1e3?n+' B':n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(1)+' MB';
 /* ---------- playback ---------- */
 let R=null;
-const reset=()=>{const rp=R.rp,s=rp.s0.d;R.doc={...s,layers:[],aud:R.live.aud,pal:R.live.pal};R.lj=new Map();R.cv=new Map();R.i=0;R.cur=s.start||0;R.tok++;for(const j of rp.s0.L)upsert(j)};
+const reset=()=>{const rp=R.rp,s=rp.s0.d;R.doc={...s,layers:[],aud:R.live.aud,pal:R.live.pal};R.lj=new Map();R.cv=new Map();R.i=0;R.cur=rp.s0.c!=null?rp.s0.c:s.start||0;R.tok++;for(const j of rp.s0.L)upsert(j)};
 function upsert(j){let l;try{l=JSON.parse(typeof j=='string'?j:JSON.stringify(j))}catch(e){return}for(const f of framesOf(l))if(f.img)f.img='rp:'+f.id;const k=R.doc.layers.findIndex(x=>x.id==l.id);if(k<0)R.doc.layers.push(l);else R.doc.layers[k]=l}
 const liveFrame=id=>{for(const f of rasterFrames(R.live))if(f.id==id)return f;return null};
-async function initOf(id){let c=R.in.get(id);if(c!==undefined&&c!==0)return c;const s=R.rp.b[id]||(liveFrame(id)||{}).img;c=s?await dec(s):null;R.in.set(id,c);R.dirty=1;return c}
+async function initOf(id){let c=R.in.get(id);if(c!==undefined&&c!==0)return c;const s=R.rp.b[id]||(liveFrame(id)||{}).img;c=s?await dec(s):null;R.in.set(id,c);R.dirty=1;if(!playing)requestAnimationFrame(()=>{if(R&&R.dirty&&!busy){R.dirty=0;drawTo(q('#rp_cv'))}});return c}
 function rimg(s){if(typeof s!='string'||s.slice(0,3)!='rp:')return null;const id=s.slice(3);if(R.cv.has(id))return R.cv.get(id);const c=R.in.get(id);if(c===undefined){R.in.set(id,0);initOf(id)}return c||null}
 async function apply(e,bm){const k=e[1];
 if(k=='I'){const id=e[2],[x,y,w,h]=[e[3],e[4],e[5],e[6]];let c;if(e[8]){c=cvOf(w,h)}else{c=R.cv.get(id);if(!c){const o=await initOf(id);c=cvOf(o?o.width:w,o?o.height:h);if(o)c.getContext('2d').drawImage(o,0,0)}}
