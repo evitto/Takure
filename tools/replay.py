@@ -34,7 +34,7 @@ async def main():
         print('replay vs live:',same)
         await pg.evaluate("()=>document.querySelector('#rp_p').click()");await pg.wait_for_timeout(600)
         print('mp4 supported:',await pg.evaluate("()=>!!vidMime('mp4')"))
-        await pg.evaluate("()=>document.querySelector('#rp_x').click()");await pg.wait_for_timeout(200)
+        await pg.evaluate("()=>document.querySelector('#rp_x').click()");await pg.wait_for_timeout(200);print('back in settings:',await pg.evaluate("()=>document.querySelector('#ds').open&&!document.querySelector('#ds [data-p=Replay]').hidden"))
         # saved project keeps the recording, undo history does not hold it
         print('hist has rp:',await pg.evaluate("()=>S.hist.some(h=>'rp' in h.j)"),'size label:',await pg.evaluate("()=>{openSettings();return document.querySelector('#s_rpz').textContent}"))
         await pg.evaluate("()=>{const c=document.querySelector('#s_rp');c.checked=false;c.dispatchEvent(new Event('change'))}");await pg.wait_for_timeout(200)

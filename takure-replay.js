@@ -83,7 +83,7 @@ function loop(now){raf=0;if(!playing||!R)return;const dt=Math.min(100,now-last);
 function play(on_){playing=on_;if(on_){if(R.vt>=R.total)goTo(0);last=performance.now();raf||(raf=requestAnimationFrame(loop))}label()}
 function open_(){const d=S.doc;if(!d||!d.rp)return;const rp=d.rp;R={rp,live:d,in:new Map(),tok:0,dirty:0,want:null,vt:0};let t=0;R.T=rp.ev.map(e=>t+=Math.min(e[0],CAP));R.total=t+(rp.ev.length?800:0);reset();q('#ds').close();q('#rp_m').textContent='';q('#rpd').showModal();q('#rp_e').disabled=false;goTo(0)}
 q('#s_rpo').onclick=open_;q('#rp_p').onclick=()=>R&&play(!playing);q('#rp_s').oninput=e=>{if(!R)return;const t=+e.target.value/1000*R.total;play(false);return goTo(t)};q('#rp_sp').onchange=()=>{R&&label()};
-q('#rp_x').onclick=()=>{if(R&&R.exp){R.exp.stop=1;return}q('#rpd').close()};q('#rpd').addEventListener('close',()=>{playing=false;if(R)R.tok++;R=null});
+q('#rp_x').onclick=()=>{if(R&&R.exp){R.exp.stop=1;return}q('#rpd').close()};q('#rpd').addEventListener('close',()=>{playing=false;if(R)R.tok++;R=null;openSettings();setTab('Replay')});
 /* ---------- MP4 export ---------- */
 q('#rp_e').onclick=async()=>{if(!R||R.exp)return;const mt=vidMime('mp4');if(!window.MediaRecorder||!mt)return q('#rp_m').textContent='MP4 export is not supported in this browser';
 play(false);const d0=R.doc,k=Math.min(1,1920/Math.max(d0.w,d0.h)),W=Math.max(2,Math.round(d0.w*k/2)*2),H=Math.max(2,Math.round(d0.h*k/2)*2),oc=cvOf(W,H),ox=oc.getContext('2d'),fc=cvOf(d0.w,d0.h),bg=d0.bg?0:'#ffffff',ex=R.exp={stop:0},s=sp(),step=1000/FPS*s,n=Math.ceil(R.total/step);
