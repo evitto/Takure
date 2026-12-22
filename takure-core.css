@@ -245,51 +245,56 @@ input[type=color]:disabled{opacity:.35}
 @media (any-pointer:coarse){#hdl::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:6}}
 /* small screens: the layer and import buttons become one button each, and insert / remove time are dropped */
 #tb .grp,#mvb .grp{display:none}#subfold{display:none}
-/* compact layout (small screens, or a tool options row that does not fit): html.cmp is set by cmpUpd() in takure-core.js */
-html.cmp #tb .grp,html.cmp #mvb .grp{display:flex}
-html.cmp #mvb [data-a=tsc],html.cmp #mvb [data-a=taud],html.cmp #mvb [data-a=tvid],html.cmp #mvb [data-a=tvid]+i,html.cmp #mvb [data-a=imp],html.cmp #mvb [data-a=impv]{display:none}
-html.cmp #tb [data-a=lr],html.cmp #tb [data-a=lv],html.cmp #tb [data-a=la],html.cmp #tb [data-a=lvid],html.cmp #tb [data-a=lcam],html.cmp #tb [data-a=lcam]+i,html.cmp #tb [data-a=impi],html.cmp #tb [data-a=impa],html.cmp #tb [data-a=impv],html.cmp #tb [data-a=tadd],html.cmp #tb [data-a=tdel],html.cmp #tb [data-a=tdel]+i{display:none}
-html.cmp #tb #fps{display:none}
+/* the tool options always use the small screen layout (one control per row, drag / tap boxes, folds to its bar) */
+#g4 .bx,#g3 .bx{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:28px;box-sizing:border-box;margin-right:4px;border:1px solid #555;border-radius:4px;background:linear-gradient(to top,#6c6c76 var(--f),transparent var(--f));cursor:ns-resize;touch-action:none;overflow:hidden}
+#g4 .bx span,#g3 .bx span{width:auto;font:600 11px/1 sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
+#g4 .bx.off,#g3 .bx.off{opacity:.4}
+#g4 .bx input[type=number],#g3 .bx input[type=number]{width:100%;height:100%;padding:0;border:0;border-radius:0}
+[data-theme=light] #g4 .bx,[data-theme=light] #g3 .bx{background:linear-gradient(to top,#9a9aa6 var(--f),transparent var(--f))}
+/* the tool options: one control per row, and the whole panel folds down to its bar */
+#sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:4px 8px 8px;width:max-content;min-width:176px;max-width:calc((100vw - 16px)/var(--ui,1))}
+#subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
+#subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
+#sub.fold{width:44px;min-width:0;justify-content:center;box-sizing:border-box;height:32px;padding:5px 6px}
+#sub.fold #subfold svg{transform:none}
+#sub.fold>:not(#subfold){display:none!important}
+#sub span{flex-wrap:wrap}
+#sub #g3,#sub #g5,#sub #g6{flex-direction:column;align-items:stretch;gap:4px}
+#sub #g3 label{margin:0;justify-content:space-between;gap:8px}
+#sub #g3 select{margin:0;width:100%}
+#sub #g5{margin:0}
+#sub #g5 i{display:none}
+#sub #g6 label{display:grid;grid-template-columns:auto 1fr 54px auto;align-items:center;gap:6px}
+#sub #g6 input[type=range]{width:100%}
+#sub #g4{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:center}
+#sub #g4>label{grid-column:1;display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}
+#sub #g4>label>input,#sub #g3>label.fx>input{display:none}
+#sub #g3>label.fx{display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}
+#sub #g4>.lk{grid-column:2;margin-left:6px}
+#sub #g4 .bx,#sub #g3 .bx{margin:0}
+#sub #g1,#sub #g2{margin-left:-4px}
+#sub #g4>#bsel{grid-column:1/-1;width:100%;min-width:0;margin:0}
+#sub #g4 input[type=range]{width:100%;min-width:0}
+#sub .saa{margin-left:0}
+@media (max-width:820px),(max-height:500px){#tb .grp,#mvb .grp{display:flex}
+#mvb [data-a=tsc],#mvb [data-a=taud],#mvb [data-a=tvid],#mvb [data-a=tvid]+i,#mvb [data-a=imp],#mvb [data-a=impv]{display:none}
+#tb [data-a=lr],#tb [data-a=lv],#tb [data-a=la],#tb [data-a=lvid],#tb [data-a=lcam],#tb [data-a=lcam]+i,#tb [data-a=impi],#tb [data-a=impa],#tb [data-a=impv],#tb [data-a=tadd],#tb [data-a=tdel],#tb [data-a=tdel]+i{display:none}
+#tb #fps{display:none}
 /* the onion skin row: tighter, and its boxes shrink so it never runs off the screen */
 /* boiling settings: one drag / tap box each, so the panel is narrower */
-html.cmp #boil{width:216px}
-html.cmp #boil .br>input{display:none}
-html.cmp #boil .br>span{width:96px}
-html.cmp #boil .br .bx,html.cmp #g4 .bx,html.cmp #g3 .bx{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:28px;box-sizing:border-box;margin-right:4px;border:1px solid #555;border-radius:4px;background:linear-gradient(to top,#6c6c76 var(--f),transparent var(--f));cursor:ns-resize;touch-action:none;overflow:hidden}
-html.cmp #boil .br .bx span,html.cmp #g4 .bx span,html.cmp #g3 .bx span{width:auto;font:600 11px/1 sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
-html.cmp #boil .br .bx.off,html.cmp #g4 .bx.off,html.cmp #g3 .bx.off{opacity:.4}
-html.cmp #boil .br .bx input[type=number],html.cmp #g4 .bx input[type=number],html.cmp #g3 .bx input[type=number]{width:100%;height:100%;padding:0;border:0;border-radius:0}
-html.cmp[data-theme=light] #boil .br .bx,html.cmp[data-theme=light] #g4 .bx,html.cmp[data-theme=light] #g3 .bx{background:linear-gradient(to top,#9a9aa6 var(--f),transparent var(--f))}
-html.cmp #op{max-width:100%;box-sizing:border-box;gap:2px;padding:6px 4px}
-html.cmp #op button[data-s],html.cmp #op i{flex:0 1 18px;min-width:0}
-html.cmp #op i{margin:0 2px}
-html.cmp #op u{flex:none;margin:0 1px}
-html.cmp #op button[data-pg]{flex:none}
-/* the tool options: one control per row, and the whole panel folds down to its bar */
-html.cmp #sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:4px 8px 8px;width:max-content;min-width:176px;max-width:calc((100vw - 16px)/var(--ui,1))}
-html.cmp #subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
-html.cmp #subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
-html.cmp #sub.fold{width:44px;min-width:0;justify-content:center;box-sizing:border-box;height:32px;padding:5px 6px}
-html.cmp #sub.fold #subfold svg{transform:none}
-html.cmp #sub.fold>:not(#subfold){display:none!important}
-html.cmp #sub span{flex-wrap:wrap}
-html.cmp #sub #g3,html.cmp #sub #g5,html.cmp #sub #g6{flex-direction:column;align-items:stretch;gap:4px}
-html.cmp #sub #g3 label{margin:0;justify-content:space-between;gap:8px}
-html.cmp #sub #g3 select{margin:0;width:100%}
-html.cmp #sub #g5{margin:0}
-html.cmp #sub #g5 i{display:none}
-html.cmp #sub #g6 label{display:grid;grid-template-columns:auto 1fr 54px auto;align-items:center;gap:6px}
-html.cmp #sub #g6 input[type=range]{width:100%}
-html.cmp #sub #g4{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:center}
-html.cmp #sub #g4>label{grid-column:1;display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}
-html.cmp #sub #g4>label>input,html.cmp #sub #g3>label.fx>input{display:none}
-html.cmp #sub #g3>label.fx{display:grid;grid-template-columns:1fr auto;justify-content:stretch;align-items:center;gap:6px;margin:0}
-html.cmp #sub #g4>.lk{grid-column:2;margin-left:6px}
-html.cmp #sub #g4 .bx,html.cmp #sub #g3 .bx{margin:0}
-html.cmp #sub #g1,html.cmp #sub #g2{margin-left:-4px}
-html.cmp #sub #g4>#bsel{grid-column:1/-1;width:100%;min-width:0;margin:0}
-html.cmp #sub #g4 input[type=range]{width:100%;min-width:0}
-html.cmp #sub .saa{margin-left:0}
+#boil{width:216px}
+#boil .br>input{display:none}
+#boil .br>span{width:96px}
+#boil .br .bx,#g4 .bx,#g3 .bx{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:28px;box-sizing:border-box;margin-right:4px;border:1px solid #555;border-radius:4px;background:linear-gradient(to top,#6c6c76 var(--f),transparent var(--f));cursor:ns-resize;touch-action:none;overflow:hidden}
+#boil .br .bx span,#g4 .bx span,#g3 .bx span{width:auto;font:600 11px/1 sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
+#boil .br .bx.off,#g4 .bx.off,#g3 .bx.off{opacity:.4}
+#boil .br .bx input[type=number],#g4 .bx input[type=number],#g3 .bx input[type=number]{width:100%;height:100%;padding:0;border:0;border-radius:0}
+[data-theme=light] #boil .br .bx,[data-theme=light] #g4 .bx,[data-theme=light] #g3 .bx{background:linear-gradient(to top,#9a9aa6 var(--f),transparent var(--f))}
+#op{max-width:100%;box-sizing:border-box;gap:2px;padding:6px 4px}
+#op button[data-s],#op i{flex:0 1 18px;min-width:0}
+#op i{margin:0 2px}
+#op u{flex:none;margin:0 1px}
+#op button[data-pg]{flex:none}}
 /* a flag held by a finger, ready to move; and a roomier touch target around it */
 .rg b.lp,.rul .mrg.lp{filter:brightness(1.35);box-shadow:0 0 0 3px #fff6;transform-origin:50% 0;animation:lpop .35s ease-out}
 /* pops once when the flag is ready to drag; it grows downwards, so the top of the timeline does not cut it off */
@@ -357,5 +362,3 @@ label[hidden]{display:none!important}
 #ldp{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px}#ldp[hidden]{display:none}#ldp canvas{width:96px;height:96px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #000a,0 4px 14px #000a;image-rendering:pixelated}#ldp span{font:11px/1 monospace;background:#000c;color:#fff;padding:2px 5px;border-radius:3px}
 #cp .cpt{align-items:center}#cpv{flex:1;height:26px;display:flex;border:1px solid var(--b);border-radius:4px;overflow:hidden;background:repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 0 0/10px 10px}#cpv i{flex:1}
 #cp .r #hx{flex:1.8}
-/* the brush panel too is narrower in the compact layout */
-html.cmp #bp{width:min(300px,calc((100vw - 16px)/var(--ui,1)))}html.cmp #bp .f{grid-template-columns:92px 1fr 76px}
