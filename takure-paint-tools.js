@@ -61,7 +61,7 @@ function initColorDrop(){const b=$('#bCol');if(!b)return;let st=null,ghost=null,
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true)}
 /* ---------- eyedropper ---------- */
 T.pick={cursor:'crosshair',v:null,
- down(p){this.go(p)},move(p){this.go(p)},up(p){const c=sampleAt(p.x,p.y);if(c)setCol(c,1);this.v=null;P.ovn=1},cancel(){this.v=null},
+ down(p){this.go(p)},move(p){this.go(p)},up(p){const c=sampleAt(p.x,p.y);if(c)setCol(c,1);this.v=null;P.ovn=1;if(P.dropFrom){const t=P.dropFrom;P.dropFrom=null;setTool(t);PH.colour&&PH.colour.refresh()}},cancel(){this.v=null},
  go(p){const c=sampleAt(p.x,p.y);this.v={sx:p.sx,sy:p.sy,c:c||colHex()};if(c)setCol(c);P.ovn=1},
  overScreen(c){const v=this.v;if(!v)return;c.save();const cy=v.sy-50;c.lineWidth=14;c.strokeStyle=v.c;c.beginPath();c.arc(v.sx,cy,34,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#fff';c.beginPath();c.arc(v.sx,cy,41.5,0,7);c.stroke();c.strokeStyle='#000a';c.beginPath();c.arc(v.sx,cy,26.5,0,7);c.stroke();c.restore()}};
 /* ---------- transform ---------- */

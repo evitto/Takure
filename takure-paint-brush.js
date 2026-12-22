@@ -175,7 +175,9 @@ function hueRing(c,R,r0){const x=cx(c),cxy=c.width/2;for(let a=0;a<360;a+=1){x.b
 function colourPanel(){
  pop('colour','Colour',(b,e)=>{b.style.padding='0';b.style.gap='0';const tabs=h('div',{class:'tabs'}),body=h('div',{style:'padding:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch'}),hist=h('div',{class:'hist'});
   const secondary=['Disc','Classic','Harmony','Value','Palettes'];
-  const draw=()=>{tabs.innerHTML='';for(const t of secondary)tabs.append(h('button',{class:t===ctab?'on':'',onclick:()=>{ctab=t;lsSet('takure.paint.ctab',t);draw()}},t));body.innerHTML='';({Disc:cDisc,Classic:cClassic,Harmony:cHarm,Value:cValue,Palettes:cPal})[ctab](body);
+  const draw=()=>{tabs.innerHTML='';for(const t of secondary)tabs.append(h('button',{class:t===ctab?'on':'',onclick:()=>{ctab=t;lsSet('takure.paint.ctab',t);draw()}},t));
+   /* dropper: one pick from the canvas (the magnifier ring shows above the pointer), then back to the tool in use; this panel stays open */
+   tabs.append(h('button',{class:'dr'+(P.dropFrom?' on':''),title:'Pick a colour from the canvas (dropper)',html:ic('pick'),onclick:()=>{if(P.dropFrom){const t=P.dropFrom;P.dropFrom=null;setTool(t)}else{P.dropFrom=P.tool==='pick'?'brush':P.tool;setTool('pick')}draw()}}));body.innerHTML='';({Disc:cDisc,Classic:cClassic,Harmony:cHarm,Value:cValue,Palettes:cPal})[ctab](body);
    hist.innerHTML='';for(const c of P.colHist)hist.append(h('div',{class:'sw',style:'background:'+c,title:c,onclick:()=>setCol(c)}))};
   b.append(tabs,body,hist);draw();PH.colour={refresh:()=>{draw()}}},{right:10,top:64,w:270})}
 const dragOn=(c,f)=>{c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const r=()=>{const q=c.getBoundingClientRect();return[(e.clientX-q.left)*c.width/q.width,(e.clientY-q.top)*c.height/q.height]};let cur=e;const run=ev=>{const q=c.getBoundingClientRect();f((ev.clientX-q.left)*c.width/q.width,(ev.clientY-q.top)*c.height/q.height)};run(e);c.onpointermove=ev=>{if(c.hasPointerCapture(ev.pointerId))run(ev)};c.onpointerup=ev=>{colPush()}}};
