@@ -131,7 +131,7 @@ Defaults:
 | View | Clean screen / Fit to screen | F / Shift+F |
 | View | Zoom in / out | Ctrl+= / Ctrl+- |
 
-Many more actions are listed in Settings > Shortcuts with **no key by default** (selection shapes and modes, invert, transform flips/modes, layer add (raster / vector / audio / video) /above/below/alpha lock/lock layer/visibility/onion, import audio / video, frame and time actions, timeline zoom, loop, import audio, Projects, cycle frames, edit cycle, break cycle). Add them in `SC_DEF` + `SCF`.
+Many more actions are listed in Settings > Shortcuts with **no key by default** (selection shapes and modes, invert, transform flips/modes, layer add (raster / vector / audio / video) /above/below/alpha lock/lock layer/visibility/onion, import image / audio / video, frame and time actions, timeline zoom, loop, import audio, Projects, cycle frames, edit cycle, break cycle). Add them in `SC_DEF` + `SCF`.
 
 Fixed (not rebindable): Shift-hold add and Alt-hold subtract in the select tool, Space-drag pan, Ctrl+V and Ctrl+Shift+V (the browser's own paste event; the code only reads the Shift flag), mouse wheel and middle-drag behavior. Ctrl+C/V on timeline frames is handled by a separate early handler.
 

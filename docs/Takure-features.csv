@@ -57,6 +57,7 @@ Both,Layers,Audio layer,Layer that holds sound clips.,Timeline toolbar: Add laye
 Both,Layers,Video layer,Layer that holds video clips (up to 150 MB per file).,Timeline toolbar: Add layer > Video,
 Takure Movie Maker,Layers,Scene layer,Place scenes from your Takure Animate projects on the movie timeline.,Movie timeline: Add scene layer,
 Both,Layers,Import media,Import audio or video files into a layer.,Timeline toolbar: Import,
+Takure Animate,Layers,Import image,Pick pictures to place at the playhead (several become consecutive frames); only available on raster layers.,Timeline toolbar: Import image (Import menu on small screens),
 Both,Layers,"Rename, duplicate with content, duplicate empty, delete",Manage a layer.,Layer row (timeline): Layer options,
 Takure Animate,Layers,Convert to raster,Turn a vector layer into a raster layer; boiling drawings become frames held as long as each boil lasts.,Layer row (timeline): Layer options,
 Takure Animate,Vector,Draw order,"Bring picked strokes to the front, send to the back, or one step above / under.",Right-click the canvas with strokes picked: Draw order,
