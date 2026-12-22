@@ -352,7 +352,8 @@ document.addEventListener('pointercancel',e=>{if(DR.on&&e.pointerId==DR.dn)off()
 addEventListener('keydown',e=>{if(e.key=='Escape'&&DR.on){off();e.stopImmediatePropagation()}},true);
 new MutationObserver(()=>{if($('#cp').hidden&&DR.on)off()}).observe($('#cp'),{attributes:true,attributeFilter:['hidden']})}
 /* touch long press = right click (takure-theme.js), but not on the canvas where a finger can draw, or rests to erase (Brush tool) */
-window.TKLongSkip=e=>{if(!e.target.closest('#stage'))return false;if(S.tool=='brush')return true;return fingerDraws()&&!/^(select|node|xf)$/.test(S.tool)};
+/* a finger resting on the canvas with a drawing tool for the long press ends the stroke (nothing is drawn) and opens the menu; a second finger landing cancels the long press (erase hold) */window.TKLongAbort=(g,id)=>{const d=S.drawing;g.dispatchEvent(new PointerEvent('pointercancel',{pointerId:id,pointerType:'touch',isPrimary:true,bubbles:true}));if(d&&S.hist.length){undo();S.redo.pop()}};
+window.TKLongHit=e=>{if(!e.target.closest('#stage'))return;if(S.tool=='brush'||fingerDraws()&&!/^(select|node|xf)$/.test(S.tool))return 1};
 /* the colour panel closes when you click anywhere outside it (or press Esc) */
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cp,#swg,#swx')){$('#cp').hidden=true;bgEnd()}});addEventListener('keydown',e=>{if(e.key=='Escape'){$('#cp').hidden=true;bgEnd()}});
 /* brush shape: freehand / line / rectangle / circle (brush tool only). Shift = 1:1 (line: 15 degree steps), Alt = from the centre. The selection rectangle / circle use the same modifiers once the drag has started */

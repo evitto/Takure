@@ -80,7 +80,7 @@ addEventListener('wheel',e=>{if(e.ctrlKey&&!e.defaultPrevented)e.preventDefault(
 addEventListener('contextmenu',e=>{if(e.isTrusted)nat=Date.now()},true);
 addEventListener('pointerdown',e=>{off();if(e.pointerType!='touch'||!e.isPrimary)return;const g=e.target;if(!g.closest||g.closest('input,select,textarea,[contenteditable],.rg,.mrg,#ldp')||window.TKLongSkip&&window.TKLongSkip(e))return;
  id=e.pointerId;x0=e.clientX;y0=e.clientY;const t0=Date.now();
- t=setTimeout(()=>{t=0;if(nat>=t0)return;const el=document.elementFromPoint(x0,y0)||g;if(!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true,clientX:x0,clientY:y0,button:2,view:window})))navigator.vibrate&&navigator.vibrate(12)},450)},true);
+ t=setTimeout(()=>{t=0;if(nat>=t0)return;const el=document.elementFromPoint(x0,y0)||g;if(window.TKLongHit&&window.TKLongHit({target:g}))window.TKLongAbort(g,id);if(!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true,clientX:x0,clientY:y0,button:2,view:window})))navigator.vibrate&&navigator.vibrate(12)},450)},true);
 addEventListener('pointermove',e=>{if(t&&e.pointerId==id&&Math.hypot(e.clientX-x0,e.clientY-y0)>8)off()},true);
 for(const k of['pointerup','pointercancel'])addEventListener(k,off,true)})();
 window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());let e0=0;addEventListener('resize',()=>{const e=T.eff(T.get().ui);if(e!=e0){e0=e;T.apply()}});
