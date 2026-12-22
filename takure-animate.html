@@ -318,8 +318,8 @@ function UIZ(){return +getComputedStyle(document.documentElement).getPropertyVal
 function subTop(){const r=$('#stage').getBoundingClientRect(),s=$('#sub');s.style.setProperty('--subtop',Math.round(r.top+8)+'px');s.style.left=Math.round(r.left+8)+'px'}
 subTop();addEventListener('resize',subTop);if(window.visualViewport)visualViewport.addEventListener('resize',subTop);if(window.ResizeObserver)new ResizeObserver(subTop).observe($('#stage'));
 /* the brush panel goes under the tool options and stops at the bottom of the canvas area (never over the timeline); every floating panel is placed again when the tool options change size */
-function bpPlace(){cmpUpd();const b=$('#bp'),s=$('#sub').getBoundingClientRect(),sb=$('#stage').getBoundingClientRect().bottom,u=UIZ();let t=s.bottom+6,l='';/* short window: not enough room under the tool options, so the panel goes beside them */if(sb-t-8<200&&innerWidth-s.right-8>=b.offsetWidth*u+8){t=s.top;l=(s.right+8)+'px'}b.style.left=l;b.style.top=t+'px';b.style.maxHeight=Math.max(120/u,(sb-t-8)/u)+'px'}
-function panelsPos(){try{cmpUpd();boilPos();npPos();if(!$('#bp').hidden)bpPlace()}catch(e){}}
+function bpPlace(){const b=$('#bp'),s=$('#sub').getBoundingClientRect(),sb=$('#stage').getBoundingClientRect().bottom,u=UIZ();let t=s.bottom+6,l='';/* short window: not enough room under the tool options, so the panel goes beside them */if(sb-t-8<200&&innerWidth-s.right-8>=b.offsetWidth*u+8){t=s.top;l=(s.right+8)+'px'}b.style.left=l;b.style.top=t+'px';b.style.maxHeight=Math.max(120/u,(sb-t-8)/u)+'px'}
+function panelsPos(){try{boilPos();npPos();if(!$('#bp').hidden)bpPlace()}catch(e){}}
 if(window.ResizeObserver)new ResizeObserver(panelsPos).observe($('#sub'));addEventListener('resize',panelsPos);
 $('#subfold').onclick=()=>{SUBF=SUBF?0:1;try{localStorage.setItem('takure.subfold',SUBF)}catch(e){}subUI();if(S.doc){renderBP();boilPos()}};subUI();
 $('#cw').oninput=e=>zoomCenter(+e.target.value);$('#fps').onchange=e=>{S.doc.fps=e.target.value=clamp(Math.round(+e.target.value)||12,1,60);tl();S.doc.mod=Date.now();save()};
@@ -928,7 +928,7 @@ $('.npf',NP).onclick=()=>{NPF=NPF?0:1;try{localStorage.setItem('takure.npfold',N
 const npSl=$('input[type=range]',NP),npNum=$('input[type=number]',NP);
 function npUI(){const m=S.nm;for(const b of $$('.nb',NP)){const k=b.dataset.n,on=k=='weld'?!!S.nw.on:m==k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!!m&&m!=k}
 const d=$('[data-n=dist]',NP);d.classList.toggle('off',!S.nw.on||!!m);npSl.disabled=npNum.disabled=!S.nw.on||!!m;npSl.value=S.nw.d;if(document.activeElement!==npNum)npNum.value=S.nw.d;npSl.style.setProperty('--v',(S.nw.d-1)/99*100);$('.npd',NP).hidden=!m}
-function npPos(){if(NP.hidden)return;cmpUpd();const r=stage.getBoundingClientRect(),sub=$('#sub');let top=r.top+8;NP.style.left=(r.left+8)+'px';if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.left<r.left+NP.offsetWidth*UIZ()+16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}NP.style.top=top+'px';NP.style.maxHeight=Math.max(80/UIZ(),(r.bottom-top-8)/UIZ())+'px';NP.style.overflowY='auto'}
+function npPos(){if(NP.hidden)return;const r=stage.getBoundingClientRect(),sub=$('#sub');let top=r.top+8;NP.style.left=(r.left+8)+'px';if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.left<r.left+NP.offsetWidth*UIZ()+16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}NP.style.top=top+'px';NP.style.maxHeight=Math.max(80/UIZ(),(r.bottom-top-8)/UIZ())+'px';NP.style.overflowY='auto'}
 /* shown only while it can be used; leaving the tool, the layer or the drawing ends the Slicer / Trim */
 function npSync(){const l=S.doc&&L(),on=!!(l&&S.tool=='node'&&l.type=='vector'&&!S.play&&!S.cv);if(!on&&S.nm){S.nm=null;S.nmp=null}if(NP.hidden==on){NP.hidden=!on;NP._k=0;if(on)npUI()}const key=on+$('#sub').style.visibility+innerWidth;if(on&&NP._k!=key){NP._k=key;npPos()}}
 function nmOff(){if(!S.nm)return;S.nm=null;S.nmp=null;npUI();render()}
@@ -998,7 +998,7 @@ boilPos()}
 /* right edge of the canvas, below the tool options bar when that reaches across */
 /* a new interface size changes the toolbar heights: re-place the side panels */
 addEventListener('tkthemechange',()=>requestAnimationFrame(()=>{if(!S.doc)return;NP._k=0;try{npSync();boilPos();renderBP()}catch(e){}}));
-function boilPos(){if(BOILP.hidden)return;cmpUpd();const r=stage.getBoundingClientRect(),sub=$('#sub'),u=+getComputedStyle(document.documentElement).getPropertyValue('--ui')||1;BOILP.style.right=(innerWidth-r.right+8)+'px';let top=r.top+8;if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.right>r.right-BOILP.offsetWidth*u-16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}BOILP.style.top=top+'px';BOILP.style.maxHeight=Math.max(60,(r.bottom-top-8)/u)+'px'}
+function boilPos(){if(BOILP.hidden)return;const r=stage.getBoundingClientRect(),sub=$('#sub'),u=+getComputedStyle(document.documentElement).getPropertyValue('--ui')||1;BOILP.style.right=(innerWidth-r.right+8)+'px';let top=r.top+8;if(getComputedStyle(sub).visibility!='hidden'){const s=sub.getBoundingClientRect();if(s.right>r.right-BOILP.offsetWidth*u-16&&s.bottom+8>top&&s.top<r.bottom)top=s.bottom+8}BOILP.style.top=top+'px';BOILP.style.maxHeight=Math.max(60,(r.bottom-top-8)/u)+'px'}
 addEventListener('resize',boilPos);
 BOILP.addEventListener('pointerdown',e=>e.stopPropagation());
 const boilShow=(tab,open)=>{BOILTAB=tab;BOILOPEN=open;try{localStorage.setItem('takure.boiltab',tab);localStorage.setItem('takure.boilopen',open)}catch(x){}BOILP.scrollTop=0;boilUI()};
