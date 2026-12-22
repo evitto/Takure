@@ -12,17 +12,17 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e)
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const VARS=['--bg','--p','--b','--t','--a','--h','--tk','--sel','--ui'];
 const st=document.createElement('style');st.id='tkth';
-st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #sub,html[data-ui] #side,html[data-ui] #home{zoom:var(--ui)}'+
+st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #side,html[data-ui] #home{zoom:var(--ui)}'+
  'html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
- 'html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
+ 'html[data-ui] #sub,html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
  'html[data-ui] #bp{top:calc(var(--tbh,40px)*var(--ui) + 56px)}'+
  '@media (max-width:820px){html[data-wrap-top] #top,html[data-wrap-top] #mvt{flex-wrap:wrap;height:auto;min-height:40px;overflow:visible;padding-top:3px;padding-bottom:3px;row-gap:2px}html[data-wrap-tl] #tb,html[data-wrap-tl] #mvb{flex-wrap:wrap;overflow:visible;row-gap:2px}}'+
  'html[data-ui] #boil{transform-origin:100% 0}html[data-ui] .vxp{transform:scale(var(--ui));transform-origin:0 0;max-width:calc((100% - 16px)/var(--ui))}'+
  'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #sd{zoom:var(--ui);max-width:calc(96%/var(--ui))}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
  'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
  'html[data-ui] .cells i{line-height:var(--ctlh);font-size:calc(10px*var(--ui))}html[data-ui] .ctl{font-size:calc(12px*var(--ui))}html[data-ui] .ctl button,html[data-ui] .ctl .grip,html[data-ui] .ctl .ty,html[data-ui] .ctl .ch{zoom:calc(1 + (var(--ui) - 1)*.5)}'+
- 'html[data-ui] #sub{top:var(--subtop,calc(var(--tbh,40px) + 8px/var(--ui)));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
+ 'html[data-ui] #sub,html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np{max-width:calc((100vw - 16px)/var(--ui))}html[data-ui] #sub{max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
  '@media(max-width:599px){html[data-ui] #home,html[data-ui] body.tkhome{zoom:1!important;height:100%!important;min-height:0!important}}'+
  'input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--tk,auto)}';
 document.head.appendChild(st);

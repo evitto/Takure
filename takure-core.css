@@ -266,7 +266,7 @@ html.cmp #op i{margin:0 2px}
 html.cmp #op u{flex:none;margin:0 1px}
 html.cmp #op button[data-pg]{flex:none}
 /* the tool options: one control per row, and the whole panel folds down to its bar */
-html.cmp #sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:4px 8px 8px;width:max-content;min-width:176px;max-width:calc(100vw - 16px)}
+html.cmp #sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:4px 8px 8px;width:max-content;min-width:176px;max-width:calc((100vw - 16px)/var(--ui,1))}
 html.cmp #subfold{display:flex;align-items:center;justify-content:center;width:100%!important;height:20px!important;margin:0}
 html.cmp #subfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
 html.cmp #sub.fold{width:44px;min-width:0;justify-content:center;box-sizing:border-box;height:32px;padding:5px 6px}
@@ -357,3 +357,5 @@ label[hidden]{display:none!important}
 #ldp{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px}#ldp[hidden]{display:none}#ldp canvas{width:96px;height:96px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #000a,0 4px 14px #000a;image-rendering:pixelated}#ldp span{font:11px/1 monospace;background:#000c;color:#fff;padding:2px 5px;border-radius:3px}
 #cp .cpt{align-items:center}#cpv{flex:1;height:26px;display:flex;border:1px solid var(--b);border-radius:4px;overflow:hidden;background:repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 0 0/10px 10px}#cpv i{flex:1}
 #cp .r #hx{flex:1.8}
+/* the brush panel too is narrower in the compact layout */
+html.cmp #bp{width:min(300px,calc((100vw - 16px)/var(--ui,1)))}html.cmp #bp .f{grid-template-columns:92px 1fr 76px}
