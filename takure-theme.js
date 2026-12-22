@@ -16,17 +16,18 @@ st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,htm
  'html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
  'html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
+ 'html[data-ui] #bp{top:calc(96px + 40px*(var(--ui) - 1))}'+
  'html[data-ui] #boil{transform-origin:100% 0}html[data-ui] .vxp{transform:scale(var(--ui));transform-origin:0 0;max-width:calc((100% - 16px)/var(--ui))}'+
  'html[data-ui] #tb{zoom:var(--ui)}html[data-ui] #tlw{--ctlh:calc(26px*var(--ui))}'+
  'html[data-ui] .ctl,html[data-ui] .lane,html[data-ui] .cells i,html[data-ui] .ctl.aud,html[data-ui] .lane.aud{height:var(--ctlh)}'+
  'html[data-ui] .cells i{line-height:var(--ctlh);font-size:calc(10px*var(--ui))}html[data-ui] .ctl{font-size:calc(12px*var(--ui))}html[data-ui] .ctl button,html[data-ui] .ctl .grip,html[data-ui] .ctl .ty,html[data-ui] .ctl .ch{zoom:calc(1 + (var(--ui) - 1)*.5)}'+
- 'html[data-ui] #sub{top:calc(48px/var(--ui));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
+ 'html[data-ui] #sub{top:calc(40px + 8px/var(--ui));left:calc(8px/var(--ui));max-width:calc((100vw - 16px)/var(--ui));max-height:calc((100vh - 56px)/var(--ui));overflow-y:auto}'+
  '@media(max-width:599px){html[data-ui] #home,html[data-ui] body.tkhome{zoom:1!important;height:100%!important;min-height:0!important}}'+
  'input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--tk,auto)}';
 document.head.appendChild(st);
 const T={presets:PRE,
  /* the size really used: never so big that the tool panels no longer fit the window (short or narrow screens get less) */
- eff(u){return Math.round(Math.max(1,Math.min(u/100,innerHeight/560,innerWidth/340))*100)/100},
+ eff(u){u/=100;return Math.round((u<=1?u:Math.max(1,Math.min(u,innerHeight/560,innerWidth/340)))*100)/100},
  get(){let p=ls(K.preset,'');if(!PRE[p])p=ls(K.theme,'dark')=='light'?'light':'dark';const a=ls(K.accent,'');return{preset:p,accent:a===''?null:+a,ui:Math.min(150,Math.max(80,+ls(K.ui,100)||100))}},
  apply(){const s=T.get(),P=PRE[s.preset],r=document.documentElement,sty=r.style;
   r.dataset.theme=P.b;r.dataset.preset=s.preset;for(const v of VARS)sty.removeProperty(v);
