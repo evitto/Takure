@@ -980,7 +980,7 @@ $('#lm').onclick=e=>{if(e.target.closest('[data-add]'))return addCol();const sw=
 const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const id=S.lmid,m=b.dataset.m;$('#lm').hidden=true;pp.hidden=true;if(!S.lsel.has(id))S.lsel.clear();S.lid=id;if(m=='ren'){tl();const n=$(`.ctl[data-l="${id}"] .nm`);n&&startRename(n)}else if(m=='dup')dupLayer(1);else if(m=='dup0')dupLayer(0);else if(m=='ras')toRaster(id);else if(m=='camsz')camAsk(id);else delLayer(id)};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lm,#pp,[data-a=more]')){$('#lm').hidden=true;pp.hidden=true}});
 /* ---------- Color ---------- */
-const hex=a=>'#'+a.map(x=>x.toString(16).padStart(2,'0')).join(''),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hex=a=>'#'+a.map(x=>Math.max(0,Math.min(255,Math.round(+x)||0)).toString(16).padStart(2,'0')).join(''),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const hsv2rgb=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)].map(x=>Math.round(x*255))};
 const rgb2hsv=(r,g,b)=>{r/=255;g/=255;b/=255;const m=Math.max(r,g,b),d=m-Math.min(r,g,b);return[d?(m==r?((g-b)/d+6)%6:m==g?(b-r)/d+2:(r-g)/d+4)*60:0,m?d/m:0,m]};
 const svc=$('#sv'),sx=svc.getContext('2d');
@@ -995,7 +995,7 @@ $('#cp').onclick=e=>{if(e.target.dataset.c)setColor(e.target.dataset.c)};
 const pickSV=e=>{const r=svc.getBoundingClientRect();S.hsv[1]=clamp((e.clientX-r.left)/r.width,0,1);S.hsv[2]=1-clamp((e.clientY-r.top)/r.height,0,1);setColor(hex(hsv2rgb(...S.hsv)),1)};
 svc.onpointerdown=e=>{svc.setPointerCapture(e.pointerId);pickSV(e);svc.onpointermove=pickSV};svc.onpointerup=()=>{svc.onpointermove=null;recent()};
 $('#hue').oninput=e=>{S.hsv[0]=+e.target.value;setColor(hex(hsv2rgb(...S.hsv)),1)};
-$('#hx').onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value)){setColor(e.target.value.toLowerCase());recent()}};
+$('#hx').onchange=e=>{let v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))v='#'+[...v.slice(1)].map(x=>x+x).join('');if(/^#[0-9a-f]{6}$/i.test(v)){setColor(v.toLowerCase());recent()}else e.target.value=e.target.dataset.o||S.color};$('#hx').onfocus=e=>e.target.dataset.o=e.target.value;
 ['cr','cg','cb'].forEach(id=>$('#'+id).onchange=()=>{setColor(hex(['cr','cg','cb'].map(i=>clamp(+$('#'+i).value||0,0,255))));recent()});
 $('#ca').oninput=e=>{S.a=+e.target.value;setColor($('#hx').value,1)};
 /* ---------- Settings ---------- */

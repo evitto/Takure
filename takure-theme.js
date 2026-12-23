@@ -12,7 +12,8 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e)
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const VARS=['--bg','--p','--b','--t','--a','--h','--tk','--sel','--ui'];
 const st=document.createElement('style');st.id='tkth';
-st.textContent='html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #side,html[data-ui] #home{zoom:var(--ui)}'+
+st.textContent='html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only],.tkselect,.tkselect *{-webkit-user-select:text;user-select:text}'+
+'html[data-ui] #ds,html[data-ui] #dlg>.box,html[data-ui] #top,html[data-ui] #side,html[data-ui] #home{zoom:var(--ui)}'+
  'html[data-ui] #home{height:calc(100vh/var(--ui))}html[data-ui] body.tkhome{zoom:var(--ui);min-height:calc(100vh/var(--ui))}'+
  'html[data-ui] #ds{max-width:calc(100vw/var(--ui));max-height:calc(94vh/var(--ui))}html[data-ui] #dlg>.box{max-height:calc(94vh/var(--ui));max-width:calc(100vw/var(--ui))}'+
  'html[data-ui] #sub,html[data-ui] #bp,html[data-ui] #boil,html[data-ui] #np,html[data-ui] #pp,html[data-ui] #fm,html[data-ui] #pm,html[data-ui] #cp,html[data-ui] #lm,html[data-ui] #am,html[data-ui] #cm,html[data-ui] #tm,html[data-ui] #om,html[data-ui] #xmenu{transform:scale(var(--ui));transform-origin:0 0}'+
@@ -83,5 +84,6 @@ addEventListener('pointerdown',e=>{off();if(e.pointerType!='touch'||!e.isPrimary
  t=setTimeout(()=>{t=0;if(nat>=t0)return;const el=document.elementFromPoint(x0,y0)||g;if(window.TKLongHit&&window.TKLongHit({target:g}))window.TKLongAbort(g,id);if(!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true,clientX:x0,clientY:y0,button:2,view:window})))navigator.vibrate&&navigator.vibrate(12)},450)},true);
 addEventListener('pointermove',e=>{if(t&&e.pointerId==id&&Math.hypot(e.clientX-x0,e.clientY-y0)>8)off()},true);
 for(const k of['pointerup','pointercancel'])addEventListener(k,off,true)})();
+/* like a desktop app: only text boxes and editable text can be selected */document.addEventListener('selectstart',e=>{const t=e.target,n=t&&(t.nodeType==3?t.parentElement:t);if(n&&n.closest&&n.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only],.tkselect'))return;e.preventDefault()},true);
 window.TKTheme=T;T.apply();addEventListener('DOMContentLoaded',()=>T.apply());let e0=0;addEventListener('resize',()=>{const e=T.eff(T.get().ui);if(e!=e0){e0=e;T.apply()}});
 })();

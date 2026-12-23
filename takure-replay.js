@@ -34,8 +34,8 @@ if(cur!==rec.cur){out.push(['C',cur]);rec.cur=cur}
 if(!S.doc||S.doc.id!==rec.id||S.doc.rp!==rp||!rp.on)return;
 const now=Date.now();let dt=Math.min(now-rec.t,6e5);rec.t=now;for(const e of out){rp.ev.push([dt,...e]);dt=0}
 if(out.length)save()}
-async function commit(){if(rec.q){rec.again=1;return}rec.q=1;try{do{rec.again=0;await run()}while(rec.again)}catch(e){console.error('replay',e)}finally{rec.q=0}}
-const later=()=>{if(rec&&!rec.tm)rec.tm=setTimeout(()=>{rec.tm=0;commit()},0)};
+async function commit(){if(!rec)return;if(rec.q){rec.again=1;return}rec.q=1;try{do{rec.again=0;await run()}while(rec.again)}catch(e){console.error('replay',e)}finally{rec.q=0}}
+const later=()=>{if(rec&&!rec.tm)rec.tm=setTimeout(()=>{if(rec)rec.tm=0;commit()},0)};
 /* hooks used by the core: save() (every committed change, undo and redo) and renderNow() (playhead moves) */
 window.rpSave=()=>{if(!on())return;if(!rec||rec.id!==S.doc.id)base();rec.full=1;later()};
 window.rpNav=()=>{if(!rec||rec.id!==S.doc.id||!on()||S.cur===rec.cur)return;later()};
