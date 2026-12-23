@@ -691,16 +691,17 @@ const vclipAt=(l,T)=>l.aclips.find(c=>T>=c.t-1e-6&&T<c.t+c.d-1e-6);
 function vdraw(c,l,T,d,b){const k=vclipAt(l,T),a=k&&d.aud&&d.aud[k.src];if(!a||!a.v)return;const v=vidEl(d.id+'|'+l.id+'|'+k.src,k.src,a);if(!vidSync(v,k.o+T-k.t,vplaying(),d.fps))return;const s=Math.min(d.w/v.videoWidth,d.h/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;c.globalAlpha=l.op;vxPaint(c,v,b+d.w/2,b+d.h/2,w,h,k,1,1);c.globalAlpha=1}
 async function xVid(d,T){const ps=[];for(const l of d.layers)if(l.type=='video'&&l.vis){const k=vclipAt(l,T),a=k&&d.aud[k.src];if(a&&a.v)ps.push(vidGo(vidEl(d.id+'|'+l.id+'|'+k.src,k.src,a),k.o+T-k.t))}await Promise.all(ps)}
 /* read a video file: duration, size, poster, data URL (stored in the project) and its sound (null when it has none) */
-async function vidProbe(f){const bu=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.preload='auto';
-await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error('video'));setTimeout(()=>no(new Error('timeout')),20000);v.src=bu});
-const dur=v.duration;if(!isFinite(dur)||dur<=0||!v.videoWidth)throw new Error('video');
+async function vidProbe(f){const bu=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
+/* iPad / iPhone Safari do not fetch frames for a video that is not on screen and not playing, so 'loadeddata' never comes: metadata is enough to start, then a short muted play() nudges the first frame in (ignored where it is refused). A real decode error says why (usually an HEVC / H.265 file) */
+try{await new Promise((ok,no)=>{let t=setTimeout(()=>no(new Error('timeout')),30000),m=0;const done=()=>{clearTimeout(t);ok()};v.onloadeddata=done;v.onloadedmetadata=()=>{m=1;if(v.readyState>=2)return done();v.play().then(()=>v.pause()).catch(()=>{});setTimeout(()=>{if(m&&v.videoWidth)done()},1500)};v.onerror=()=>{clearTimeout(t);no(new Error(v.error&&v.error.code==4?'codec':'video'))};v.src=bu;v.load()})}catch(e){URL.revokeObjectURL(bu);throw e}
+const dur=v.duration;if(!isFinite(dur)||dur<=0||!v.videoWidth){URL.revokeObjectURL(bu);throw new Error(v.videoWidth?'video':'codec')}
 let th='';try{await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,2500);v.currentTime=Math.min(.1,dur/2)});const W=160,H=Math.max(1,Math.round(W*v.videoHeight/v.videoWidth)),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(v,0,0,W,H);th=cv.toDataURL('image/jpeg',.6)}catch(e){}
 const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 let b=null;try{b=await actx().decodeAudioData(await f.arrayBuffer())}catch(e){}
 return{bu,dur,w:v.videoWidth,h:v.videoHeight,th,url,b}}
 const vidPickAt=cb=>{const i=document.createElement('input');i.type='file';i.accept='video/*,.mp4,.m4v,.mov,.webm,.mkv,.ogv';i.multiple=true;i.onchange=()=>{if(i.files.length)cb([...i.files])};i.click()};
 function vidPick(at){vidPickAt(fs=>vidImport(fs,at))}
-async function vidImport(files,at){if(!S.doc)return;const out=[];for(const f of files){if(f.size>VMAX){toast(f.name+' is too large (max 150 MB)');continue}try{out.push({f,...await vidProbe(f)})}catch(e){toast("Couldn't read "+f.name+'. This browser may not support its format')}}
+async function vidImport(files,at){if(!S.doc)return;const out=[];for(const f of files){if(f.size>VMAX){toast(f.name+' is too large (max 150 MB)');continue}try{out.push({f,...await vidProbe(f)})}catch(e){toast("Couldn't read "+f.name+(e&&e.message=='codec'?'. Its video codec is not supported here (HEVC / H.265 files often are); re-save it as H.264 MP4 or WebM':e&&e.message=='timeout'?'. It took too long to load; try a smaller file':'. This browser may not support its format'),5000)}}
 if(!out.length||!S.doc)return;commitFloat();snap();const d=S.doc;d.aud=d.aud||{};
 let l=at&&at.l&&at.l.type=='video'?at.l:L().type=='video'?L():[...d.layers].reverse().find(x=>x.type=='video');if(!l){l=mkLayer('Video','video');d.layers.splice(d.layers.indexOf(L())+1,0,l)}
 S.lid=l.id;let t=aq(at&&at.T!=null?at.T:S.cur/d.fps);const ids=[];

@@ -1,6 +1,6 @@
 page('audio-video','Import sound and video, adjust volume and opacity, move and resize video.',`
 <h1>Audio and Video Editing</h1>
-<p>Both apps can use sound and video. They play the formats your browser can play, such as MP3 or WAV, and MP4 or WebM.</p>
+<p>Both apps can use sound and video. They play the formats your browser can play, such as MP3 or WAV, and MP4 or WebM. A video that fails to load usually uses the HEVC (H.265) codec, which many browsers cannot decode: re-save it as H.264 MP4 or WebM and import it again.</p>
 <h2 id="import">Import</h2>
 <p>Press <strong>Import audio</strong> or <strong>Import video</strong> on the timeline toolbar, or drop files onto the timeline. A video can be up to 150 MB.</p>
 <p>In Takure Animate, <strong>Import image</strong> sits before them. It works on a raster layer and places the picture you choose at the playhead, as a movable piece on the current frame or as a new frame in an empty spot. Several pictures become consecutive frames. On a small screen the three are grouped under one <strong>Import</strong> button, in the same order.</p>
