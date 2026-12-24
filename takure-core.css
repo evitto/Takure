@@ -367,3 +367,6 @@ label[hidden]{display:none!important}
 .ctl.kfm{box-shadow:inset 3px 0 0 #8a7cff}.ctl.kfm .grip{margin-left:calc(var(--kd,0) * 10px)}
 .vxp .kfo{display:none}.vxp.kf .kfo{display:flex}
 .row[hidden]{display:none}
+/* the track grid stays visible on the current layer and on coloured layers: their tint is about as light as the grid line */
+.lane.a,.lane.col{background-image:linear-gradient(to left,#ffffff1c 1px,transparent 1px)}
+[data-theme=light] .lane.a,[data-theme=light] .lane.col{background-image:linear-gradient(to left,#00000024 1px,transparent 1px)}
