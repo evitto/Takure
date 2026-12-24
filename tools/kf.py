@@ -80,6 +80,12 @@ async def main():
         if st!=['A','B<K','K']:fails.append('drag A out below the last member '+json.dumps(st))
         await drag(pg,ids['A'],ids['K'],True);st=await pg.evaluate(DRAG_CHECK)
         if st!=['B<K','A<K','K']:fails.append('drag A back under K '+json.dumps(st))
+        # the toolbar button adds a keyframe layer
+        n=await pg.evaluate("()=>S.doc.layers.filter(l=>l.type=='kf').length")
+        has=await pg.evaluate("()=>{const b=document.querySelector('#tb [data-a=lkf]');if(!b)return false;b.click();return true}")
+        if not has:fails.append('no Add keyframe layer button in the toolbar')
+        elif await pg.evaluate("()=>S.doc.layers.filter(l=>l.type=='kf').length")!=n+1:fails.append('toolbar button does not add a keyframe layer')
+        else:await pg.evaluate('()=>undo()')
         # layer menu: Out of / Into the keyframe layer
         for m,exp in(('kfout',['A<K','K','B']),('kfin',['A<K','B<K','K'])):
             await pg.evaluate("id=>openLM(id,{left:300,right:310,top:300,bottom:320})",ids['B'])
