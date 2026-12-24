@@ -31,6 +31,17 @@ async def main():
         await run('two frames, one layer, by 2',[A,B],B,2,['1g 4F 4F','3g 2F'])
         await run('two frames, stops where gaps run out',[A,B],A,3,['1g 4F 4F','3g 2F'])
         await run('frames on two layers',[A,C],A,2,['2g 4F 1g 2F','1g 4F'])
+        # a frame at the very start has a left handle: shrinking leaves a gap, growing does nothing for it
+        async def fresh():
+            ids=await pg.evaluate(SETUP.replace("[[3,0],[2,1]]","[[3,1]]").replace("L2.clips[1].id","L2.clips[0].id"));await pg.wait_for_timeout(250)
+            return ids,await pg.evaluate("()=>S.doc.layers.find(l=>l.name=='L2').clips[0].id")
+        ids,sid=await fresh();await pg.evaluate(SEL,[sid]);await drag(pg,sid,-1);got=await pg.evaluate(SHAPE)
+        if got[1]!='1g 2F':fails.append('start frame shrink: '+json.dumps(got))
+        ids,sid=await fresh();await pg.evaluate(SEL,[sid]);await drag(pg,sid,2);got=await pg.evaluate(SHAPE)
+        if got[1]!='3F':fails.append('start frame cannot grow left: '+json.dumps(got))
+        ids,sid=await fresh();await pg.evaluate(SEL,[sid,ids['a'],ids['b']]);await drag(pg,ids['a'],1);got=await pg.evaluate(SHAPE)
+        if got!=['3g 3F 3F','3F']:fails.append('start frame stays while others grow: '+json.dumps(got))
+        ids=await pg.evaluate(SETUP);await pg.wait_for_timeout(250);A,B,C=ids['a'],ids['b'],ids['c']
         await pg.evaluate(SEL,[A,B]);await drag(pg,A,-1);got=await pg.evaluate(SHAPE)
         tot=lambda s:sum(int(t[:-1]) for t in s.split())
         if not(got[0].count('F')==2 and all(int(t[:-1])==1 for t in got[0].split() if t.endswith('F')) and tot(got[0])==9):fails.append('shrink both: '+json.dumps(got))
