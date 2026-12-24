@@ -245,9 +245,12 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fm'))hideFM()
 /* stretch a frame from its left edge: growing pushes the earlier frames left until a gap absorbs them (so it stops when there is no gap left before it); shrinking leaves a gap before the frame */
 function leftRoom(l,c){let r=0;for(const k of l.clips){if(k===c)break;if(!k.f)r+=k.d}return r}
 function setLeft(l,c,n){const f=l.clips;let i=f.indexOf(c);if(n>0){let need=n,j=i-1;while(need>0&&j>=0){if(!f[j].f){const q=Math.min(need,f[j].d);f[j].d-=q;need-=q;if(f[j].d<=0){f.splice(j,1);i--}}j--}c.d+=n-need}else if(n<0){const m=Math.min(-n,c.d-1);if(m>0){c.d-=m;f.splice(i,0,mkClip(null,m))}}norm(l)}
-function stretchLeft(e,l,ce){const c=l.clips.find(x=>x.id==ce.dataset.c);if(!c||c.cy)return;const x0=e.clientX,lo=-(c.d-1),hi=leftRoom(l,c);let n=0;S.cd=1;
-const show=()=>{const t={clips:l.clips.map(k=>({id:k.id,d:k.d,f:k.f}))};setLeft(t,t.clips.find(k=>k.id==c.id),n);let s=0;for(const k of t.clips){const el=k.f&&$(`#tl .clip[data-c="${k.id}"]`);if(el){el.style.left=`calc(${s} * var(--cw,22px))`;el.style.width=`calc(${k.d} * var(--cw,22px) - 1px)`}s+=k.d}};
-onDoc(ev=>{const v=clamp(Math.round((x0-ev.clientX)/S.cw),lo,hi);if(v!=n){n=v;show()}},()=>{S.cd=0;if(n){snap();setLeft(l,c,n);fixN();change()}else tl()})}
+/* with a multi selection every selected frame (on any layer) grows or shrinks by the same number of frames; growing stops when the earlier gaps cannot give every one of them that many (frames at the very start have no left handle and stay out) */
+function leftMulti(set,n,tmp){const by=new Map();for(const x of set){if(!by.has(x.l))by.set(x.l,[]);by.get(x.l).push(x.c)}let ok=true;for(const[ly,cs]of by){const t=tmp?{clips:ly.clips.map(k=>({id:k.id,d:k.d,f:k.f}))}:ly;for(const c of cs){const k=tmp?t.clips.find(q=>q.id==c.id):c,d0=k.d;setLeft(t,k,n);if(n>0&&k.d!=d0+n)ok=false}if(tmp&&tmp!==1)tmp.push([ly,t])}return ok}
+function stretchLeft(e,l,ce){const c=l.clips.find(x=>x.id==ce.dataset.c);if(!c||c.cy)return;const x0=e.clientX;let n=0;S.cd=1;
+const set=S.csel.has(c.id)&&S.csel.size>1?selected().filter(x=>!x.l.locked&&!x.c.cy&&x.t>0):[{l,c}];if(!set.length){S.cd=0;return}const lo=-Math.min(...set.map(x=>x.c.d-1));let hi=0;while(hi<400&&leftMulti(set,hi+1,1))hi++;
+const show=()=>{const out=[];leftMulti(set,n,out);for(const[,t]of out){let s=0;for(const k of t.clips){const el=k.f&&$(`#tl .clip[data-c="${k.id}"]`);if(el){el.style.left=`calc(${s} * var(--cw,22px))`;el.style.width=`calc(${k.d} * var(--cw,22px) - 1px)`}s+=k.d}}};
+onDoc(ev=>{const v=clamp(Math.round((x0-ev.clientX)/S.cw),lo,hi);if(v!=n){n=v;show()}},()=>{S.cd=0;if(n){snap();leftMulti(set,n,0);for(const ly of new Set(set.map(x=>x.l)))norm(ly);fixN();change()}else tl()})}
 function stretch(e,l,ce){const c=l.clips.find(x=>x.id==ce.dataset.c),x0=e.clientX,d0=c.d;let dd=0;S.cd=1;
 const set=S.csel.has(c.id)&&S.csel.size>1?selected().filter(x=>!x.l.locked):[{l,c}],ls=[...new Set(set.map(x=>x.l))];
 const preview=()=>{for(const ly of ls){const t={clips:ly.clips.map(k=>({id:k.id,d:k.d,f:k.f}))};for(const x of set)if(x.l===ly){const k=t.clips.find(q=>q.id==x.c.id);setDur(t,k,x.c.d+dd)}
