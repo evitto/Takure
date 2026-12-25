@@ -778,6 +778,33 @@ function vxfBegin(){const l=L(),f=fa(l,S.cur);if(!f||l.locked||!l.vis||cyBlock()
 const cur=clipAt(l,S.cur);if(!g&&cur&&S.csel.has(cur.id))sts=[...new Set(S.doc.layers.filter(m=>m.type=='vector'&&m.vis&&!m.locked).flatMap(m=>m.clips.filter(c=>S.csel.has(c.id)&&c.f).flatMap(c=>c.f.strokes)).concat(f.strokes))];
 sts=sts.filter(s=>s.k&&s.k.length);const b=sts.length&&vBoxT(sts);if(!b)return false;const q0=vQ(b);snap();
 S.xf={vec:{f,ini:sts.map(st=>({st,k:st.k})),ent:S.hist[S.hist.length-1]},q0,q:q0.map(p=>[...p]),m:null};render();return true}
+/* Apply keyframes (keyframe layer menu): bake the poses of the keyframe layer and of every keyframe layer inside it into the frames of the layers inside, then remove those keyframe layers (the layers move up into the layer it was in). A frame that is held over frames where the pose changes is divided into runs of equal pose: one new frame per run, a clip whose pose never changes keeps its single frame. Raster frames are redrawn through the matrix (bitmap resampled once), vector strokes get their nodes moved, their width scaled and their opacity multiplied. The opacity of the keyframe layers goes into the frames too (for vector it multiplies each stroke). Not for video layers or cycles. */
+const matSame=(p,q)=>Math.abs(p.m.a-q.m.a)+Math.abs(p.m.b-q.m.b)+Math.abs(p.m.c-q.m.c)+Math.abs(p.m.d-q.m.d)<1e-6&&Math.abs(p.m.e-q.m.e)+Math.abs(p.m.f-q.m.f)<1e-3&&Math.abs(p.a-q.a)<1e-4,
+matId=p=>matSame(p,{m:new DOMMatrix(),a:1});
+async function kfApply(id){if(S.play)play();cyDone();commitFloat();const d0=S.doc,K=d0.layers.find(x=>x.id==id);if(!K||K.type!='kf')return;
+const sub=kfDesc(d0,K),leaves=sub.filter(x=>x.type!='kf'),kfs=sub.filter(x=>x.type=='kf');
+if(leaves.some(x=>x.type=='video'))return note('Keyframes cannot be applied to a video layer: take it out of the keyframe layer first');
+if(kfs.some(x=>!x.vis))return note('Show the keyframe layers first');
+if(leaves.some(x=>x.locked))return note('Unlock the layers first');
+if(leaves.some(x=>x.clips.some(c=>c.cy)))return note('Break the cycles first');
+/* the matrices of every frame of every clip, the runs, and the decoded bitmaps; nothing is changed until all of it is ready */
+const plan=[],srcs=new Map();
+for(const m of leaves){const full=kfChain(d0,m),ch=full.slice(full.indexOf(K));let t=0;const clips=[];
+ for(const c of m.clips){const ms=[];for(let i=0;i<c.d;i++)ms.push(kfMat(d0,ch,t+i));const empty=!c.f||(m.type=='raster'?!c.f.img:!c.f.strokes.length);
+  if(!empty&&!ms.every(q=>matId(q))){const runs=[];for(let i=0;i<ms.length;i++){if(runs.length&&matSame(runs[runs.length-1].q,ms[i]))runs[runs.length-1].d++;else runs.push({d:1,q:ms[i]})}clips.push({c,runs});
+   if(m.type=='raster'&&!srcs.has(c.f.img)){let im=img(c.f.img);if(!im||!im.complete||!im.naturalWidth){im=new Image();im.src=c.f.img;try{await im.decode()}catch(e){}}srcs.set(c.f.img,im)}}
+  t+=c.d}
+ plan.push({m,clips})}
+if(S.doc!==d0||!d0.layers.includes(K))return;
+snap();const W=CW(),H=CH();
+for(const{m,clips}of plan)for(const{c,runs}of clips){const i=m.clips.indexOf(c),out=[];
+ for(const r of runs){const f=JSON.parse(JSON.stringify(c.f));f.id=uid();
+  if(m.type=='raster'){const im=srcs.get(c.f.img);if(im){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.setTransform(r.q.m);x.globalAlpha=Math.min(1,Math.max(0,r.q.a));x.drawImage(im,0,0);f.img=cv.toDataURL();img(f.img)}}
+  else{const fx=(x,y)=>{const p=r.q.m.transformPoint({x,y});return[p.x,p.y]},z=Math.sqrt(Math.abs(r.q.m.a*r.q.m.d-r.q.m.b*r.q.m.c));for(const st of f.strokes){if(st.k&&st.k.length)st.k=vmap(st.k,fx);st.s=(st.s||0)*z;st.o=(st.o==null?1:st.o)*Math.min(1,Math.max(0,r.q.a))}}
+  out.push(mkClip(f,r.d))}
+ m.clips.splice(i,1,...out)}
+const dead=new Set(kfs);for(const m of leaves){if(dead.has(S.doc.layers.find(x=>x.id==m.p)||{})){if(K.p)m.p=K.p;else delete m.p}}
+S.doc.layers=S.doc.layers.filter(x=>!dead.has(x));kfFix(S.doc);S.csel=new Set();S.lid=(leaves[leaves.length-1]||S.doc.layers[0]).id;fixN();syncWork();change()}
 /* Alt-drag with the Transform tool: leave a copy of what is in the box as it is now */
 function xfLeave(q0){const x=S.xf;if(x.vec){vxfApply();const sts=x.vec.ini.map(t=>t.st);vLeaveCopies(sts);x.vec.dup=1;vdStart(x.vec.f,sts,q0)}
 else{warp(work.getContext('2d'),x.c,x.q);for(const m of x.multi||[])warp(m.rest.getContext('2d'),m.c,x.q);S.rd=null}}
