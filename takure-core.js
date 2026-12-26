@@ -222,13 +222,13 @@ function kfOut(l){const d=S.doc,g=l.p&&d.layers.find(x=>x.id==l.p);if(!g)return 
 /* the playhead on a camera layer is not tied to frames: S.cf is its time in (fractional) frames; it only counts while it rounds to the current frame and the camera layer is the current one */
 const camNow=()=>{const l=S.doc&&L();return S.cf!=null&&isKL(l)&&Math.round(S.cf)==S.cur?S.cf:S.cur};
 function camGo(f){f=Math.max(0,f);cfKeep();S.cf=f;S.cur=Math.round(f);syncWork();render();paintTL(1)}
-let XCAM=true/* export: false leaves the camera out (Use camera unticked) */;const camAt=(l,T)=>{let o=null;const tol=Number.isInteger(T)?.5:5/S.cw;for(const k of l.keys||[])if(Math.abs(k.f-T)<tol&&(!o||Math.abs(k.f-T)<Math.abs(o.f-T)))o=k;return o},camRun=()=>{const l=S.doc&&camLayer(S.doc);return!!(l&&l.vis&&(l.keys||[]).length>1)};
+let XCAM=true/* export: false leaves the camera out (Use camera unticked) */;const camAt=(l,T)=>{let o=null;const tol=Number.isInteger(T)?.5:5/S.cw;for(const k of l.keys||[])if(Math.abs(k.f-T)<tol&&(!o||Math.abs(k.f-T)<Math.abs(o.f-T)))o=k;return o},camRun=()=>{const l=S.doc&&camLayer(S.doc);return!!(l&&l.vis&&!l.off&&(l.keys||[]).length>1)};
 const camSize=(d,l)=>[l.cw||d.w,l.ch||d.h],camKeys=l=>(l.keys||[]).slice().sort((a,b)=>a.f-b.f).map(k=>({s:k.f,cam:k.cam,c:k}));
 /* handles of each key's path: [x,y] offsets, the out handle is +h and the in handle -h. An ease key has them from its neighbours (Catmull-Rom) unless it has its own cam.h (Handles switched on); a linear key is a corner without handles */
 const camAuto=(ks,i)=>{const P=ks[i].cam,a=ks[i-1],b=ks[i+1];if(!a&&!b)return[0,0];const x=P.px||0,y=P.py||0,ax=a?a.cam.px||0:x,ay=a?a.cam.py||0:y,bx=b?b.cam.px||0:x,by=b?b.cam.py||0:y,q=a&&b?6:3;return[(bx-ax)/q,(by-ay)/q]},
 camHan=ks=>ks.map((k,i)=>k.cam.m=='linear'?[0,0]:k.cam.h?[k.cam.h[0],k.cam.h[1]]:camAuto(ks,i));
 /* the pose at time T (whole or part frames): the key before it up to the next one. A linear key moves at constant speed to the next key, an ease key starts and ends gently (cam.eo===0: it leaves its key at full speed; the next key's cam.ei===0: it arrives at full speed); before the first and after the last key the camera holds */
-function camOf(d,T,l){l=l||camLayer(d);if(!l||!l.vis)return null;const[cw,ch]=camSize(d,l),r=k=>k&&{...k,cw,ch},ks=camKeys(l);if(!ks.length)return null;let i=-1;for(let j=0;j<ks.length;j++)if(ks[j].s<=T)i=j;
+function camOf(d,T,l){l=l||camLayer(d);if(!l||!l.vis||l.off)return null;/* off: the camera layer is switched off (the button in the timeline), the scene plays as if it had no camera */const[cw,ch]=camSize(d,l),r=k=>k&&{...k,cw,ch},ks=camKeys(l);if(!ks.length)return null;let i=-1;for(let j=0;j<ks.length;j++)if(ks[j].s<=T)i=j;
 const a=ks[Math.max(i,0)],b=ks[i+1],k=a.cam;if(i<0||!b)return r({...CAM0,...k});
 const H=camHan(ks),x0=k.px||0,y0=k.py||0,x1=b.cam.px||0,y1=b.cam.py||0,ha=H[i],hb=H[i+1];let u=(T-a.s)/(b.s-a.s);if(k.m!='linear'){const p1=k.eo===0?1/3:0,p2=b.cam.ei===0?2/3:1,v=1-u;u=3*v*u*u*p2+u*u*u+3*v*v*u*p1}
 const bz=(p0,p1,p2,p3)=>{const v=1-u;return v*v*v*p0+3*v*v*u*p1+3*v*u*u*p2+u*u*u*p3},z0=k.sc||1,z1=b.cam.sc||1;
@@ -591,7 +591,7 @@ const[f,tau]=BW.tasks[BW.i++];BOILAT=tau;vecFrame(c,f)}}finally{BOILAT=at}},200)
 /* selection + transform handles are drawn at screen resolution on their own canvas so they stay crisp at any zoom */
 function overlay(){const c=$('#ovc');if(!c||!S.doc)return;const dpr=devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;if(c.width!=Math.round(w*dpr)||c.height!=Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
 const o=c.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,c.width,c.height);o.setLineDash([]);
-if(S.cv==2)camBox(o,dpr,w,h);if(S.cv)return;camOv(o,dpr,w,h);
+if(S.cv==2&&!S.play)camBox(o,dpr,w,h);if(S.cv)return;camOv(o,dpr,w,h);
 /* canvas center mark: a small crosshair, dark halo under a white line so it shows on any color */if(CEN){o.save();o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.beginPath();o.moveTo(-14,0);o.lineTo(14,0);o.moveTo(0,-14);o.lineTo(0,14);o.lineWidth=3;o.strokeStyle='rgba(0,0,0,.55)';o.stroke();o.lineWidth=1;o.strokeStyle='rgba(255,255,255,.95)';o.stroke();o.restore()}
 {const q=!S.play&&!S.xf&&!S.sel?vxQS():null;if(q){o.setTransform(dpr,0,0,dpr,0,0);o.translate(w/2+S.px,h/2+S.py);o.rotate((S.rot||0)*Math.PI/180);o.scale(S.flip?-S.z:S.z,S.z);o.translate(-CW()/2,-CH()/2);drawXf(o,q,S.z);return}}
 if(window.vecOv&&vecOv(o,dpr,w,h))return;
@@ -1135,7 +1135,7 @@ const cdEnd=e=>{if(!CD||e.pointerId!=CD.id)return;const{m,w,l}=CD;CD=null;if(m)c
 /* the handle: drag a layer up or down the list to reorder it (what is inside a keyframe layer goes with it) */
 let RD=null;const rdMark=(r,a)=>{$$('#cep_l .dt,#cep_l .db').forEach(x=>x.classList.remove('dt','db'));if(r)r.classList.add(a?'db':'dt')};
 $('#cep_l').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-g]'),r=g&&g.closest('.cpr');if(!r||e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);RD={id:e.pointerId,row:r,m:0,to:null,after:0};r.classList.add('drag')});
-$('#cep_l').addEventListener('pointermove',e=>{if(!RD||e.pointerId!=RD.id)return;RD.m=1;const rs=$$('#cep_l .cpr:not(.cam)'),y=e.clientY;let to=null,after=0;for(const r of rs){const q=r.getBoundingClientRect();if(y<q.top+q.height/2){to=r;break}to=r;after=1}RD.to=to===RD.row?null:to;RD.after=after;rdMark(RD.to,after)});
+$('#cep_l').addEventListener('pointermove',e=>{if(!RD||e.pointerId!=RD.id)return;RD.m=1;const rs=$$('#cep_l .cpr:not(.cam)'),y=e.clientY;let to=null,after=0;for(const r of rs){const q=r.getBoundingClientRect();if(y<q.top+q.height/2){to=r;after=0;break}to=r;after=1}RD.to=to===RD.row?null:to;RD.after=after;rdMark(RD.to,after)});
 const rdEnd=e=>{if(!RD||e.pointerId!=RD.id)return;const x=RD;RD=null;rdMark(null);x.row.classList.remove('drag');if(e.type=='pointerup'&&x.m&&x.to)cepMove(x.row.dataset.l,x.to.dataset.l,x.after)};$('#cep_l').addEventListener('pointerup',rdEnd);$('#cep_l').addEventListener('pointercancel',rdEnd);
 /* drag by the title */
 let DG=null;$('.cph',P).addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,label,input'))return;e.preventDefault();P._lim=null;P._free=1;$('.cph',P).setPointerCapture(e.pointerId);DG={id:e.pointerId,x:e.clientX,y:e.clientY,px:P._x,py:P._y}});

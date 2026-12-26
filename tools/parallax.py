@@ -40,6 +40,9 @@ B.z=0;B.keep=0;
 ok('at key 0 nothing moves',near(px(0,380,220),BLUE)&&near(px(0,120,120),RED));
 // rotation reaches every layer in full
 K.keys[1].cam={px:0,py:0,sc:1,rot:90,ei:0,eo:0};{const a=camDepth(S.doc,A);A.z=500;ok('rot same',true);const p=px(12,320+(180-120),180-(320-120)*-1);A.z=0}
+// camera off: the scene plays as if it had no camera; the box of Stage view is not drawn while playing
+{const kb=K.keys[1].cam;K.keys[1].cam={px:100,py:0,sc:1,rot:0,ei:0,eo:0};ok('on: moved',near(px(12,20,120),RED));K.off=1;ok('off: no camera',near(px(12,120,120),RED)&&camOf(S.doc,12)===null);K.off=0;K.keys[1].cam=kb;
+S.cv=2;S.cur=12;K.keys[1].cam={px:100,py:0,sc:1,rot:0,ei:0,eo:0};const oc=document.querySelector('#ovc'),has=()=>{const g=oc.getContext('2d'),q=g.getImageData(0,0,oc.width,oc.height).data;for(let i=3;i<q.length;i+=4)if(q[i])return true;return false};overlay();ok('stage view draws the camera box',has());S.play=true;overlay();ok('no box while playing',!has());S.play=false;S.cv=0;K.keys[1].cam=kb;overlay()}
 // delete: layer only keeps the members
 S.lsel=new Set();S.lid=K.id;snap();removeKfOnly([K.id]);ok('delete camera only',!S.doc.layers.some(l=>l.type=='camera')&&S.doc.layers.length==3&&!A.p&&!B.p);undo();
 const G=id=>S.doc.layers.find(l=>l.id==id);ok('undo restores',!!G(K.id)&&G(A.id).p==K.id);
@@ -65,6 +68,22 @@ async def main():
         await pg.goto(URL);await pg.wait_for_timeout(400)
         r=await pg.evaluate(JS);fails=list(r['failures'])
         ids=await pg.evaluate('()=>window.__ids')
+        # the camera on / off button in the timeline, left of the lock
+        order=await pg.evaluate("()=>[...document.querySelectorAll('#tl .ctl[data-l=\"'+S.doc.layers.find(l=>l.type=='camera').id+'\"] button[data-a]')].map(b=>b.dataset.a).join()")
+        if 'camoff,llock' not in order:fails.append('camera button not left of the lock: '+order)
+        await pg.evaluate("()=>document.querySelector('#tl button[data-a=camoff]').click()")
+        if not await pg.evaluate("()=>!!S.doc.layers.find(l=>l.type=='camera').off"):fails.append('camera button did not turn the camera off')
+        await pg.evaluate("()=>undo()")
+        # dragging a handle: the drop mark is on the row under the pointer, not further down
+        hb=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] [data-g]').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['B'])
+        ra=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"]').getBoundingClientRect();return[r.top,r.bottom]}",ids['A'])
+        await pg.mouse.move(*hb);await pg.mouse.down();await pg.mouse.move(hb[0],hb[1]+2)
+        m0=await pg.evaluate("()=>!!document.querySelector('#cep .dt,#cep .db')")
+        await pg.mouse.move(hb[0],ra[0]+4)
+        m1=await pg.evaluate("()=>{const x=document.querySelector('#cep .dt,#cep .db');return x&&[x.dataset.l,x.classList.contains('dt')]}")
+        await pg.mouse.up()
+        if m0:fails.append('drop mark at the grab point')
+        if m1!=[ids['A'],True]:fails.append('drop mark when moving to the top of the row above: '+str(m1))
         # tap the depth box and type a value
         box=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] .bx').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['A'])
         await pg.mouse.click(*box);await pg.keyboard.type('700');await pg.keyboard.press('Enter');await pg.wait_for_timeout(100)
