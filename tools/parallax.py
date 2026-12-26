@@ -22,7 +22,8 @@ K.keys.push({id:uid(),f:12,cam:{px:100,py:0,sc:1,rot:0,ei:0,eo:0}});
 ok('z0 A',near(px(12,20,120),RED)&&near(px(12,120,120),WH),px(12,20,120));ok('z0 C (outside, follows the camera)',near(px(12,420,70),[0,170,0,255]),px(12,420,70));
 // depth: z = F -> k .5 -> moves 50
 A.z=500;ok('far A moves half',near(px(12,70,120),RED)&&near(px(12,20,120),WH),px(12,70,120));
-A.z=-250;/* k = 500/250 = 2 */ok('near A moves double',near(px(12,-80+0,120),[0,0,0,0])||true);
+// Director view: the world stays put, layers at depth sit where the camera sees them relative to the focal plane (A at z 500 is 50 to the right), no clip
+S.cv=2;S.cur=12;{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);const q=(x,y)=>[...g.getImageData(x,y,1,1).data];ok('director: A shifted by its depth',near(q(170,120),RED)&&q(120,120)[3]<20,[q(170,120),q(120,120)]);ok('director: z0 layer not moved',near(q(380,220),BLUE),q(380,220));ok('director: C unclipped and not moved',near(q(520,70),[0,170,0,255]),q(520,70))}S.cv=0;
 A.z=-250;{const k=camDepth(S.doc,A);ok('k near',Math.abs(k.k-2)<1e-6,k)}
 A.z=0;ok('depth of a free layer is null',camDepth(S.doc,C)===null);
 // zoom: B's centre is (380,220); sc .5 = zoom 2 about (320,180)
@@ -46,7 +47,7 @@ const names=[...P.querySelectorAll('.cpr .cpn')].map(x=>x.textContent);ok('rows:
 // FOV edit
 {const i=document.querySelector('#cep_f');i.value=1000;i.dispatchEvent(new Event('change',{bubbles:true}));ok('fov set',G(K.id).fov==1000,G(K.id).fov);undo();ok('fov undo',!G(K.id).fov||G(K.id).fov==500,G(K.id).fov);redo();ok('fov redo',G(K.id).fov==1000)}
 // depth edit
-{const z=P.querySelector('.cpr[data-l="'+A.id+'"] [data-z]');z.value=400;z.dispatchEvent(new Event('change',{bubbles:true}));ok('depth set',G(A.id).z==400,G(A.id).z);undo();ok('depth undo',!G(A.id).z);redo();ok('depth redo',G(A.id).z==400)}
+{const z=G(A.id);snap();z.z=400;change();ok('depth set',G(A.id).z==400)}
 {const k=P.querySelector('.cpr[data-l="'+A.id+'"] [data-keep]');k.checked=true;k.dispatchEvent(new Event('change',{bubbles:true}));ok('keep set',G(A.id).keep==1)}
 // saved with the project
 {const j=JSON.parse(docJSON(S.doc));const ja=j.layers.find(l=>l.id==A.id),jk=j.layers.find(l=>l.type=='camera');ok('saved',ja.z==400&&ja.keep==1&&jk.fov==1000)}
@@ -60,6 +61,21 @@ async def main():
         await pg.goto(URL);await pg.wait_for_timeout(400)
         r=await pg.evaluate(JS);fails=list(r['failures'])
         ids=await pg.evaluate('()=>window.__ids')
+        # tap the depth box and type a value
+        box=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] .bx').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['A'])
+        await pg.mouse.click(*box);await pg.keyboard.type('700');await pg.keyboard.press('Enter');await pg.wait_for_timeout(100)
+        if await pg.evaluate("id=>S.doc.layers.find(l=>l.id==id).z",ids['A'])!=700:fails.append('tap and type depth')
+        await pg.evaluate('()=>undo()')
+        if await pg.evaluate("id=>S.doc.layers.find(l=>l.id==id).z",ids['A'])!=400:fails.append('typed depth undo')
+        # reorder with the handle: A (above B) dragged under B
+        h=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] [data-g]').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['A'])
+        t=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"]').getBoundingClientRect();return r.bottom-3}",ids['B'])
+        await pg.mouse.move(*h);await pg.mouse.down();await pg.mouse.move(h[0],h[1]+8);await pg.mouse.move(h[0],t);await pg.mouse.up();await pg.wait_for_timeout(150)
+        o=await pg.evaluate("()=>S.doc.layers.map(l=>l.name).join()")
+        if o!='C,A,B,Camera':fails.append('reorder '+o)
+        rows=await pg.evaluate("()=>[...document.querySelectorAll('#cep .cpr .cpn')].map(x=>x.textContent).join()")
+        if rows!='Camera,B,A':fails.append('rows after reorder '+rows)
+        await pg.evaluate('()=>undo()')
         # scrub drag on the depth box
         box=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] .bx').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['B'])
         await pg.mouse.move(*box);await pg.mouse.down();await pg.mouse.move(box[0],box[1]-10);await pg.mouse.move(box[0],box[1]-30);await pg.mouse.up();await pg.wait_for_timeout(150)
@@ -78,10 +94,19 @@ async def main():
         r2=await pg.evaluate("()=>{const r=document.querySelector('#cep').getBoundingClientRect();return[r.right<=innerWidth+1,r.bottom<=innerHeight+1]}")
         if not all(r2):fails.append('panel passed the right / bottom edge '+str(r2))
         # camera view toggle and close
-        await pg.evaluate("()=>{const c=document.querySelector('#cep_v');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}")
-        if not await pg.evaluate('()=>!!S.cv'):fails.append('Camera view tickbox did not turn the view on')
+        for v in (1,2,0):
+            await pg.evaluate("v=>{const c=document.querySelector('#cep_v');c.value=v;c.dispatchEvent(new Event('change',{bubbles:true}))}",v)
+            if await pg.evaluate('()=>S.cv||0')!=v:fails.append('View select '+str(v))
+        await pg.evaluate("()=>camView()");await pg.evaluate("()=>camView()")
+        if await pg.evaluate("()=>[S.cv,document.querySelector('#cep_v').value]")!=[2,'2']:fails.append('V cycles off > camera > director')
+        await pg.evaluate("()=>camView()")
         await pg.evaluate("()=>document.querySelector('#cep .cpx').click()")
         if not await pg.evaluate("()=>document.querySelector('#cep').hidden"):fails.append('close button')
+        # closing the project closes the window
+        await pg.evaluate("id=>camEdit(id)",ids['K']);await pg.evaluate("()=>showHome()");await pg.wait_for_timeout(300)
+        if not await pg.evaluate("()=>document.querySelector('#cep').hidden"):fails.append('window stays open after the project closes')
+        await pg.goto(URL);await pg.wait_for_timeout(300)
+        await pg.evaluate(JS);await pg.evaluate("()=>{const K=S.doc.layers.find(l=>l.type=='camera');camEdit(K.id)}")
         # window too small: it still fits
         await pg.set_viewport_size({'width':360,'height':640});await pg.evaluate("id=>camEdit(id)",ids['K']);await pg.wait_for_timeout(150)
         r3=await pg.evaluate("()=>{const r=document.querySelector('#cep').getBoundingClientRect();return[r.left>=-1,r.top>=-1,r.right<=innerWidth+1,r.bottom<=innerHeight+1]}")
