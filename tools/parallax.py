@@ -84,6 +84,15 @@ async def main():
         await pg.mouse.up()
         if m0:fails.append('drop mark at the grab point')
         if m1!=[ids['A'],True]:fails.append('drop mark when moving to the top of the row above: '+str(m1))
+        # Stage view: the camera can still be edited (moved by its box), drawing on layers is off
+        await pg.evaluate("()=>{const K=S.doc.layers.find(l=>l.type=='camera');S.lid=K.id;S.lsel=new Set();S.cur=0;S.cf=null;S.cv=2;tl();ui();render()}");await pg.wait_for_timeout(300)
+        if not await pg.evaluate("()=>!!camItem()"):fails.append('no camera box to edit in Stage view')
+        before=await pg.evaluate("()=>S.doc.layers.find(l=>l.type=='camera').keys[0].cam.px")
+        c=await pg.evaluate("()=>{const r=document.querySelector('#stage').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}")
+        c=[c[0]-380,c[1]];await pg.mouse.move(*c);await pg.mouse.down();await pg.mouse.move(c[0]+20,c[1]);await pg.mouse.move(c[0]+60,c[1]);await pg.mouse.up();await pg.wait_for_timeout(150)
+        after=await pg.evaluate("()=>S.doc.layers.find(l=>l.type=='camera').keys[0].cam.px")
+        if abs(after-before)<5:fails.append('dragging the camera box in Stage view did not move the camera '+str([before,after]))
+        await pg.evaluate("()=>{undo();S.cv=0;ui();render()}")
         # tap the depth box and type a value
         box=await pg.evaluate("id=>{const r=document.querySelector('#cep .cpr[data-l=\"'+id+'\"] .bx').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",ids['A'])
         await pg.mouse.click(*box);await pg.keyboard.type('700');await pg.keyboard.press('Enter');await pg.wait_for_timeout(100)
