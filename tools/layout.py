@@ -26,6 +26,7 @@ CASES=[
  ('takure-animate.html','Animate node tool','async()=>{'+OPEN+"addLayer('vector');tool('node');renderNow()}",AN,AF),
  ('takure-animate.html','Animate fill tool','async()=>{'+OPEN+"tool('fill');renderNow()}",AN,AF),
  ('takure-animate.html','Animate select tool','async()=>{'+OPEN+"tool('select');renderNow()}",AN,AF),
+ ('takure-animate.html','Animate keyframe layer','async()=>{'+OPEN+"addLayer('kf');renderNow();vxUpd()}",AN,AF),
  ('takure-animate.html','Animate brush panel','async()=>{'+OPEN+"document.querySelector('#bsel').click()}",AN,AF),
  ('takure-animate.html','Animate settings','async()=>{'+OPEN+'openSettings()}','dialog[open],#ds .sb','dialog[open]'),
  ('takure-movie-maker.html','Movie home','()=>{}','#hv,#hset,#nw,button','#hv,#hset'),
