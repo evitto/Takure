@@ -30,6 +30,8 @@ CASES=[
  ('takure-animate.html','Animate edit camera panel','async()=>{'+OPEN+"S.lid=S.doc.layers[S.doc.layers.length-1].id;S.lsel=new Set();addLayer('camera',null,[S.doc.w,S.doc.h]);const K=S.doc.layers.find(l=>l.type=='camera');for(const l of S.doc.layers)if(l!==K)l.p=K.id;kfFix(S.doc);camEdit(K.id);renderNow();vxUpd();await new Promise(r=>setTimeout(r,200))}",AN+',#cep',AF+',#cep'),
  ('takure-animate.html','Animate brush panel','async()=>{'+OPEN+"document.querySelector('#bsel').click()}",AN,AF),
  ('takure-animate.html','Animate settings','async()=>{'+OPEN+'openSettings()}','dialog[open],#ds .sb','dialog[open]'),
+ ('takure-animate.html','Animate settings export','async()=>{'+OPEN+"openSettings();setTab('Export')}",'dialog[open],#ds .sb','dialog[open]'),
+ ('takure-animate.html','Animate export dialog','async()=>{'+OPEN+"showHome();await new Promise(r=>setTimeout(r,400));openExport(d.id,'scene')}",'dialog[open]','dialog[open]'),
  ('takure-movie-maker.html','Movie home','()=>{}','#hv,#hset,#nw,button','#hv,#hset'),
  ('takure-movie-maker.html','Movie workspace','async()=>{'+OPEN.replace("bl:0,","").replace("fps:24,bg:'#fff'","fps:24")+'}','#top,#mvb,#sub,#cp,.vxp,dialog[open]','#sub,#cp,.vxp,#top,#mvb'),
  ('takure-paint.html','Paint home','()=>{}','#hv,#hset,#nw,button','#hv,#hset'),
