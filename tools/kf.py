@@ -124,6 +124,11 @@ P.querySelector('[data-k=reset]').click();k=S.doc.layers.find(l=>l.id==K.id).key
 undo();ok('undo reset',key().skx==80,key());
 // the box follows the pose (corner positions with skew)
 S.cur=0;const q=camItem().q;ok('box exists',q.length==4);
+// keys and the seeker reach the very start of the track (-0.5 = left edge of the first frame)
+ok('snap reaches the start',camSnap(-3,false)==-.5);camGo(-3);ok('seeker at the very start',S.cf==-.5&&S.cur==0&&camNow()==-.5,[S.cf,S.cur]);
+{const L2=S.doc.layers.find(l=>l.id==K.id);camAdd(-.5);const k0=L2.keys.find(k=>k.f==-.5);ok('key at the very start',!!k0,L2.keys.map(k=>k.f));
+ tl();const el=document.querySelector('#tl .ctl[data-l="'+K.id+'"]');const lane=document.querySelector('#tl .lane[data-l="'+K.id+'"]')||[...document.querySelectorAll('#tl .lane')].find(x=>x.dataset.l==K.id);const ke=lane&&lane.querySelector('.key[data-k="'+(k0&&k0.id)+'"]');ok('key drawn at the left edge',!!ke&&Math.abs(ke.getBoundingClientRect().left+ke.getBoundingClientRect().width/2-lane.getBoundingClientRect().left)<2,ke&&[ke.getBoundingClientRect().left,lane.getBoundingClientRect().left]);
+ L2.keys=L2.keys.filter(k=>k!==k0);S.cf=null}
 // video clip panel keeps its own fields (the new ones stay hidden)
 P.querySelector('[data-k=lk]').click();return F}'''
 async def main():
