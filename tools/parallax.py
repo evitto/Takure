@@ -79,6 +79,9 @@ async def main():
         # the camera on / off button in the timeline, left of the lock
         order=await pg.evaluate("()=>[...document.querySelectorAll('#tl .ctl[data-l=\"'+S.doc.layers.find(l=>l.type=='camera').id+'\"] button[data-a]')].map(b=>b.dataset.a).join()")
         if 'camoff,llock' not in order:fails.append('camera button not left of the lock: '+order)
+        # fold / unfold button on the camera row hides and shows its layers
+        fo=await pg.evaluate("()=>{const K=S.doc.layers.find(l=>l.type=='camera'),m=S.doc.layers.find(l=>l.p==K.id),row=()=>document.querySelector('#tl .row[data-r=\"'+m.id+'\"]');const b=document.querySelector('#tl .ctl[data-l=\"'+K.id+'\"] [data-a=kfold]');if(!b)return'no button';const v0=row().hidden;b.click();const h=row().hidden;document.querySelector('#tl .ctl[data-l=\"'+K.id+'\"] [data-a=kfold]').click();return[v0,h,row().hidden].join()}")
+        if fo!='false,true,false':fails.append('camera fold button: '+fo)
         await pg.evaluate("()=>document.querySelector('#tl button[data-a=camoff]').click()")
         if not await pg.evaluate("()=>!!S.doc.layers.find(l=>l.type=='camera').off"):fails.append('camera button did not turn the camera off')
         await pg.evaluate("()=>undo()")
