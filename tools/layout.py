@@ -27,6 +27,7 @@ CASES=[
  ('takure-animate.html','Animate fill tool','async()=>{'+OPEN+"tool('fill');renderNow()}",AN,AF),
  ('takure-animate.html','Animate select tool','async()=>{'+OPEN+"tool('select');renderNow()}",AN,AF),
  ('takure-animate.html','Animate keyframe layer','async()=>{'+OPEN+"addLayer('kf');renderNow();vxUpd()}",AN,AF),
+ ('takure-animate.html','Animate edit camera panel','async()=>{'+OPEN+"S.lid=S.doc.layers[S.doc.layers.length-1].id;S.lsel=new Set();addLayer('camera',null,[S.doc.w,S.doc.h]);const K=S.doc.layers.find(l=>l.type=='camera');for(const l of S.doc.layers)if(l!==K)l.p=K.id;kfFix(S.doc);camEdit(K.id);renderNow();vxUpd();await new Promise(r=>setTimeout(r,200))}",AN+',#cep',AF+',#cep'),
  ('takure-animate.html','Animate brush panel','async()=>{'+OPEN+"document.querySelector('#bsel').click()}",AN,AF),
  ('takure-animate.html','Animate settings','async()=>{'+OPEN+'openSettings()}','dialog[open],#ds .sb','dialog[open]'),
  ('takure-movie-maker.html','Movie home','()=>{}','#hv,#hset,#nw,button','#hv,#hset'),
