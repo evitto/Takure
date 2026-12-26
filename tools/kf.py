@@ -30,7 +30,10 @@ K.vis=false;ok('hidden kf hides members',near(px(12,220,170),[255,255,255,255])&
 // the group's own opacity multiplies
 K.op=.5;{const p=px(12,220,170);ok('layer opacity',near(p,[255,128,128,255],14),p)}K.op=1;
 // editor: flat unless the keyframe layer is selected
-S.lid=B.id;S.cur=12;{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);const q=g.getImageData(120,120,1,1).data;ok('editor flat when another layer is current',q[0]>200&&q[1]<60,[...q])}
+const ed=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);return[[...g.getImageData(120,120,1,1).data],[...g.getImageData(220,170,1,1).data]]};
+S.lid=B.id;S.cur=12;{const[f,p]=ed();ok('editor shows the pose when a layer outside is current',p[0]>200&&p[1]<60&&f[3]<30,[f,p])}
+S.lid=A.id;{const[f,p]=ed();ok('editor flat while a layer inside is current',f[0]>200&&f[1]<60&&p[3]<30,[f,p])}
+K.off=1;S.lid=B.id;{const[f,p]=ed();ok('keyframes off: flat',f[0]>200&&f[1]<60&&p[3]<30,[f,p])}K.off=0;
 S.lid=K.id;{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);const q=g.getImageData(220,170,1,1).data;ok('editor shows the pose when the keyframe layer is current',q[0]>200&&q[1]<60,[...q])}
 // membership: put B in, out
 snap();ok('put B in',kfPut(B,K));ok('B under K',S.doc.layers.indexOf(B)==S.doc.layers.indexOf(K)-1&&B.p==K.id);ok('B moves',near(px(12,420+100,220+50),[0,0,255,255]));
@@ -120,14 +123,11 @@ async def main():
         if not has:fails.append('no Add keyframe layer button in the toolbar')
         elif await pg.evaluate("()=>S.doc.layers.filter(l=>l.type=='kf').length")!=n+1:fails.append('toolbar button does not add a keyframe layer')
         else:await pg.evaluate('()=>undo()')
-        # layer menu: Out of / Into the keyframe layer
-        for m,exp in(('kfout',['A<K','K','B']),('kfin',['A<K','B<K','K'])):
-            await pg.evaluate("id=>openLM(id,{left:300,right:310,top:300,bottom:320})",ids['B'])
-            vis=await pg.evaluate("m=>!document.querySelector('#lm [data-m='+m+']').hidden",m)
-            if not vis:fails.append('menu item hidden '+m);continue
-            await pg.evaluate("m=>document.querySelector('#lm [data-m='+m+']').click()",m);await pg.wait_for_timeout(100)
-            st2=await pg.evaluate(DRAG_CHECK)
-            if st2!=exp and not(m=='kfout' and st2==['A<K','K','B']):fails.append('menu '+m+' '+json.dumps(st2))
+        # layer menu: the Out of / Into entries are gone (drag and drop does it); the off button is left of the lock
+        await pg.evaluate("id=>openLM(id,{left:300,right:310,top:300,bottom:320})",ids['B'])
+        if await pg.evaluate("()=>!!document.querySelector('#lm [data-m=kfin],#lm [data-m=kfout]')"):fails.append('Into / Out of menu entries are still there')
+        kb=await pg.evaluate("()=>{const l=S.doc.layers.find(l=>l.type=='kf');const r=document.querySelector('.ctl[data-l=\"'+l.id+'\"]');return[...r.querySelectorAll('button')].map(b=>b.dataset.a).filter(a=>a=='camoff'||a=='llock')}")
+        if kb!=['camoff','llock']:fails.append('keyframe off button order '+str(kb))
         for f in await pg.evaluate(APPLY):fails.append(f)
         r['drag']=st;r['failures']=fails;print(json.dumps(r));print('OK' if not fails and not errs else 'FAIL',errs);await b.close()
 asyncio.run(main())

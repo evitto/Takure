@@ -60,6 +60,14 @@ const names=[...P.querySelectorAll('.cpr .cpn')].map(x=>x.textContent);ok('rows:
 {const j=JSON.parse(docJSON(S.doc));const ja=j.layers.find(l=>l.id==A.id),jk=j.layers.find(l=>l.type=='camera');ok('saved',ja.z==400&&ja.keep==1&&jk.fov==1000)}
 window.__ids={A:A.id,B:B.id,K:K.id};
 return{failures:F}}'''
+VJS='''async()=>{Store.fs=false;const W=640,H=360,d=newDoc({w:W,h:H,bl:0,name:'x',fps:24,bg:'#ffffff'});d.layers=[];const l=mkLayer('V','vector');
+const mk=(c,x,y,x2,s)=>({c,o:1,s,k:[[x,y,.5,x,y,x,y],[x2,y,.5,x2,y,x2,y]],br:vBr({hard:40})});
+l.clips.push({id:uid(),d:24,f:{id:uid(),strokes:[mk('#ff0000',60,60,560,120),mk('#0000ff',300,300,360,16)]}});d.layers.push(l);
+const cam=mkLayer('Camera','camera');cam.cw=W;cam.ch=H;cam.keys=[{id:uid(),f:0,cam:{px:0,py:0,sc:1,rot:0}},{id:uid(),f:23,cam:{px:0,py:0,sc:.6,rot:0}}];d.layers.push(cam);
+d.n=24;d.end=23;Store.mem.set(d.id,d);await open(d.id);let n=0;
+for(const t of [3,6,9,12]){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,t,0,'c');const q=g.getImageData(0,0,W,H).data;
+ for(let y=150;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(q[i+3]>8&&q[i]>q[i+2]+40)n++}}
+return n}'''
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()
@@ -145,5 +153,9 @@ async def main():
         await pg.set_viewport_size({'width':360,'height':640});await pg.evaluate("id=>camEdit(id)",ids['K']);await pg.wait_for_timeout(150)
         r3=await pg.evaluate("()=>{const r=document.querySelector('#cep').getBoundingClientRect();return[r.left>=-1,r.top>=-1,r.right<=innerWidth+1,r.bottom<=innerHeight+1]}")
         if not all(r3):fails.append('panel does not fit a phone '+str(r3))
+        # a small stamped stroke after a big one, drawn scaled by the camera zoom: no leftover pixels of the big one along its edge
+        await pg.goto(URL);await pg.wait_for_timeout(300)
+        nv=await pg.evaluate(VJS)
+        if nv:fails.append('thin lines of an earlier stroke beside a stamped vector stroke under camera zoom: '+str(nv)+' pixels')
         print(json.dumps({'failures':fails}));print('OK' if not fails and not errs else 'FAIL',errs);await b.close()
 asyncio.run(main())
