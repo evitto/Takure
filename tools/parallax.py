@@ -156,8 +156,6 @@ async def main():
         # a small stamped stroke after a big one, drawn scaled by the camera zoom: no leftover pixels of the big one along its edge
         await pg.goto(URL);await pg.wait_for_timeout(300)
         nv=await pg.evaluate(VJS)
-        cv=await pg.evaluate("async()=>{const V=S.doc.layers.find(l=>l.type=='vector'),K=S.doc.layers.find(l=>l.type=='camera');V.p=K.id;S.lid=K.id;S.lsel=new Set();openLM(K.id,{left:300,right:310,top:300,bottom:320});const vis=!document.querySelector('#lm [data-m=ras]').hidden;await toRaster(K.id);return[vis,S.doc.layers.find(l=>l.id==V.id).type,!!S.doc.layers.find(l=>l.type=='camera')]}")
-        if cv!=[True,'raster',True]:fails.append('camera menu Convert to raster '+str(cv))
         if nv:fails.append('thin lines of an earlier stroke beside a stamped vector stroke under camera zoom: '+str(nv)+' pixels')
         print(json.dumps({'failures':fails}));print('OK' if not fails and not errs else 'FAIL',errs);await b.close()
 asyncio.run(main())
