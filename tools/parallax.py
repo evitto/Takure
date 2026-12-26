@@ -17,13 +17,17 @@ S.lsel=new Set([A.id,B.id]);S.lid=A.id;addLayer('camera',null,[W,H]);
 const K=S.doc.layers.find(l=>l.type=='camera');ok('camera made',!!K);
 const ord=S.doc.layers.map(l=>l.name+(l.p?'<':'')).join(',');ok('wrap order',ord=='C,B<,A<,Camera',ord);ok('members',A.p==K.id&&B.p==K.id&&!C.p);
 ok('camera has fov default',camFov(K)==500);
+// a new layer is made inside the group of the selected layer, above the topmost selected one
+{const names=()=>S.doc.layers.map(l=>l.name+(l.p?'<':'')).join(',');S.lsel=new Set([B.id]);S.lid=B.id;addLayer('vector');let n=S.doc.layers.find(l=>l.name=='Vector');ok('new layer above the selected one, in the group',names()=='C,B<,Vector<,A<,Camera'&&n.p==K.id,names());removeLayer(n.id);
+S.lsel=new Set([A.id,B.id]);S.lid=B.id;addLayer('raster');n=S.doc.layers.find(l=>l.name=='Raster');ok('new layer above the topmost selected',names()=='C,B<,A<,Raster<,Camera'&&n.p==K.id,names());removeLayer(n.id);
+S.lsel=new Set();S.lid=C.id;addLayer('vector');n=S.doc.layers.find(l=>l.name=='Vector');ok('outside a group: as before',!n.p&&names()=='C,Vector,B<,A<,Camera',names());removeLayer(n.id);S.lid=A.id;S.lsel=new Set([A.id,B.id])}
 K.keys.push({id:uid(),f:12,cam:{px:100,py:0,sc:1,rot:0,ei:0,eo:0}});
 // z 0 = the old camera: everything moves 100 to the left
 ok('z0 A',near(px(12,20,120),RED)&&near(px(12,120,120),WH),px(12,20,120));ok('z0 C (outside, follows the camera)',near(px(12,420,70),[0,170,0,255]),px(12,420,70));
 // depth: z = F -> k .5 -> moves 50
 A.z=500;ok('far A moves half',near(px(12,70,120),RED)&&near(px(12,20,120),WH),px(12,70,120));
-// Director view: the world stays put, layers at depth sit where the camera sees them relative to the focal plane (A at z 500 is 50 to the right), no clip
-S.cv=2;S.cur=12;{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);const q=(x,y)=>[...g.getImageData(x,y,1,1).data];ok('director: A shifted by its depth',near(q(170,120),RED)&&q(120,120)[3]<20,[q(170,120),q(120,120)]);ok('director: z0 layer not moved',near(q(380,220),BLUE),q(380,220));ok('director: C unclipped and not moved',near(q(520,70),[0,170,0,255]),q(520,70))}S.cv=0;
+// Stage view: the world stays put, layers at depth sit where the camera sees them relative to the focal plane (A at z 500 is 50 to the right), no clip
+S.cv=2;S.cur=12;{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');paint(g,12,1);const q=(x,y)=>[...g.getImageData(x,y,1,1).data];ok('stage: A shifted by its depth',near(q(170,120),RED)&&q(120,120)[3]<20,[q(170,120),q(120,120)]);ok('stage: z0 layer not moved',near(q(380,220),BLUE),q(380,220));ok('stage: C unclipped and not moved',near(q(520,70),[0,170,0,255]),q(520,70))}S.cv=0;
 A.z=-250;{const k=camDepth(S.doc,A);ok('k near',Math.abs(k.k-2)<1e-6,k)}
 A.z=0;ok('depth of a free layer is null',camDepth(S.doc,C)===null);
 // zoom: B's centre is (380,220); sc .5 = zoom 2 about (320,180)
@@ -97,9 +101,11 @@ async def main():
         for v in (1,2,0):
             await pg.evaluate("v=>{const c=document.querySelector('#cep_v');c.value=v;c.dispatchEvent(new Event('change',{bubbles:true}))}",v)
             if await pg.evaluate('()=>S.cv||0')!=v:fails.append('View select '+str(v))
-        await pg.evaluate("()=>camView()");await pg.evaluate("()=>camView()")
-        if await pg.evaluate("()=>[S.cv,document.querySelector('#cep_v').value]")!=[2,'2']:fails.append('V cycles off > camera > director')
-        await pg.evaluate("()=>camView()")
+        await pg.evaluate("()=>document.activeElement&&document.activeElement.blur()")
+        seq=[]
+        for _ in range(3):
+            await pg.keyboard.press('v');await pg.wait_for_timeout(80);seq.append(await pg.evaluate("()=>S.cv||0"))
+        if seq!=[1,2,0]:fails.append('pressing V should cycle off > camera > stage > off, got '+str(seq))
         await pg.evaluate("()=>document.querySelector('#cep .cpx').click()")
         if not await pg.evaluate("()=>document.querySelector('#cep').hidden"):fails.append('close button')
         # closing the project closes the window
