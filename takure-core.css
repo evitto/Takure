@@ -370,3 +370,16 @@ label[hidden]{display:none!important}
 /* the track grid stays visible on the current layer and on coloured layers: their tint is about as light as the grid line */
 .lane.a,.lane.col{background-image:linear-gradient(to left,#ffffff1c 1px,transparent 1px)}
 [data-theme=light] .lane.a,[data-theme=light] .lane.col{background-image:linear-gradient(to left,#00000024 1px,transparent 1px)}
+
+/* Edit camera panel (issue #99): floating, dragged by its title, above the other floating panels */
+#cep{position:fixed;left:0;top:0;z-index:30;width:max-content;min-width:260px;max-width:calc((100vw - 8px)/var(--ui,1));overflow:auto;box-sizing:border-box;background:var(--p);border:1px solid var(--b);border-radius:6px;color:var(--t);font-size:12px;box-shadow:0 4px 14px #0008;transform:scale(var(--ui,1));transform-origin:0 0}[data-theme=light] #cep{box-shadow:0 4px 14px #0003}
+#cep .cph{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-bottom:1px solid var(--b);cursor:move;touch-action:none;font-weight:600;position:sticky;top:0;background:var(--p);z-index:1}#cep .cph>span{flex:1}
+#cep .cpv{display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer}#cep .cpx{width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:inherit;cursor:pointer}#cep .cpx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#cep .cpb{padding:8px;display:flex;flex-direction:column;gap:6px}#cep .cpf{display:flex;align-items:center;gap:8px}#cep .cpf>span{flex:none}#cep .cpf input[type=range]{flex:1;min-width:90px}
+#cep input[type=number]{width:60px;background:var(--bg);border:1px solid var(--b);border-radius:4px;color:var(--a);padding:2px 4px;font:inherit;user-select:text}
+#cep .cpt,#cep .cpr{display:grid;grid-template-columns:minmax(80px,1fr) 108px 60px;align-items:center;gap:8px}#cep .cpt{opacity:.7;font-size:11px}
+#cep .cpr{padding:3px 6px;border-radius:4px;border-left:4px solid var(--lc,transparent);background:color-mix(in srgb,var(--lc,var(--b)) 22%,transparent)}#cep .cpr.cam{font-weight:600}
+#cep .cpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cep .cpd{display:flex;align-items:center;gap:4px;opacity:1}#cep .cpr.cam .cpd{opacity:.6;font-weight:400}
+#cep .cpk{display:flex;justify-content:center}#cep .cpk input{width:18px;height:18px}
+#cep .bx{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:28px;box-sizing:border-box;border:1px solid #555;border-radius:4px;background:linear-gradient(to top,#6c6c76 var(--f),transparent var(--f));cursor:ns-resize;touch-action:none;overflow:hidden}#cep .bx span{font:600 11px/1 sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
+#cep .cpe{opacity:.7;padding:6px 2px;max-width:280px}
