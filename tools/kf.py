@@ -17,6 +17,11 @@ const K=S.doc.layers.find(l=>l.type=='kf');ok('kf made',!!K);ok('kf above A',S.d
 ok('one key',K.keys.length==1&&K.keys[0].cam.op===1);
 // flat: nothing moves with one key at rest, the square is where it was
 ok('at rest',near(px(0,120,120),[255,0,0,255]));
+const T0=t=>camOf(S.doc,t,K);
+// stretch (sy) and skew about the frame centre: A is 100..140 square; y x2 -> rows 20..100; skew X 45 -> x shifts by the row's distance from the centre
+{const c0=K.keys[0].cam;c0.sy=2;ok('stretch: inside',near(px(0,120,60),[255,0,0,255]),px(0,120,60));ok('stretch: old place empty',near(px(0,120,120),[255,255,255,255]));ok('stretch: x unchanged',near(px(0,141,60),[255,255,255,255]));ok('camOf sy',Math.abs(T0(0).sy-2)<1e-9);
+delete c0.sy;c0.skx=45;ok('skew: moved row',near(px(0,60,120),[255,0,0,255]),px(0,60,120));ok('skew: old place empty',near(px(0,120,120),[255,255,255,255]));
+const m=kfMat(S.doc,kfChain(S.doc,A),0).m;ok('kfMat skew',Math.abs(m.c-1)<1e-6,m.c);delete c0.skx}
 K.keys.push({id:uid(),f:12,cam:{px:100,py:50,sc:1,rot:0,op:1,ei:0,eo:0}},{id:uid(),f:23,cam:{px:100,py:50,sc:2,rot:0,op:.5,ei:0,eo:0}});
 const T=(t)=>camOf(S.doc,t,K);
 ok('pose f0',Math.abs(T(0).px)<1e-6);ok('pose f12',Math.abs(T(12).px-100)<1e-6&&Math.abs(T(12).py-50)<1e-6);ok('pose f6 between',T(6).px>5&&T(6).px<95,T(6).px);ok('pose op f23',Math.abs(T(23).op-.5)<1e-6);ok('hold after',Math.abs(T(30).sc-2)<1e-6);
@@ -102,6 +107,25 @@ async def rowBox(pg,id):
 async def drag(pg,id,toId,below):
     x,y=await grip(pg,id);t,b=await rowBox(pg,toId);ty=b-3 if below else t+3
     await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(x,y-8);await pg.mouse.move(x,(y+ty)/2);await pg.mouse.move(x,ty);await pg.mouse.up();await pg.wait_for_timeout(150)
+PANEL='''async()=>{const F=[],ok=(n,v,x)=>{if(!v)F.push(n+(x!==undefined?' '+JSON.stringify(x):''))};const K=S.doc.layers.find(l=>l.type=='kf');S.lid=K.id;S.cur=0;S.csel=new Set();ui();vxUpd();
+const P=document.querySelector('#stage .vxp');ok('panel visible',P&&!P.hidden&&P.classList.contains('kf'));
+const ks=[...P.querySelectorAll('[data-k]')].filter(e=>e.offsetParent).map(e=>e.dataset.k);ok('panel fields',['px','py','sc','lk','sy','skx','sky','rot','op','reset'].every((k,i)=>ks.indexOf(k)==ks.findIndex(x=>x==k)&&ks.includes(k)),ks);
+ok('order',ks.indexOf('sc')<ks.indexOf('lk')&&ks.indexOf('lk')<ks.indexOf('sy')&&ks.indexOf('sy')<ks.indexOf('skx')&&ks.indexOf('sky')<ks.indexOf('rot')&&ks.indexOf('reset')==ks.length-1,ks);
+const set=(k,v)=>{const i=P.querySelector('[data-k='+k+']');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};
+const key=()=>(camOf(S.doc,0,S.doc.layers.find(l=>l.id==K.id))||{});
+set('sc',200);let k=key();ok('linked: x scale also stretches y',k.sc==2&&Math.abs((k.sy||1)-1)<1e-6&&Math.abs(P.querySelector('[data-k=sy]').value-200)<1,[k.sc,k.sy,P.querySelector('[data-k=sy]').value]);
+set('sy',100);k=key();ok('linked: y scale 100 brings x to 100',Math.abs(k.sc-1)<1e-6,k.sc);
+P.querySelector('[data-k=lk]').click();ok('link off',!P.querySelector('[data-k=lk]').classList.contains('on'));
+set('sc',150);k=key();ok('unlinked: x only',Math.abs(k.sc-1.5)<1e-6&&Math.abs(k.sc*(k.sy||1)-1)<1e-6,[k.sc,k.sy]);
+set('sy',50);k=key();ok('unlinked: y only',Math.abs(k.sc-1.5)<1e-6&&Math.abs(k.sc*(k.sy||1)-.5)<1e-6,[k.sc,k.sy]);
+set('skx',20);set('sky',-10);k=key();ok('skew',k.skx==20&&k.sky==-10,[k.skx,k.sky]);
+set('skx',200);ok('skew limited',key().skx==80,key().skx);
+P.querySelector('[data-k=reset]').click();k=S.doc.layers.find(l=>l.id==K.id).keys[0].cam;ok('reset',(k.sc||1)==1&&!k.sy&&!k.skx&&!k.sky,k);
+undo();ok('undo reset',key().skx==80,key());
+// the box follows the pose (corner positions with skew)
+S.cur=0;const q=camItem().q;ok('box exists',q.length==4);
+// video clip panel keeps its own fields (the new ones stay hidden)
+P.querySelector('[data-k=lk]').click();return F}'''
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()
@@ -128,6 +152,8 @@ async def main():
         if await pg.evaluate("()=>!!document.querySelector('#lm [data-m=kfin],#lm [data-m=kfout]')"):fails.append('Into / Out of menu entries are still there')
         kb=await pg.evaluate("()=>{const l=S.doc.layers.find(l=>l.type=='kf');const r=document.querySelector('.ctl[data-l=\"'+l.id+'\"]');return[...r.querySelectorAll('button')].map(b=>b.dataset.a).filter(a=>a=='camoff'||a=='llock')}")
         if kb!=['camoff','llock']:fails.append('keyframe off button order '+str(kb))
+        # transform panel of a keyframe layer: X / Y, Scale X, link, Scale Y, Skew X / Y, Rotate, Opacity, reset
+        for f in await pg.evaluate(PANEL):fails.append(f)
         for f in await pg.evaluate(APPLY):fails.append(f)
         r['drag']=st;r['failures']=fails;print(json.dumps(r));print('OK' if not fails and not errs else 'FAIL',errs);await b.close()
 asyncio.run(main())

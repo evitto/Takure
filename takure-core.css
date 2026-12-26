@@ -365,7 +365,7 @@ label[hidden]{display:none!important}
 /* keyframe layer (issue #68): fold arrow, members indented under it, opacity field in the transform panel */
 .ctl .kff{width:16px;padding:0;font-size:12px;line-height:1;opacity:.8}.ctl .kff:hover{opacity:1}
 .ctl.kfm{box-shadow:inset 3px 0 0 #8a7cff}.ctl.kfm .grip{margin-left:calc(var(--kd,0) * 10px)}
-.vxp .kfo{display:none}.vxp.kf .kfo{display:flex}
+.vxp .kfo{display:none}.vxp.kf .kfo{display:flex}.vxp .kfx{display:none}.vxp.kf .kfx{display:inline}.vxp button.kfo{display:none}.vxp.kf button.kfo{display:inline-flex;align-items:center;justify-content:center}.vxp button[data-k=lk]:not(.on){opacity:.45}
 .row[hidden]{display:none}
 /* the track grid stays visible on the current layer and on coloured layers: their tint is about as light as the grid line */
 .lane.a,.lane.col{background-image:linear-gradient(to left,#ffffff1c 1px,transparent 1px)}
